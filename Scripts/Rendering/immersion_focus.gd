@@ -11,11 +11,13 @@ const BLUR_SHADER: Shader = preload("res://Shaders/immersion_background_blur.gds
 @export var carry_path: NodePath
 @export var camera_path: NodePath
 @export var tools_path: NodePath
+@export var water_path: NodePath
 @export_range(0.0, 5.0, 0.1) var blur_lod: float = 3.2
 @onready var game_input: GameInput = get_node(input_path) as GameInput
 @onready var carry: DishCarry = get_node(carry_path) as DishCarry
 @onready var camera: Camera3D = get_node(camera_path) as Camera3D
 @onready var tools: Node3D = get_node(tools_path) as Node3D
+@onready var water: FaucetWater = get_node(water_path) as FaucetWater if not water_path.is_empty() else null
 
 var background: ColorRect
 var foreground: TextureRect
@@ -114,6 +116,9 @@ func _activate() -> void:
 	if carry.held_tool().tool_kind == ToolState.Tool.SPRAYER:
 		for link: MeshInstance3D in tools.get("hose_links"):
 			_include_mesh(link)
+		if water != null:
+			_include_mesh(water.stream)
+			_include_mesh(water.impact)
 	camera.cull_mask = _camera_mask & ~FOREGROUND_LAYER
 	active = true
 	_sync_view()

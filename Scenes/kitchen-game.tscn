@@ -113,6 +113,7 @@ camera_path = NodePath("../Player/ViewCamera")
 anchor_path = NodePath("../Player/ViewCamera/CarryAnchor")
 right_anchor_path = NodePath("../Player/ViewCamera/RightCarryAnchor")
 close_anchor_path = NodePath("../Player/ViewCamera/CleanAnchor")
+tools_path = NodePath("../WorldCleaningTools")
 water_path = NodePath("../FaucetWater")
 
 [node name="FaucetWater" type="Node3D" parent="."]
@@ -127,6 +128,7 @@ input_path = NodePath("../GameInput")
 carry_path = NodePath("../DishCarry")
 camera_path = NodePath("../Player/ViewCamera")
 tools_path = NodePath("../WorldCleaningTools")
+water_path = NodePath("../FaucetWater")
 
 [node name="GamePause" type="Node" parent="."]
 process_mode = 3

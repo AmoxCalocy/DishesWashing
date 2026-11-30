@@ -3,6 +3,7 @@ extends Node
 ## Two stable hand slots and immersive surface interaction for one dish + tool.
 
 signal inventory_changed
+signal contact_changed
 signal message_requested(message: String)
 
 const SURFACE_GAP: float = 0.004
@@ -10,6 +11,7 @@ const KEY_ROTATION_SPEED: float = PI * 0.5
 const FREE_TOOL_DEPTH: float = 0.32
 const DISTANCE_STEP: float = 0.02
 const ROTATION_STEP: float = PI / 60.0
+const WorldTools = preload("res://Scripts/Tools/world_cleaning_tools.gd")
 
 @export var input_path: NodePath
 @export var targeting_path: NodePath
@@ -19,6 +21,7 @@ const ROTATION_STEP: float = PI / 60.0
 @export var right_anchor_path: NodePath
 @export var close_anchor_path: NodePath
 @export var water_path: NodePath
+@export var tools_path: NodePath
 @onready var game_input: GameInput = get_node(input_path) as GameInput
 @onready var targeting: DishTargeting = get_node(targeting_path) as DishTargeting
 @onready var registry: KitchenSlotRegistry = get_node(slots_path) as KitchenSlotRegistry
@@ -27,6 +30,7 @@ const ROTATION_STEP: float = PI / 60.0
 @onready var right_anchor: Marker3D = get_node(right_anchor_path) as Marker3D
 @onready var close_anchor: Marker3D = get_node(close_anchor_path) as Marker3D
 @onready var water: FaucetWater = get_node(water_path) as FaucetWater if not water_path.is_empty() else null
+@onready var tools: WorldTools = get_node(tools_path) as WorldTools if not tools_path.is_empty() else null
 
 var hands: Array[HandItem] = [null, null]
 ## Bind matching authoritative states here when gameplay supplies them. No defaults.
@@ -83,6 +87,9 @@ func held_tool() -> CleaningTool:
 		if item != null and item.node is CleaningTool:
 			return item.node as CleaningTool
 	return null
+
+func is_using_tool() -> bool:
+	return _using and not game_input.interface_open and game_input.hand_mode in [GameInput.HandMode.CARRYING, GameInput.HandMode.CLOSE_UP]
 
 func _dish_item() -> HandItem:
 	for item in hands:
@@ -315,7 +322,7 @@ func _update_world_tool(delta: float) -> void:
 	var dish := hit.get("collider") as DishBody
 	if dish == null:
 		return
-	var pose: Transform3D = _surface_tool_pose(tool, hit.position, hit.normal)
+	var pose: Transform3D = _surface_tool_pose(tool, hit.position, hit.normal, dish)
 	_world_use_time += delta
 	if tool.tool_kind == ToolState.Tool.SPONGE:
 		# Normal mode supplies the wiping motion while the player aims and walks.
@@ -330,6 +337,7 @@ func _update_world_tool(delta: float) -> void:
 	contact_normal = hit.normal
 	contact_active = true
 	_set_compression(true)
+	contact_changed.emit()
 
 func _update_sponge_wetting() -> void:
 	if game_input.interface_open or game_input.hand_mode != GameInput.HandMode.CARRYING:
@@ -355,6 +363,8 @@ func _update_sponge_wetting() -> void:
 		message_requested.emit("海绵已湿润")
 
 func _world_tool_pose_is_safe(item: HandItem, dish: DishBody, pose: Transform3D, normal: Vector3) -> bool:
+	if item.node is CleaningTool and (item.node as CleaningTool).tool_kind == ToolState.Tool.SPRAYER and tools != null and tools.solve_hose(pose).is_empty():
+		return false
 	var camera_bounds: AABB = (camera.global_transform.affine_inverse() * pose) * item.bounds
 	if camera_bounds.end.z > -camera.near - SURFACE_GAP:
 		return false
@@ -430,6 +440,8 @@ func _solve_pose(item: HandItem, side: int) -> bool:
 	query.motion = _anchor(side).global_position - start
 	var fraction: float = space.cast_motion(query)[0]
 	item.safe_pose = Transform3D(basis, start + query.motion * fraction)
+	if item.node is CleaningTool and (item.node as CleaningTool).tool_kind == ToolState.Tool.SPRAYER and tools != null:
+		item.safe_pose = tools.limit_pose(item.safe_pose)
 	return true
 
 func _enter_close() -> void:
@@ -626,14 +638,43 @@ func _update_close() -> void:
 	contact_dish = _close_item.node as DishBody
 	contact_active = _using and (tool.tool_kind == ToolState.Tool.SPRAYER or _stroke_distance > 0.0)
 	_stroke_distance = 0.0
-	tool.global_transform = _surface_tool_pose(tool, contact_point, contact_normal)
+	var pose: Transform3D = _surface_tool_pose(tool, contact_point, contact_normal, contact_dish)
+	if tool.tool_kind == ToolState.Tool.SPRAYER and tools != null and tools.solve_hose(pose).is_empty():
+		_stop_contact()
+		_position_idle_tool()
+		return
+	tool.global_transform = pose
 	_set_compression(contact_active)
+	contact_changed.emit()
 
-func _surface_tool_pose(tool: CleaningTool, point: Vector3, normal: Vector3) -> Transform3D:
+func _surface_tool_pose(tool: CleaningTool, point: Vector3, normal: Vector3, dish: DishBody = null) -> Transform3D:
 	var offset: Vector3 = normal * 0.001
 	if tool.tool_kind == ToolState.Tool.SPRAYER:
 		var side: float = -1.0 if hands[0] != null and hands[0].node == tool else 1.0
 		offset = normal * 0.12 + camera.global_basis.x.slide(normal) * side * 0.12 + camera.global_basis.y.slide(normal) * 0.04
+		if water != null and dish != null:
+			var view_direction: Vector3 = (camera.global_position - point).normalized()
+			var side_offset: Vector3 = camera.global_basis.x * side * 0.07 + camera.global_basis.y * 0.025
+			for candidate: Vector3 in [offset, normal * 0.23 + side_offset, view_direction * 0.23 + side_offset, normal * 0.2 + side_offset * 0.55, normal * 0.2, view_direction * 0.2, view_direction * 0.26]:
+				var pose: Transform3D = _tool_pose_from_offset(point, candidate)
+				if water.can_reach_surface(pose, dish, point) and _sprayer_pose_is_clear(tool, pose) and (tools == null or not tools.solve_hose(pose).is_empty()):
+					return pose
+	return _tool_pose_from_offset(point, offset)
+
+func _sprayer_pose_is_clear(tool: CleaningTool, pose: Transform3D) -> bool:
+	var item: HandItem = hands[0] if hands[0] != null and hands[0].node == tool else hands[1]
+	var view_bounds: AABB = (camera.global_transform.affine_inverse() * pose) * item.bounds
+	if view_bounds.end.z > -camera.near - SURFACE_GAP:
+		return false
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = item.clearance_shape
+	query.transform = pose * Transform3D(Basis.IDENTITY, item.bounds.get_center())
+	query.collision_mask = MeshSurfaceCollision.QUERY_MASK
+	query.exclude = [tool.get_rid()]
+	query.margin = SURFACE_GAP
+	return camera.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+func _tool_pose_from_offset(point: Vector3, offset: Vector3) -> Transform3D:
 	var y: Vector3 = offset.normalized()
 	var x: Vector3 = camera.global_basis.x.slide(y).normalized()
 	if x.length_squared() < 0.01:
@@ -647,11 +688,14 @@ func _set_compression(active: bool) -> void:
 		foam.set_blend_shape_value(0, 0.65 if active else 0.0)
 
 func _stop_contact() -> void:
+	var was_active: bool = contact_active
 	contact_active = false
 	wetting_contact_active = false
 	contact_dish = null
 	_stroke_distance = 0.0
 	_set_compression(false)
+	if was_active:
+		contact_changed.emit()
 
 func _position_idle_tool(carry_pose: bool = false) -> void:
 	for side in 2:
@@ -676,6 +720,8 @@ func _position_free_tool(item: HandItem) -> void:
 	point.x = clampf(point.x, bottom_left.x - bounds.position.x + SURFACE_GAP, top_right.x - bounds.end.x - SURFACE_GAP)
 	point.y = clampf(point.y, bottom_left.y - bounds.position.y + SURFACE_GAP, top_right.y - bounds.end.y - SURFACE_GAP)
 	item.node.global_transform = camera.global_transform * Transform3D(facing, point)
+	if (item.node as CleaningTool).tool_kind == ToolState.Tool.SPRAYER and tools != null:
+		item.node.global_transform = tools.limit_pose(item.node.global_transform)
 
 func _return_tool() -> void:
 	if game_input.hand_mode != GameInput.HandMode.CARRYING:
