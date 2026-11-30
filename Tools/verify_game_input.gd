@@ -163,6 +163,11 @@ func verify() -> void:
 	send_key(KEY_E, true, true)
 	send_key(KEY_E, false)
 	check(commands == [&"toggle_faucet"], "Holding E must not repeatedly toggle the faucet.")
+	for tool_kind in [ToolState.Tool.NONE, ToolState.Tool.SPONGE, ToolState.Tool.SPRAYER]:
+		router.set_context(GameInput.HandMode.CARRYING, GameInput.Target.FAUCET, tool_kind)
+		commands.clear()
+		tap_key(KEY_E)
+		check(commands == [&"toggle_faucet"], "An aimed faucet must take E priority while carrying, preserving the held tool.")
 	for mode in [GameInput.HandMode.CARRYING, GameInput.HandMode.CLOSE_UP]:
 		router.set_context(mode, GameInput.Target.CLEANING_TOOL, ToolState.Tool.SPONGE)
 		commands.clear()

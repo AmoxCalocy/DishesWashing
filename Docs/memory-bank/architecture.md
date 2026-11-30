@@ -1,6 +1,6 @@
 # 项目架构与文件职责
 
-> 更新日期：2026-11-30｜第 1～19 步及 G 物理松手、无预览等追加需求已由用户验收
+> 更新日期：2026-11-30｜第 1～20 步及 G 物理松手、无预览等追加需求已由用户验收
 
 ## 当前实现边界
 
@@ -8,20 +8,21 @@
 
 单独打开 kitchen-demo.tscn 按 F6，仍由 [kitchen_viewer.gd](../../Scripts/kitchen_viewer.gd)控制展示。两个入口分别实例化节点，原展示场景与浏览脚本未改；场景不在运行时打开 Blender 总场景或执行建模脚本。
 
-第 3～13 步建立数据、清洁度、输入、双持与放置基础。第 14 步于 2026-11-26 验收 G 物理松手和无预览，普通 Q 返回已取消。第 15～17 步 F、旋转／滚轮及背景模糊于 2026-11-27 验收；第 18、19 步暂停与工具接触回归于 2026-11-30 验收。生产 DishState／OrderState 尚未接入，未知清洁度不入架；下一项为第 20 步龙头开关。
+第 3～13 步建立数据、清洁度、输入、双持与放置基础。第 14 步于 2026-11-26 验收 G 物理松手和无预览，普通 Q 返回已取消。第 15～17 步 F、旋转／滚轮及背景模糊于 2026-11-27 验收；第 18～20 步暂停、工具接触回归和龙头开关于 2026-11-30 验收。生产 DishState／OrderState 尚未接入，未知清洁度不入架；FaucetSwitch 已拥有独立 ToolState，下一项为第 21 步归位出水。
 
 ## 入口、运行文件与元数据
 
 | 文件 | 当前作用 |
 | --- | --- |
 | [project.godot](../../project.godot) | 项目配置，F5 默认启动 kitchen-game.tscn；保存 18 个 game_ 前缀输入映射，game_rotate_close 保留名称并负责两态中键旋转，game_rotate 为右键观察放大，game_drop 为 G 松手；关闭 .blend 自动导入，沿用 Compatibility、1600 × 900 视口和 1280 × 720 窗口覆盖。 |
-| [Scenes/kitchen-game.tscn](../../Scenes/kitchen-game.tscn) | 手工维护的可玩入口，组装输入、HUD、玩家、步行碰撞、PlayableDishes、SurfaceCollision、WorldCleaningTools、KitchenSlots、DishTargeting、DishCarry、ImmersionFocus 与 GamePause；PlacementPreview 已移除。隐藏原展示餐具，由注册器读取模型定位点摆放初始两盘一杯；保持相机与展示输入隔离。 |
+| [Scenes/kitchen-game.tscn](../../Scenes/kitchen-game.tscn) | 手工维护的可玩入口，组装输入、HUD、玩家、步行碰撞、PlayableDishes、SurfaceCollision、WorldCleaningTools、FaucetSwitch、KitchenSlots、DishTargeting、DishCarry、ImmersionFocus 与 GamePause；PlacementPreview 已移除。隐藏原展示餐具，由注册器读取模型定位点摆放初始两盘一杯；保持相机与展示输入隔离。 |
 | [Scenes/player.tscn](../../Scenes/player.tscn) | 手工维护的 CharacterBody3D 玩家，包含胶囊、眼高 1.62 m 的 ViewCamera，以及其下 CarryAnchor、RightCarryAnchor、CleanAnchor 三个锚点，挂载 PlayerController。 |
 | [Scenes/kitchen-walk-collision.tscn](../../Scenes/kitchen-walk-collision.tscn) | 手工维护的 StaticBody3D，六个碰撞形状限制地面、柜体与台面、后墙及边界；仅供玩家行走阻挡，不是交互表面。 |
 | [Scripts/Player/player_controller.gd](../../Scripts/Player/player_controller.gd) | 处理 GameInput 的观察和临时放大意图：玩家水平转向、相机俯仰限制、捕获恢复防突跳及 FOV 缓存/复原；原物理回调继续处理水平行走、重力和滑动碰撞。 |
 | [Scenes/game-hud.tscn](../../Scenes/game-hud.tscn) | 手工 CanvasLayer：中央准星、TargetName、左右手 HandStatus、操作 HandHint、菜单与继续按钮；PlacementHint 已移除，标签不拦截输入，独立于展示器提示层。 |
 | [Scripts/Input/game_input.gd](../../Scripts/Input/game_input.gd) | 继承 Node 的输入分派器；处理未被 UI 消费的事件，按上下文发出动作意图，管理按住状态和鼠标模式；普通持工具左键持续使用、E 按目标与持有分派，两态中键旋转、沉浸滚轮及旧输入中断。 |
-| [Scripts/UI/game_hud.gd](../../Scripts/UI/game_hud.gd) | 绑定输入、餐具／架位／工具目标与持物信号，显示左右手、“当前”、G 提示及短时反馈；已移除预览标签和 preview_path，独立输入测试可不绑定目标或持物路径。 |
+| [Scripts/UI/game_hud.gd](../../Scripts/UI/game_hud.gd) | 绑定输入、餐具／架位／工具／龙头目标、开关状态与持物信号，显示左右手、“当前”、G／E 提示及短时反馈；已移除预览标签和 preview_path，独立输入测试可不绑定目标、持物或龙头路径。 |
+| [Scripts/Interaction/faucet_switch.gd](../../Scripts/Interaction/faucet_switch.gd) | StaticBody3D 包装原把手、拥有独立 ToolState，重查 E 的实际目标，转动原拨杆并同步三角面；物理 Tween 服从场景暂停，不生成水流。 |
 | [Scripts/Rendering/immersion_focus.gd](../../Scripts/Rendering/immersion_focus.gd) | 玩法专用 CanvasLayer，响应模式与持物信号；背景模糊、同一原持物的透明清晰视口、相机同步、灯光层与退出恢复，不拥有交互或物理状态。 |
 | [Scripts/UI/game_pause.gd](../../Scripts/UI/game_pause.gd) | 玩法场景的暂停所有者，监听输入界面状态并同步 SceneTree.paused，退出时清理自身暂停；随源码提交 .uid。 |
 | [Shaders/immersion_background_blur.gdshader](../../Shaders/immersion_background_blur.gdshader) | CanvasItem 屏幕纹理 mip 模糊与 focus_amount 混合，随同自己的 .uid 提交。 |
@@ -45,7 +46,7 @@
 | GameInput 接口或状态 | 当前职责 |
 | --- | --- |
 | set_context、mode_changed | 同步 EMPTY、CARRYING、CLOSE_UP、SOAP_BOTTLE、TRANSITION，以及目标与工具。持有模式或工具改变清除旧使用；目标改变通常结束主操作，但普通模式已按住的 use_tool 可跨目标保留，实际接触每帧重查。 |
-| command_requested | 输入意图，不等于动作成功；DishCarry 接入拿取、普通／沉浸 use_tool、F、return_tool 及普通 1／2 的 select_left_dish／select_right_dish。drop_dish 接入 G 松手及架位确认，已移除 place_dish／return_dish；泵压、龙头等未实现意图仍不执行玩法。 |
+| command_requested | 输入意图，不等于动作成功；DishCarry 接入拿取、普通／沉浸 use_tool、F、return_tool 及普通 1／2 的 select_left_dish／select_right_dish。drop_dish 接入 G 松手及架位确认，已移除 place_dish／return_dish；FaucetSwitch 接入 toggle_faucet 并重查实际目标，泵压等后续意图尚未执行玩法。 |
 | get_movement_vector、movement_changed | 归一化移动；界面、沉浸及过渡返回零，PlayerController 按物理时间读取。 |
 | look_requested | 普通状态驱动 PlayerController 的直接观察；沉浸和过渡不转镜头。 |
 | rotation_requested | 两态中键拖动的像素位移，拦截本次观察；DishCarry 普通旋转 selected_dish，沉浸旋转 _close_item，检查几何与近裁剪。 |
@@ -53,7 +54,7 @@
 | tool_cursor_moved | 沉浸中持续提供画面坐标；中键拖动时也更新光标，让自由工具跟随而不吸附餐具。 |
 | carrying_dish、selected_tool | DishCarry 按真实持物同步；区分只持工具的观察放大与持餐具的旋转意图。selected_tool 在当前场景反映实际已拿工具，不代表远程生成模型。 |
 
-普通未持工具时左键拿餐具或工具，E 也可按目标拿取；持工具时左键持续 use_tool，不分派拾取或放置。持工具、未持餐具且瞄准餐具时 E 先结束使用并拿到空手，其他持工具情形尝试归回原工具，距离或遮挡不合格则保持持有。普通持餐具时复用原 1／2 映射选择左右餐具，不新增映射；其他上下文及 3 保留原意图，均不切换或收起实体工具。沉浸中键及 Q/E 只旋转，只有 F 返回。泵瓶、龙头、订单等未来世界目标须保持上下文动作单一。
+普通未持工具时左键拿餐具或工具，E 也可按目标拿取；持工具时左键持续 use_tool，不分派拾取或放置。普通 E 瞄准龙头把手时先结束旧使用并发出 toggle_faucet；其他目标中，持工具、未持餐具且瞄准餐具时拿到空手，其余持工具情形尝试归回，距离或遮挡不合格则保持持有。普通持餐具时复用原 1／2 映射选择左右餐具，不新增映射；其他上下文及 3 保留原意图，均不切换或收起实体工具。沉浸中键及 Q/E 只旋转，只有 F 返回。泵瓶、订单等未来世界目标须保持上下文动作单一。
 
 右键 game_rotate：普通空手、只持工具或持瓶时发 zoom_view，持餐具时不发旋转或放大意图。中键 game_rotate_close 在普通持餐具或沉浸时发 rotate_dish；名称和映射数量不变。两态中右键释放均不结束中键旋转，沉浸右键也不终止工具使用。选择另一手或 G 会结束旧中键；沉浸滚轮先停止旧工具使用，再发调距意图。界面、失焦或持有模式切换结束放大和持续操作；只更新目标不取消放大。
 
@@ -140,6 +141,14 @@ DishCarry.dish_states 是可选权威状态引用入口，生产仍为空；状�
 
 世界工具包装发生在环境表面生成之后，删除原海绵／喷头碰撞再包装原模型，避免幽灵原位。普通工具目标实时查询，姿态检查近裁剪、真实空间和越沿接近路径；WORLD 餐具可使用水槽越沿路线。喷头距原位仍限 1.5 米。动态软管为 16 段圆柱，只缩放局部 Y；仍没有完整长度约束、避障或供水。接触反馈不代表实际清洗。
 
+### 龙头开关与可动表面（第 20 步）
+
+FaucetSwitch 在 SurfaceCollision、WorldCleaningTools 就绪后，将原 Handle_Assembly 保持完整世界姿态重新挂到自身，删除 Faucet/SurfaceCollision 中同名把手形状，再用 MeshSurfaceCollision 建立自己的真实三角面，保持环境层 4、掩码 0。Handle_Base 等固定部分不旋转；Handle_Pivot 的本地 X 由 10°转至 45°，0.18 秒物理 Tween 每次更新同时同步形状，避免旧位置的幽灵遮挡。新按下可反向当前 Tween，场景暂停冻结它；不改原 GLB、生成器或 F6。
+
+每个实例新建独立 ToolState，以 state.faucet_is_on 为开关权威值，初始关闭；F 往返、暂停与恢复不重置，重建场景才重新初始化。DishTargeting 新增 current_faucet／faucet_changed，在既有世界查询命中该体时路由 FAUCET；HUD 绑定可选 faucet_path 和 state_changed，显示下一动作。GameInput 的普通 E 对 FAUCET 优先于工具归回，FaucetSwitch 执行时重新验证实际首表面、范围与模式；过期目标不会转而误拿餐具。沉浸 E 保持旋转。
+
+第 21 步水流须读取同一 state，不再创建平行开关；未来 OrderState 接入时显式共享或迁移 ToolState 所有权。开关动作与供水、喷头归位、实际使用及清洁资格分别判断，当前只实现开关。
+
 ### 工具接触输出与前景遮挡（第 19 步）
 
 普通 use_tool 继续读取 DishTargeting 的最近世界命中，排除全部持物；沉浸在 DishCarry._update_close 中按光标查询，射线长度保留 1.5 米。第 19 步修复仅查 DISH_LAYER 的旧行为：改用 QUERY_MASK=13，并复制 targeting.excluded_bodies、仅从副本移除当前餐具 RID。当前餐具可命中，手中工具排除自身，前景环境及未持有工具仍遮挡；首个命中不是当前餐具时停止接触，不跳过它寻找后方餐具。原世界排除列表、物理层、背面剔除及 0.1 mm 射线足迹保持原职责。
@@ -158,6 +167,7 @@ ImmersionFocus 的 CanvasLayer 为 1，低于 HUD 的 10；背景 ColorRect 与�
 
 | 脚本 | 当前范围与成功标识 |
 | --- | --- |
+| [verify_faucet_switch.gd](../../Tools/verify_faucet_switch.gd) | 独立初始关闭、长按／反转、E 提示／优先级、动态三角面、范围／遮挡／过期目标、持物组合、F、暂停／失焦／按钮继续和 F6 隔离；FAUCET_SWITCH_OK |
 | [verify_tool_contact.gd](../../Tools/verify_tool_contact.gd) | 8组盘杯／工具／手位的普通与沉浸接触、独立模型三角面、正反面／杯内、喷嘴朝向、自身排除／前景遮挡、E 优先级与归回边界、自由移动和中断；TOOL_CONTACT_OK |
 | [verify_game_pause.gd](../../Tools/verify_game_pause.gd) | 行走／放大、拿取后身份、普通／沉浸工具、两向 F／模糊、旋转、自由刚体与速度、软管端点、Esc／GUI 恢复、失焦和暂停清理；GAME_PAUSE_OK |
 | [verify_immersion_focus.gd](../../Tools/verify_immersion_focus.gd) | 淡入／淡出、原身份／视角、两工具／手位、真实接触、菜单点击、失焦及层恢复；图形模式检查 12 组工具／站位／距离、2 组透明／尺寸与初步渲染耗时；IMMERSION_FOCUS_OK |
@@ -170,7 +180,7 @@ ImmersionFocus 的 CanvasLayer 为 1，低于 HUD 的 10；背景 ColorRect 与�
 | [verify_placement_rules.gd](../../Tools/verify_placement_rules.gd) | 注册完整姿态、实际 95%／泡沫／未知状态、兼容／占用／空间／遮挡、只读与选中手位；PLACEMENT_RULES_OK |
 | [verify_dish_carry.gd](../../Tools/verify_dish_carry.gd)、[verify_dual_wield.gd](../../Tools/verify_dual_wield.gd)、[verify_world_tool_use.gd](../../Tools/verify_world_tool_use.gd) | 原实例、双手、安全搬运、普通接触、F、旋转、自由工具、软管及中断；DISH_CARRY_OK／DUAL_WIELD_OK／WORLD_TOOL_USE_OK |
 
-现有 20 份验证脚本、51 个唯一 GDScript UID，另有 1 个着色器 UID；输入映射仍为 18 个。源码与 UID 一同提交，.godot 缓存和临时捕获／探针不入库。第 19 步运行新专项与输入、普通工具、双持、旋转调距、暂停、模糊、数据、目标识别 8 项回归，以及导入、启动和图形检查。各步来源、预览和第 17 步初步耗时见 [progress.md](progress.md)。
+现有 21 份验证脚本、53 个唯一 GDScript UID，另有 1 个着色器 UID；输入映射仍为 18 个。源码与 UID 一同提交，.godot 缓存和临时捕获／探针不入库。第 20 步运行龙头专项（无头／图形）及输入、真实目标、普通工具、工具接触、暂停、状态隔离 6 项回归，导入与默认启动通过。各步来源、预览和第 17 步初步耗时见 [progress.md](progress.md)。
 
 ## 配置资源与独立运行状态
 
@@ -291,7 +301,7 @@ Assets/Tools/Textures 中 sponge-foam、sponge-pad 各自的 basecolor、normal�
 | --- | --- |
 | [game-design-document.md](game-design-document.md) | 当前目标玩法与验收规则，包括 WASD、两种持有状态、清洗、泡沫评分与 MVP 边界；不能据此推断功能已完成。 |
 | [tech-stack.md](tech-stack.md) | 固定工具链、运行状态与配置分离、交互、存档和验证方案。 |
-| [implementation-plan.md](implementation-plan.md) | 62 个实施步骤与验证条件，第 1～19 步及追加需求已通过；下一项第 20 步龙头开关，尚未开始。 |
+| [implementation-plan.md](implementation-plan.md) | 62 个实施步骤与验证条件，第 1～20 步及追加需求已通过；下一项第 21 步归位出水，尚未开始。 |
 | [progress.md](progress.md) | 实际完成记录、测试执行者及来源、当前状态与后续衔接。 |
 | [architecture.md](architecture.md) | 当前文件职责、依赖和重建边界；新增或改变职责时更新。 |
 | [Docs/README.md](../README.md) | 文档导航，连接 memory-bank、资产说明、场景说明与参考图。 |

@@ -3,6 +3,7 @@ extends CanvasLayer
 @export var input_path: NodePath
 @export var targeting_path: NodePath
 @export var carry_path: NodePath
+@export var faucet_path: NodePath
 
 @onready var game_input: GameInput = get_node(input_path) as GameInput
 @onready var crosshair: Control = $Crosshair
@@ -23,6 +24,9 @@ func _ready() -> void:
 		targeting.target_changed.connect(_show_target)
 		targeting.slot_changed.connect(_show_slot)
 		targeting.tool_changed.connect(_show_tool)
+		targeting.faucet_changed.connect(_show_faucet)
+	if not faucet_path.is_empty():
+		(get_node(faucet_path) as FaucetSwitch).state_changed.connect(_on_faucet_state_changed)
 
 	if carry != null:
 		carry.inventory_changed.connect(_on_inventory_changed)
@@ -56,6 +60,19 @@ func _show_tool(tool: CleaningTool) -> void:
 func _show_message(message: String) -> void:
 	_message_time_left = 2.0
 	hand_hint.text = message
+
+func _show_faucet(faucet: FaucetSwitch) -> void:
+	if faucet != null:
+		target_name.visible = true
+		target_name.text = faucet.get_interaction_text()
+	else:
+		var targeting := get_node(targeting_path) as DishTargeting
+		_show_tool(targeting.current_tool)
+
+func _on_faucet_state_changed() -> void:
+	var targeting := get_node(targeting_path) as DishTargeting
+	if targeting.current_faucet != null:
+		_show_faucet(targeting.current_faucet)
 
 func _process(delta: float) -> void:
 	if _message_time_left > 0.0:
