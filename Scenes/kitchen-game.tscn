@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="PackedScene" path="res://Scenes/kitchen-demo.tscn" id="1_kitchen"]
 [ext_resource type="Script" path="res://Scripts/Input/game_input.gd" id="2_input"]
@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://Scripts/Rendering/immersion_focus.gd" id="13_focus"]
 [ext_resource type="Script" path="res://Scripts/UI/game_pause.gd" id="14_pause"]
 [ext_resource type="Script" path="res://Scripts/Interaction/faucet_switch.gd" id="15_faucet"]
+[ext_resource type="Script" path="res://Scripts/Tools/faucet_water.gd" id="16_water"]
 
 [node name="KitchenGame" instance=ExtResource("1_kitchen")]
 process_mode = 1
@@ -111,6 +112,12 @@ camera_path = NodePath("../Player/ViewCamera")
 anchor_path = NodePath("../Player/ViewCamera/CarryAnchor")
 right_anchor_path = NodePath("../Player/ViewCamera/RightCarryAnchor")
 close_anchor_path = NodePath("../Player/ViewCamera/CleanAnchor")
+
+[node name="FaucetWater" type="Node3D" parent="."]
+script = ExtResource("16_water")
+faucet_path = NodePath("../FaucetSwitch")
+tools_path = NodePath("../WorldCleaningTools")
+carry_path = NodePath("../DishCarry")
 
 [node name="ImmersionFocus" type="CanvasLayer" parent="."]
 script = ExtResource("13_focus")

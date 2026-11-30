@@ -1,6 +1,6 @@
 class_name FaucetSwitch
 extends StaticBody3D
-## Owns the original handle and its moving query surfaces; water is a later step.
+## Owns the original handle, moving query surfaces and shared water switch state.
 
 signal state_changed
 

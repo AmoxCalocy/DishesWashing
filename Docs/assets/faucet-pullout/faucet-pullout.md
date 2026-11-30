@@ -133,3 +133,11 @@ Faucet_Assembly
 空手或普通搬运时，2 米内第一处真实命中为把手才显示“水龙头 · E 开启／关闭”；E 单次切换优先于工具归回，保留手中原物品，长按不重复。沉浸 E 仍旋转餐具，F 与暂停恢复保留开关状态，重新进入玩法初始关闭。Esc／失焦冻结未完成的把手动作，明确继续后完成。独立 F6 仍展示资产默认关闭姿态。
 
 FAUCET_SWITCH_OK 无头／图形及 6 项相关回归、导入和启动通过。归档 [关闭](../../scenes/kitchen-game/step20-closed.png)、[开启](../../scenes/kitchen-game/step20-open.png)和[暂停](../../scenes/kitchen-game/step20-paused.png)画面；检查方法见 [进度记录](../../memory-bank/progress.md)。第 21 步才接入归位水流，当前无真实供水或去污，完整软管长度与避障仍待后续。
+
+## 归位出水接入补充（第 21 步，2026-11-30 已验收）
+
+以上保留资产及第 20 步以前的历史范围。当前由 [faucet_water.gd](../../../Scripts/Tools/faucet_water.gd) 读取 FaucetSwitch 的同一开关，原喷头在 home_parent 且完整世界姿态等于 home_pose 时才视为归位。开关开启则从原 Spray_Nozzle_Point 世界位置沿其 +Y 持续出水，拿起停止固定水，成功归回后按原开关恢复；失败归回不出固定水，开关不随拿取或 F 改变。
+
+水流查询最长 1.5 米、掩码 13 并排除原喷头，截于首个真实表面；复用单水柱及落点水纹，不复制原模型。新增 [水流着色器](../../../Shaders/faucet_water.gdshader) 的动画由可暂停物理时钟推进，Esc／失焦冻结，明确继续后恢复。固定水流留在背景渲染层，F 沉浸时随环境模糊。水纹是落点表现，不是清洗泡沫。
+
+FAUCET_WATER_OK 无头／图形、原生像素对照、4 项相关回归及导入启动通过。查看 [关闭](../../scenes/kitchen-game/step21-off.png)、[出水](../../scenes/kitchen-game/step21-on.png)、[归回恢复](../../scenes/kitchen-game/step21-returned-on.png)及[暂停](../../scenes/kitchen-game/step21-paused.png)。本步未修改 Blender／GLB／生成器；海绵润湿、手持喷水及去污分别按后续计划实施，软管完整长度与避障仍未实现。
