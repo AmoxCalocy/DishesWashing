@@ -190,11 +190,11 @@ func _resolve_primary() -> StringName:
 		HandMode.EMPTY:
 			if target == Target.CLEANING_TOOL:
 				return &"pickup_tool"
-			if target == Target.WATER_STREAM and selected_tool == ToolState.Tool.SPONGE:
-				return &"wet_sponge"
 			if target == Target.DISH:
 				return &"pickup_dish"
 		HandMode.CARRYING:
+			if target == Target.WATER_STREAM and selected_tool == ToolState.Tool.SPONGE:
+				return &"wet_sponge"
 			if selected_tool != ToolState.Tool.NONE:
 				return &"use_tool"
 			if target == Target.DISH:

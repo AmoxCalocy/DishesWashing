@@ -2,7 +2,7 @@
 
 ## Project Structure & Scope
 
-This project uses Godot 4.7.2, GDScript, Compatibility rendering, Blender 5.3.0 and the built-in Jolt backend. It has a kitchen viewer and separate gameplay entry with WASD, collision, mouse look/zoom, real-surface targeting, 11 registered origin/rack poses and two stable hand slots. Steps 1–21 and additions are accepted as of 2026-11-30. Ordinary 1/2 selects a dish; middle drag rotates that dish in both ordinary and immersive modes, and G releases it into gravity outside immersion. Only the rack retains fixed placement. Ordinary Q return and all placement previews are removed. Keep physical tools, verified F round trips, immersive Q/E, type-specific close wheel ranges, free immersive tool movement, F background blur with sharp held items/UI, actual Esc/focus pause freezing, and first-surface tool contact in both modes. Actual washing is planned; MVP covers plates and mugs, with extra types/classification post-MVP.
+This project uses Godot 4.7.2, GDScript, Compatibility rendering, Blender 5.3.0 and the built-in Jolt backend. It has a kitchen viewer and separate gameplay entry with WASD, collision, mouse look/zoom, real-surface targeting, 11 registered origin/rack poses and two stable hand slots. Steps 1–22 and additions are accepted as of 2026-11-30. Ordinary 1/2 selects a dish; middle drag rotates that dish in both ordinary and immersive modes, and G releases it into gravity outside immersion. Only the rack retains fixed placement. Ordinary Q return and all placement previews are removed. Keep physical tools, verified F round trips, immersive Q/E, type-specific close wheel ranges, free immersive tool movement, F background blur with sharp held items/UI, actual Esc/focus pause freezing, and first-surface tool contact in both modes. Actual washing is planned; MVP covers plates and mugs, with extra types/classification post-MVP.
 
 - `project.godot`: project entry point; main scene is `Scenes/kitchen-game.tscn`.
 - `Scenes/kitchen-game.tscn`: hand-authored gameplay entry inheriting the kitchen layout, with the viewer script removed and viewer overlay hidden. Generators must not overwrite this file.
@@ -84,7 +84,7 @@ Verify independent dish identities, real surfaces and crosshair targeting:
 
 Success prints `DISH_TARGETING_OK` and exits with code 0. It checks two plates and one mug, full poses, short-ray surface hits/normals, transformed cups, open cup/handle/rack/tray/sink geometry, range, occlusion, target-name feedback, menu/focus clearing and viewer isolation. F5: approach the left tray and aim at each dish; names disappear when looking away or beyond the current 2 m range. Pickup, placement and free-dish repick are accepted; actual washing remains pending.
 
-Dish surfaces use layer 1 (value 1), environment surfaces layer 3 (value 4) and physical cleaning tools layer 4 (value 8), all with mask 0. `DishTargeting` uses mask 13 and accepts only the first hit. G uses the first real surface or a short forward point for release; every foreground object continues to occlude. `MeshSurfaceCollision` scales triangle coordinates by 10 with reciprocal uniform shape scaling to preserve metre dimensions and short-ray precision. Occluders snapshot mesh poses on ready; future animated parts must synchronize their shapes. Coordinate DISH/SLOT/CLEANING_TOOL/NONE routing; actual actions must requery rather than trust cached targets.
+Dish surfaces use layer 1 (value 1), environment surfaces layer 3 (value 4) and physical cleaning tools layer 4 (value 8), all with mask 0. `DishTargeting.query_surface` retains physical mask 13; world target routing additionally includes water query Areas on layer 7 (64), mask 77, and accepts the first hit. Water never enters the physical release/tool-use mask. G uses the first real surface or a short forward point for release; every foreground object continues to occlude. `MeshSurfaceCollision` scales triangle coordinates by 10 with reciprocal uniform shape scaling to preserve metre dimensions and short-ray precision. Occluders snapshot mesh poses on ready; future animated parts must synchronize their shapes. Coordinate DISH/SLOT/CLEANING_TOOL/NONE routing; actual actions must requery rather than trust cached targets.
 
 Verify registered origins/rack poses and real support:
 
@@ -94,7 +94,7 @@ Verify registered origins/rack poses and real support:
 
 Success prints `KITCHEN_SLOTS_OK` and exits with code 0. It checks 3 tray origins and 8 rack slots, compatible types, full poses, independent occupancy and 11 simultaneous real dish poses for surface-edge intersections and approximately 0.5 mm support gaps. It also checks removal of fixed basin markers, placed-dish soap intentions and viewer isolation. F5 has an empty rack and no basin plate/cup markers; F6 keeps the original display. Actual placement and pump execution are not implemented by this check.
 
-`KitchenSlot.get_pose()` returns the complete marker transform; do not add another half-height. Free dish poses follow physics, without slot IDs or static support records. `accepts` and `is_empty` are partial checks; use the shared DishCarry checks. The registry owns per-scene SlotState occupancy; future OrderState integration must share or explicitly replace it. `initial_slot_id` is initialization data, not the current position or most recent pickup origin. World queries exclude all held RIDs. In CLOSE_UP/TRANSITION, DishTargeting must not overwrite DishCarry's surface target. Preserve the per-step acceptance workflow: steps 1–21 and additions are accepted; step 22 sponge wetting has not begun.
+`KitchenSlot.get_pose()` returns the complete marker transform; do not add another half-height. Free dish poses follow physics, without slot IDs or static support records. `accepts` and `is_empty` are partial checks; use the shared DishCarry checks. The registry owns per-scene SlotState occupancy; future OrderState integration must share or explicitly replace it. `initial_slot_id` is initialization data, not the current position or most recent pickup origin. World queries exclude all held RIDs. In CLOSE_UP/TRANSITION, DishTargeting must not overwrite DishCarry's surface target. Preserve the per-step acceptance workflow: steps 1–22 and additions are accepted; step 23 held sprayer water has not begun.
 
 ## Dual-hand, ordinary tool and immersive verification
 
@@ -112,7 +112,24 @@ Ordinary E aimed at the faucet handle toggles its switch before tool return. Wit
 
 The ordinary tool check prints `WORLD_TOOL_USE_OK` and exits 0. It covers both tools and hand sides, plate/cup surfaces, unchanged target occupancy, continuous aiming, walking/look, first-hit occlusion, range, UI/focus interruption, E pickup during use and F coexistence. Ordinary tool poses also check near-plane clearance, space and approach paths; tray rims may require an approach above the surface. Sprayers retain a 1.5 m home-distance limit. Full hose collision and length simulation remain planned.
 
-Background blur was accepted in step 17; ordinary middle rotation and immersive wheel bounds were accepted in step 16. Actual scene pause/focus freezing was accepted in step 18. Hose links must scale their local Y length after orientation, not world Y; continuity/radius checks are not collision/length simulation. Docked water was accepted in step 21. Wetness eligibility, held sprayer water, dirt removal, soap and orders are not yet scene gameplay. Details and current screenshots are in `Docs/scenes/kitchen-game/kitchen-game.md`.
+Background blur was accepted in step 17; ordinary middle rotation and immersive wheel bounds were accepted in step 16. Actual scene pause/focus freezing was accepted in step 18. Hose links must scale their local Y length after orientation, not world Y; continuity/radius checks are not collision/length simulation. Docked water was accepted in step 21. Sponge wetting was accepted in step 22. Held sprayer water, dirt removal, soap and orders are not yet scene gameplay. Details and current screenshots are in `Docs/scenes/kitchen-game/kitchen-game.md`.
+
+## Sponge wetting (step 22)
+
+```powershell
+& $godotExe --headless --path . --script Tools/verify_sponge_wetting.gd
+& $godotExe --path . --script Tools/verify_sponge_wetting.gd -- --capture
+```
+
+Step 22 was accepted on 2026-11-30. FaucetWater adds a query-only Area3D matching the visible stream's tapered convex shape: physical layer 7 (64), mask 0, monitoring/monitorable false, layer disabled when not flowing. World target queries use 77 with areas and preserve first-hit occlusion/2 m range. Physical query_surface, G, ordinary tool use and solid clearance retain mask 13; water is not a solid obstacle or drop surface.
+
+Only CARRYING with the actual sponge and WATER_STREAM routes held left to wet_sponge. DishCarry requeries the target, retains ownership of the original tool pose, checks real space/near plane/approach paths and puts the sponge top below the aimed water segment. Wetting must not also pick up a dish. Release/target/mode/UI interruption ends old wetting; pause keeps its current pose and resume requires a fresh press. Existing ordinary use_tool re-entry behavior remains unchanged.
+
+FaucetWater.touches_tool refreshes the drawn clipped segment. The first actual recipient face certifies zero-depth centre-line contact (0.2 mm ray allowance); side contact uses the same convex water volume against real tool triangles (0.1 mm query margin). An Area target, switch, stale hit or broad AABB alone cannot authorize wetness. Active input plus actual contact sets the same FaucetSwitch.state.sponge_is_wet once and emits state_changed. HUD shows dry/wet without replacing meshes or changing shared materials. wetting_contact_active is separate from dish contact_active and does not authorize cleaning.
+
+Wetness persists through return, tool changes, dish pickup, F and pause; a fresh gameplay instance starts dry. Coordinate the same ToolState when orders/reset are attached. Wetness does not grant dish cleanliness or rack authorization; production DishState remains unbound. Build a local Array[RID] and assign PhysicsShapeQueryParameters3D.exclude once, retaining the recipient-dish exclusion for normal tool contact.
+
+Success prints `SPONGE_WETTING_OK` in headless/graphics and exits 0. Coverage includes both hands at 30/120 Hz, original identity/source/other hand, native contact proof, dry negative cases, stale target without accidental pickup, wet-state retention, F/pause/focus/real resume, fresh state and viewer isolation. Ten related regressions, import/startup and whitespace checks passed; seven captures go to ignored Temp and four are archived under Docs/scenes/kitchen-game. Original assets/generators, F6, 18 input mappings and removed placement previews are preserved.
 
 ## Docked faucet water (step 21)
 
@@ -123,11 +140,11 @@ Background blur was accepted in step 17; ordinary middle rotation and immersive 
 
 Step 21 was accepted on 2026-11-30. `Scripts/Tools/faucet_water.gd` is instantiated after DishCarry in the manual gameplay entry. It reads the existing FaucetSwitch.state.faucet_is_on and original WorldCleaningTools sprayer/nozzle. Docking requires both home_parent and the full home_pose. On + docked gives continuous fixed water independently of left use; inventory_changed updates pickup/return immediately, including pickup just before pause. Taking the head stops fixed water without switching supply off; valid return restores water according to supply, rejected return does not.
 
-Water starts at the original Spray_Nozzle_Point and follows its global +Y to the first real surface, mask 13 excluding the sprayer, maximum 1.5 m. Reuse one CylinderMesh and one impact PlaneMesh, with no collision or opaque shadows; scale cylinder local Y, retain its radius and update the actual endpoint every physics tick. The ripple is visual water impact, never foam or cleaning progress. No original head clone, water trigger, new input or washing action was added.
+Water starts at the original Spray_Nozzle_Point and follows its global +Y to the first real surface, mask 13 excluding the sprayer, maximum 1.5 m. Reuse one CylinderMesh and one impact PlaneMesh, with no collision or opaque shadows; scale cylinder local Y, retain its radius and update the actual endpoint every physics tick. The ripple is visual water impact, never foam or cleaning progress. Step 21 added no head clone, water query target, input or washing action; step 22 later adds a query-only Area for the visible stream.
 
 `Shaders/faucet_water.gdshader` uses per-instance ShaderMaterials and the controller's pausable flow_time, advanced by physics delta modulo TAU. Do not use shader TIME for gameplay water animation: pause must freeze rendered water and impact rings, closing must stop them, and resume must retain supply. Fixed water remains world render layer 1 and blurs with the background in immersion, outside held foreground layer 20. Original assets, generators and F6 are unchanged.
 
-Success prints `FAUCET_WATER_OK` and exits 0 in headless/graphics. Coverage includes actual nozzle/direction/first surface, occlusion, unique water/head identity, full docking, switch/hand-order pickup and return, rejected return, F, pause/focus/real resume-button events, fresh state and viewer isolation. Graphics checks actual native pixels for visibility, movement and zero pause difference, scaling logical projection to render pixels; eight captures go to ignored Temp, four archived in Docs/scenes/kitchen-game. Faucet, pause, world-tool and focus-state regressions plus import/startup passed. Wet sponge contact is step 22; held sprayer water is step 23. Future wetting must validate flowing, explicit use and actual contact with the visible water segment, not the switch alone.
+Success prints `FAUCET_WATER_OK` and exits 0 in headless/graphics. Coverage includes actual nozzle/direction/first surface, occlusion, unique water/head identity, full docking, switch/hand-order pickup and return, rejected return, F, pause/focus/real resume-button events, fresh state and viewer isolation. Graphics checks actual native pixels for visibility, movement and zero pause difference, scaling logical projection to render pixels; eight captures go to ignored Temp, four archived in Docs/scenes/kitchen-game. Faucet, pause, world-tool and focus-state regressions plus import/startup passed. Actual sponge wetting was added in step 22; held sprayer water remains step 23. Wetting validates flowing, explicit use and actual contact with the visible water segment, never the switch alone.
 
 ## Faucet switch (step 20)
 
@@ -197,7 +214,7 @@ F validates translation paths in both directions with the dish's current angle. 
 
 ## G release, rack rules and removed previews (step 14)
 
-Steps 1–21 and requested additions are accepted as of 2026-11-30. The next task is step 22 sponge wetting; do not restore the cancelled ordinary Q return or placement previews. G releases the selected 1/2 dish while retaining the other hand; ordinary left click picks up or uses a tool. Middle drag rotates dishes in both modes; Q/E remain immersive only. G is ignored in immersion, transitions and UI.
+Steps 1–22 and requested additions are accepted as of 2026-11-30. The next task is step 23 held sprayer water; do not restore the cancelled ordinary Q return or placement previews. G releases the selected 1/2 dish while retaining the other hand; ordinary left click picks up or uses a tool. Middle drag rotates dishes in both modes; Q/E remain immersive only. G is ignored in immersion, transitions and UI.
 
 ```powershell
 & $godotExe --headless --path . --script Tools/verify_dish_drop.gd
@@ -207,7 +224,7 @@ Steps 1–21 and requested additions are accepted as of 2026-11-30. The next tas
 & $godotExe --headless --path . --script Tools/verify_placement_rules.gd
 ```
 
-Success markers are DISH_DROP_OK, DISH_PLACEMENT_OK, BASIN_STACKING_OK, PLACEMENT_PREVIEW_OK and PLACEMENT_RULES_OK, all exit 0. There are 22 verification scripts, 55 unique GDScript UIDs, two shader UIDs and 18 input mappings. The old preview check now verifies that the ghost and green/red label are absent. PlacementPreview source/UID, its scene node and HUD bindings have been removed.
+Success markers are DISH_DROP_OK, DISH_PLACEMENT_OK, BASIN_STACKING_OK, PLACEMENT_PREVIEW_OK and PLACEMENT_RULES_OK, all exit 0. There are 23 verification scripts, 56 unique GDScript UIDs, two shader UIDs and 18 input mappings. The old preview check now verifies that the ghost and green/red label are absent. PlacementPreview source/UID, its scene node and HUD bindings have been removed.
 
 DishBody retains its original StaticBody3D query mesh and identity. A separate RigidBody3D with cached convex decomposition handles movement, with REGISTERED/HELD/WORLD locations. On release the motion body becomes a sibling of the original dish; the original query body follows its full pose. Pickup freezes and reparents the motion body back under the dish. Never create replacement dish identities or leave independent motion bodies behind during cleanup.
 
@@ -217,7 +234,7 @@ G first requeries an aimed rack slot. Only the rack snaps to fixed full poses af
 
 Other G releases use the current first surface normal and dish volume with about 6 cm release clearance, or a point 0.8 m ahead when no surface is hit. Check the release space, then let gravity determine the final position and angle on counters, tray, floor or basin. There is no surface-only basin authorization, final-pose solver, automatic basin search or origin return. Failure keeps holding with feedback; a same-physics-frame guard prevents releasing the other hand on duplicate input. Free motion has no SlotState or static supporting-dish dependency.
 
-Use selected_dish, selected_dish_hand and get_selected_dish_item(); held_dish and origin_slot_id are first-dish compatibility getters. HandItem still records actual source kind/pose/optional slot, while initial_slot_id remains initialization only. The old check_surface_placement/evaluate_surface, bottom-ring/stack sampling and support_dish_ids were removed. Supply/wetness/soap/cleaning and complete performance targets remain in later steps.
+Use selected_dish, selected_dish_hand and get_selected_dish_item(); held_dish and origin_slot_id are first-dish compatibility getters. HandItem still records actual source kind/pose/optional slot, while initial_slot_id remains initialization only. The old check_surface_placement/evaluate_surface, bottom-ring/stack sampling and support_dish_ids were removed. Docked water and sponge wetting are accepted; held sprayer supply, soap, cleaning and complete performance targets remain in later steps.
 
 ## Coding Style & Naming Conventions
 

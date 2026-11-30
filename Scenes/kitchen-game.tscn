@@ -57,6 +57,7 @@ input_path = NodePath("../GameInput")
 targeting_path = NodePath("../DishTargeting")
 carry_path = NodePath("../DishCarry")
 faucet_path = NodePath("../FaucetSwitch")
+water_path = NodePath("../FaucetWater")
 
 [node name="WalkCollision" parent="." instance=ExtResource("5_collision")]
 
@@ -112,6 +113,7 @@ camera_path = NodePath("../Player/ViewCamera")
 anchor_path = NodePath("../Player/ViewCamera/CarryAnchor")
 right_anchor_path = NodePath("../Player/ViewCamera/RightCarryAnchor")
 close_anchor_path = NodePath("../Player/ViewCamera/CleanAnchor")
+water_path = NodePath("../FaucetWater")
 
 [node name="FaucetWater" type="Node3D" parent="."]
 script = ExtResource("16_water")

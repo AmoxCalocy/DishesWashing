@@ -61,7 +61,7 @@ func verify_docked_water() -> void:
 		check(source.flow_time == phase, "Closing the faucet must stop the animation clock as well as the visuals.")
 		tap(&"game_interact")
 		check_stream()
-	check(source.stream.get_instance_id() == first_stream and source.impact.get_instance_id() == first_impact and source.get_child_count() == 2, "Repeated switching must reuse one stream and one impact, without accumulating nodes.")
+	check(source.stream.get_instance_id() == first_stream and source.impact.get_instance_id() == first_impact and source.find_children("*", "MeshInstance3D", false, false).size() == 2, "Repeated switching must reuse one stream and one impact, without accumulating nodes.")
 	check(tool.get_instance_id() == identity and tool.get_rid() == rid and game.find_children("SprayerTool", "", true, false).size() == 1, "Water must reuse the one original sprayer and query identity.")
 	# Geometry may change beneath water; never draw through a foreground surface.
 	var barrier := StaticBody3D.new()

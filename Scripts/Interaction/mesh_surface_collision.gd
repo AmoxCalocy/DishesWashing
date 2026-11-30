@@ -5,6 +5,7 @@ extends RefCounted
 const DISH_LAYER: int = 1
 const ENVIRONMENT_LAYER: int = 4
 const TOOL_LAYER: int = 8
+const WATER_LAYER: int = 64
 const QUERY_MASK: int = DISH_LAYER | ENVIRONMENT_LAYER | TOOL_LAYER
 # Millimetre bevels need larger local coordinates; 10x also keeps Jolt's
 # transformed short-ray queries accurate without extreme local magnitudes.

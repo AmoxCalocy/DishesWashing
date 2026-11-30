@@ -18,6 +18,7 @@ const ROTATION_STEP: float = PI / 60.0
 @export var anchor_path: NodePath
 @export var right_anchor_path: NodePath
 @export var close_anchor_path: NodePath
+@export var water_path: NodePath
 @onready var game_input: GameInput = get_node(input_path) as GameInput
 @onready var targeting: DishTargeting = get_node(targeting_path) as DishTargeting
 @onready var registry: KitchenSlotRegistry = get_node(slots_path) as KitchenSlotRegistry
@@ -25,6 +26,7 @@ const ROTATION_STEP: float = PI / 60.0
 @onready var anchor: Marker3D = get_node(anchor_path) as Marker3D
 @onready var right_anchor: Marker3D = get_node(right_anchor_path) as Marker3D
 @onready var close_anchor: Marker3D = get_node(close_anchor_path) as Marker3D
+@onready var water: FaucetWater = get_node(water_path) as FaucetWater if not water_path.is_empty() else null
 
 var hands: Array[HandItem] = [null, null]
 ## Bind matching authoritative states here when gameplay supplies them. No defaults.
@@ -39,6 +41,7 @@ var contact_active: bool = false
 var contact_point: Vector3
 var contact_normal: Vector3
 var contact_dish: DishBody
+var wetting_contact_active: bool = false
 var held_dish: DishBody:
 	get:
 		for item in hands:
@@ -52,6 +55,7 @@ var origin_slot_id: StringName:
 
 var _close_item: HandItem
 var _using: bool = false
+var _wetting: bool = false
 var _rotating: bool = false
 var _rotation_axis: float = 0.0
 var _rotation_blocked: bool = false
@@ -174,7 +178,16 @@ func _select_dish_hand(side: int) -> void:
 	inventory_changed.emit()
 
 func _on_command_requested(command: StringName, pressed: bool) -> void:
+	if command == &"wet_sponge":
+		var tool: CleaningTool = held_tool()
+		_wetting = pressed and not game_input.interface_open and game_input.hand_mode == GameInput.HandMode.CARRYING and tool != null and tool.tool_kind == ToolState.Tool.SPONGE and water != null
+		_using = false
+		_stop_contact()
+		if not _wetting and not game_input.interface_open:
+			_position_idle_tool()
+		return
 	if command == &"use_tool":
+		_wetting = false
 		_using = pressed and not game_input.interface_open and game_input.hand_mode in [GameInput.HandMode.CARRYING, GameInput.HandMode.CLOSE_UP] and held_tool() != null
 		_world_use_time = 0.0
 		if not _using:
@@ -287,6 +300,9 @@ func _physics_process(delta: float) -> void:
 
 func _update_world_tool(delta: float) -> void:
 	_stop_contact()
+	if _wetting:
+		_update_sponge_wetting()
+		return
 	if not _using or game_input.interface_open or game_input.hand_mode != GameInput.HandMode.CARRYING:
 		return
 	var tool: CleaningTool = held_tool()
@@ -315,6 +331,29 @@ func _update_world_tool(delta: float) -> void:
 	contact_active = true
 	_set_compression(true)
 
+func _update_sponge_wetting() -> void:
+	if game_input.interface_open or game_input.hand_mode != GameInput.HandMode.CARRYING:
+		return
+	var tool: CleaningTool = held_tool()
+	if tool == null or tool.tool_kind != ToolState.Tool.SPONGE:
+		return
+	var hit: Dictionary = targeting.query_water()
+	if hit.is_empty() or (hit.collider as Node).get_parent() != water:
+		return
+	var item: HandItem = hands[0] if hands[0] != null and hands[0].node == tool else hands[1]
+	var point: Vector3 = Geometry3D.get_closest_point_to_segment(hit.position, water.stream_start, water.stream_end)
+	# Put the sponge's top just below the aimed water surface. Its body must
+	# enter the stream without hiding that same aiming point on the next tick.
+	var pose := Transform3D(Basis.IDENTITY, point - item.bounds.get_center() - Vector3.UP * (item.bounds.size.y * 0.5 + SURFACE_GAP))
+	if not _world_tool_pose_is_safe(item, null, pose, Vector3.UP):
+		return
+	tool.global_transform = pose
+	wetting_contact_active = water.touches_tool(tool)
+	if wetting_contact_active and not water.faucet.state.sponge_is_wet:
+		water.faucet.state.sponge_is_wet = true
+		water.faucet.state_changed.emit()
+		message_requested.emit("海绵已湿润")
+
 func _world_tool_pose_is_safe(item: HandItem, dish: DishBody, pose: Transform3D, normal: Vector3) -> bool:
 	var camera_bounds: AABB = (camera.global_transform.affine_inverse() * pose) * item.bounds
 	if camera_bounds.end.z > -camera.near - SURFACE_GAP:
@@ -323,7 +362,11 @@ func _world_tool_pose_is_safe(item: HandItem, dish: DishBody, pose: Transform3D,
 	query.shape = item.clearance_shape
 	query.transform = pose * Transform3D(Basis.IDENTITY, item.bounds.get_center())
 	query.collision_mask = MeshSurfaceCollision.QUERY_MASK
-	query.exclude = [(item.node as CollisionObject3D).get_rid(), dish.get_rid()]
+	var exclusions: Array[RID] = [(item.node as CollisionObject3D).get_rid()]
+	if dish != null:
+		exclusions.append(dish.get_rid())
+	query.exclude = exclusions
+	var world_surface: bool = dish == null or dish.location == DishBody.Location.WORLD
 	query.margin = SURFACE_GAP
 	var space: PhysicsDirectSpaceState3D = camera.get_world_3d().direct_space_state
 	if not space.intersect_shape(query, 1).is_empty():
@@ -336,12 +379,12 @@ func _world_tool_pose_is_safe(item: HandItem, dish: DishBody, pose: Transform3D,
 	# Reach over the container rim before descending onto the visible surface.
 	var approach: Transform3D = pose
 	approach.origin += normal * maxf(item.bounds.size.length(), 0.12)
-	if dish.location == DishBody.Location.WORLD:
+	if world_surface:
 		var rim := registry.get_node(registry.basin_path).find_child("Countertop_Surface", true, false) as Node3D
 		approach.origin.y = maxf(approach.origin.y, rim.global_position.y + maxf(item.bounds.size.length(), 0.12))
 	query.motion = approach.origin - item.safe_pose.origin
 	if space.cast_motion(query)[0] < 1.0:
-		if dish.location != DishBody.Location.WORLD:
+		if not world_surface:
 			return false
 		# A low sprayer cannot turn to its contact orientation beside the counter.
 		# Lift in its safe carry orientation, check rotation clearance, then cross.
@@ -542,6 +585,7 @@ func _adjust_close_distance(amount: float) -> void:
 func _on_mode_changed() -> void:
 	if game_input.interface_open:
 		_using = false
+		_wetting = false
 		_rotating = false
 		_stop_contact()
 		# Keep the current visual pose (and its hose) while scene physics is frozen.
@@ -604,6 +648,7 @@ func _set_compression(active: bool) -> void:
 
 func _stop_contact() -> void:
 	contact_active = false
+	wetting_contact_active = false
 	contact_dish = null
 	_stroke_distance = 0.0
 	_set_compression(false)

@@ -1,6 +1,6 @@
 # 项目架构与文件职责
 
-> 更新日期：2026-11-30｜第 1～21 步及 G 物理松手、无预览等追加需求已由用户验收
+> 更新日期：2026-11-30｜第 1～22 步及 G 物理松手、无预览等追加需求已由用户验收
 
 ## 当前实现边界
 
@@ -8,7 +8,7 @@
 
 单独打开 kitchen-demo.tscn 按 F6，仍由 [kitchen_viewer.gd](../../Scripts/kitchen_viewer.gd)控制展示。两个入口分别实例化节点，原展示场景与浏览脚本未改；场景不在运行时打开 Blender 总场景或执行建模脚本。
 
-第 3～13 步建立数据、清洁度、输入、双持与放置基础，第 14 步验收 G 松手及无预览，第 15～17 步验收 F、两态中键／滚轮及模糊。第 18～21 步暂停、工具接触、龙头开关和归位出水于 2026-11-30 验收。FaucetSwitch 拥有独立 ToolState，FaucetWater 读取同一开关，下一项为第 22 步干海绵润湿。生产 DishState／OrderState 尚未接入，未知清洁度仍不能入架。
+第 3～13 步建立数据、清洁度、输入、双持与放置基础，第 14 步验收 G 松手及无预览，第 15～17 步验收 F、中键／滚轮及模糊。第 18～22 步暂停、工具接触、龙头开关、归位出水及海绵润湿于 2026-11-30 验收。FaucetSwitch 拥有同一独立 ToolState，保存开关与海绵干湿；下一项为第 23 步手持喷头供水。生产 DishState／OrderState 仍未接入，湿海绵不代表餐具洗净，未知清洁度不能入架。
 
 ## 入口、运行文件与元数据
 
@@ -142,11 +142,23 @@ DishCarry.dish_states 是可选权威状态引用入口，生产仍为空；状�
 
 世界工具包装发生在环境表面生成之后，删除原海绵／喷头碰撞再包装原模型，避免幽灵原位。普通工具目标实时查询，姿态检查近裁剪、真实空间和越沿接近路径；WORLD 餐具可使用水槽越沿路线。喷头距原位仍限 1.5 米。动态软管为 16 段圆柱，只缩放局部 Y；仍没有完整长度约束或避障；归位供水由 FaucetWater 接入，手持喷水仍待第 23 步。接触反馈不代表实际清洗。
 
+### 润湿输入、姿态和状态（第 22 步）
+
+DishTargeting 的 current_water／water_changed 路由真实出水目标。FaucetWater 创建与可见圆台一致的查询 Area3D，层7（64）、掩码0，不做监测；开启出水才启用，变换同步到可见水段。目标射线使用77并允许Area，原 query_surface／query_dish 和物理空间检查仍为13，液体不会变成实体阻挡或 G 落点。CLOSE_UP／TRANSITION 不覆盖 DishCarry 的目标所有权。
+
+普通 CARRYING、持海绵且瞄准水流时，GameInput 发 wet_sponge 而非 use_tool 或 pickup_dish。DishCarry 用 _wetting 保存本次持续意图，执行前重查当前水段与遮挡，仍由它唯一更新原工具姿态；复用原空间、近裁剪和越沿路径检查，海绵上表面放在瞄准点下方，保留可瞄准的水段。关水、未命中或姿态被挡均不判湿；松开／目标变化／UI清除旧意图，暂停保留当前姿态。
+
+FaucetWater.touches_tool 刷新当前可见水段，中心线首个实际工具表面处理零深度接触（0.2 mm 射线余量），侧面用同一圆台凸体对工具真实三角面查询（0.1 mm 余量）。不以粗包围盒或 Area 目标单独授权。有效意图和真实接触同时满足才将同一 ToolState.sponge_is_wet 设 true，发 state_changed 和一次反馈；wetting_contact_active 与餐具 contact_active 分开，后者仍false。
+
+HUD 显示手位及世界工具的干燥／湿润，并保留原物品名与身份。状态在归回、切换、拿餐具、F 和暂停后保留；新玩法实例创建新 ToolState。完整订单重置和清洗门槛消费仍待后续，干湿不替代生产 DishState 或实际95%。
+
+共用工具安全路径现在允许无餐具接收者，用于水流。PhysicsShapeQueryParameters3D.exclude 先构建局部 Array[RID] 再整体赋值，避免对 getter 返回数组 append 而漏掉接收餐具；普通工具接触保留原排除语义，并经回归确认。
+
 ### 归位水流所有权与动画（第 21 步）
 
 FaucetWater 只属于手工玩法入口，位于 DishCarry 之后，持有 WorldCleaningTools 包装的同一原喷头和 Spray_Nozzle_Point。读取 FaucetSwitch.state.faucet_is_on；is_docked 同时检查 home_parent 和完整 home_pose。开关与 inventory_changed 信号即时刷新，物理回调持续刷新终点；源是否开启、头部是否归位、玩家是否主动使用是不同状态，拿起不关闭龙头，归回失败也不恢复固定出水。
 
-水流沿真实喷嘴 +Y，以掩码 13 排除该喷头查询首个表面，最长 1.5 米；单一 CylinderMesh 缩放本地 Y 长度，保持横截面，从喷嘴连到真实终点。单一 PlaneMesh 以落点法线放置水纹。两网格均无碰撞、无阴影，不创建新的交互目标或清洁状态；后续润湿必须显式检查 flowing、主动操作及同一可见水段的实际接触，不能仅凭开关授权。
+水流沿真实喷嘴 +Y，以掩码 13 排除该喷头查询首个表面，最长 1.5 米；单一 CylinderMesh 缩放本地 Y 长度，保持横截面，从喷嘴连到真实终点。单一 PlaneMesh 以落点法线放置水纹。两网格本身无碰撞、无阴影；第 22 步另用同一圆台凸体创建只查询 Area3D，仍不创建清洁状态。润湿检查 flowing、主动操作与同一可见水段的实际工具接触，不能仅凭开关授权。
 
 两个 ShaderMaterial 独立实例化、共享只读水流 Shader，flow_time 在可暂停物理回调按 delta 增长并以 TAU 循环；着色器不用 TIME，关闭／暂停不会自行流动。固定水流保持渲染层 1，随沉浸背景模糊；不加入原持物前景层。实际像素验证区分显隐和动画，暂停取样差为 0。原资产、生成器、F6 及输入映射未改。
 
@@ -176,6 +188,7 @@ ImmersionFocus 的 CanvasLayer 为 1，低于 HUD 的 10；背景 ColorRect 与�
 
 | 脚本 | 当前范围与成功标识 |
 | --- | --- |
+| [verify_sponge_wetting.gd](../../Tools/verify_sponge_wetting.gd) | 原海绵真实润湿、左右手／30及120 Hz、干燥反例、输入互斥、干湿HUD、状态保留、中断／F／新实例与F6隔离；SPONGE_WETTING_OK |
 | [verify_faucet_water.gd](../../Tools/verify_faucet_water.gd) | 原喷嘴起点／方向、槽内首表面／遮挡、连续开关、单份水流／喷头、左右手拿取归回、失败归回、完整归位、F、暂停与真实像素动画冻结、重建状态及 F6；FAUCET_WATER_OK |
 | [verify_faucet_switch.gd](../../Tools/verify_faucet_switch.gd) | 独立初始关闭、长按／反转、E 提示／优先级、动态三角面、范围／遮挡／过期目标、持物组合、F、暂停／失焦／按钮继续和 F6 隔离；FAUCET_SWITCH_OK |
 | [verify_tool_contact.gd](../../Tools/verify_tool_contact.gd) | 8组盘杯／工具／手位的普通与沉浸接触、独立模型三角面、正反面／杯内、喷嘴朝向、自身排除／前景遮挡、E 优先级与归回边界、自由移动和中断；TOOL_CONTACT_OK |
@@ -190,7 +203,7 @@ ImmersionFocus 的 CanvasLayer 为 1，低于 HUD 的 10；背景 ColorRect 与�
 | [verify_placement_rules.gd](../../Tools/verify_placement_rules.gd) | 注册完整姿态、实际 95%／泡沫／未知状态、兼容／占用／空间／遮挡、只读与选中手位；PLACEMENT_RULES_OK |
 | [verify_dish_carry.gd](../../Tools/verify_dish_carry.gd)、[verify_dual_wield.gd](../../Tools/verify_dual_wield.gd)、[verify_world_tool_use.gd](../../Tools/verify_world_tool_use.gd) | 原实例、双手、安全搬运、普通接触、F、旋转、自由工具、软管及中断；DISH_CARRY_OK／DUAL_WIELD_OK／WORLD_TOOL_USE_OK |
 
-现有 22 份验证脚本、55 个唯一 GDScript UID，另有 2 个着色器 UID；仍为 18 个输入映射。源码与 UID 一同提交，缓存与临时捕获不入库。第 21 步完成出水专项（无头／图形）、原生像素对照及开关、暂停、普通工具、模糊状态 4 项回归，导入及启动通过。来源、画面和第 17 步初步耗时见 [progress.md](progress.md)。
+现有 23 份验证脚本、56 个唯一 GDScript UID，另有 2 个着色器 UID；仍为 18 个输入映射。第 22 步通过润湿专项（无头／图形）和输入、搬运、目标、出水、普通工具、接触、双持、暂停、模糊状态及数据隔离10项回归，导入和默认启动通过。来源、画面与历史性能记录见 [progress.md](progress.md)。
 
 ## 配置资源与独立运行状态
 
@@ -311,7 +324,7 @@ Assets/Tools/Textures 中 sponge-foam、sponge-pad 各自的 basecolor、normal�
 | --- | --- |
 | [game-design-document.md](game-design-document.md) | 当前目标玩法与验收规则，包括 WASD、两种持有状态、清洗、泡沫评分与 MVP 边界；不能据此推断功能已完成。 |
 | [tech-stack.md](tech-stack.md) | 固定工具链、运行状态与配置分离、交互、存档和验证方案。 |
-| [implementation-plan.md](implementation-plan.md) | 62 个实施步骤与验证条件，第 1～21 步及追加需求已通过；下一项第 22 步干海绵润湿，尚未开始。 |
+| [implementation-plan.md](implementation-plan.md) | 62 个实施步骤与验证条件，第 1～22 步及追加需求已通过；下一项第 23 步手持喷头供水，尚未开始。 |
 | [progress.md](progress.md) | 实际完成记录、测试执行者及来源、当前状态与后续衔接。 |
 | [architecture.md](architecture.md) | 当前文件职责、依赖和重建边界；新增或改变职责时更新。 |
 | [Docs/README.md](../README.md) | 文档导航，连接 memory-bank、资产说明、场景说明与参考图。 |

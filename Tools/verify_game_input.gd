@@ -137,7 +137,9 @@ func verify() -> void:
 	send_key(KEY_W, false)
 
 	expect_primary(GameInput.HandMode.EMPTY, GameInput.Target.DISH, ToolState.Tool.NONE, &"pickup_dish")
-	expect_primary(GameInput.HandMode.EMPTY, GameInput.Target.WATER_STREAM, ToolState.Tool.SPONGE, &"wet_sponge")
+	expect_primary(GameInput.HandMode.EMPTY, GameInput.Target.WATER_STREAM, ToolState.Tool.SPONGE, &"")
+	expect_primary(GameInput.HandMode.CARRYING, GameInput.Target.WATER_STREAM, ToolState.Tool.SPONGE, &"wet_sponge")
+	expect_primary(GameInput.HandMode.CARRYING, GameInput.Target.WATER_STREAM, ToolState.Tool.SPRAYER, &"use_tool")
 	expect_primary(GameInput.HandMode.CARRYING, GameInput.Target.SLOT, ToolState.Tool.NONE, &"")
 	expect_primary(GameInput.HandMode.CLOSE_UP, GameInput.Target.DISH, ToolState.Tool.SPONGE, &"use_tool")
 	expect_primary(GameInput.HandMode.SOAP_BOTTLE, GameInput.Target.DISH, ToolState.Tool.NONE, &"pump_soap")

@@ -141,3 +141,9 @@ FAUCET_SWITCH_OK 无头／图形及 6 项相关回归、导入和启动通过。
 水流查询最长 1.5 米、掩码 13 并排除原喷头，截于首个真实表面；复用单水柱及落点水纹，不复制原模型。新增 [水流着色器](../../../Shaders/faucet_water.gdshader) 的动画由可暂停物理时钟推进，Esc／失焦冻结，明确继续后恢复。固定水流留在背景渲染层，F 沉浸时随环境模糊。水纹是落点表现，不是清洗泡沫。
 
 FAUCET_WATER_OK 无头／图形、原生像素对照、4 项相关回归及导入启动通过。查看 [关闭](../../scenes/kitchen-game/step21-off.png)、[出水](../../scenes/kitchen-game/step21-on.png)、[归回恢复](../../scenes/kitchen-game/step21-returned-on.png)及[暂停](../../scenes/kitchen-game/step21-paused.png)。本步未修改 Blender／GLB／生成器；海绵润湿、手持喷水及去污分别按后续计划实施，软管完整长度与避障仍未实现。
+
+## 归位水流的润湿查询（第22步，2026-11-30已验收）
+
+当前水流在可见圆台上新增只查询的 Area3D（物理层7／64、掩码0，不监测重叠），停水时禁用查询层。瞄准水流使用世界首命中和2米范围，实际实体／G查询仍保留掩码13；它不会成为刚体障碍或放置落点。持海绵瞄准并按住左键后，原海绵经过空间检查进入水流，真实接触才记录湿润，水流截在海绵表面。原喷嘴、单水柱与水纹、暂停冻结及归位开关逻辑保留。
+
+润湿由 DishCarry 取得有效意图和真实工具接触后设置同一 ToolState.sponge_is_wet，FaucetWater不自动把偶然接触判为湿润。实现与预览见 [海绵接入说明](../sponge-standard/sponge-standard.md)和[玩法入口](../../scenes/kitchen-game/kitchen-game.md)；下一项第23步才接入手持喷头供水。原模型、生成器和固定展示器未改。

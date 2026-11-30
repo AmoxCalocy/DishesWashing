@@ -4,6 +4,7 @@ extends CanvasLayer
 @export var targeting_path: NodePath
 @export var carry_path: NodePath
 @export var faucet_path: NodePath
+@export var water_path: NodePath
 
 @onready var game_input: GameInput = get_node(input_path) as GameInput
 @onready var crosshair: Control = $Crosshair
@@ -13,6 +14,7 @@ extends CanvasLayer
 @onready var carry: DishCarry = get_node(carry_path) as DishCarry if not carry_path.is_empty() else null
 @onready var hand_status: Label = $HandStatus
 @onready var hand_hint: Label = $HandHint
+@onready var water: FaucetWater = get_node(water_path) as FaucetWater if not water_path.is_empty() else null
 
 var _message_time_left: float = 0.0
 
@@ -25,6 +27,7 @@ func _ready() -> void:
 		targeting.slot_changed.connect(_show_slot)
 		targeting.tool_changed.connect(_show_tool)
 		targeting.faucet_changed.connect(_show_faucet)
+		targeting.water_changed.connect(_show_water)
 	if not faucet_path.is_empty():
 		(get_node(faucet_path) as FaucetSwitch).state_changed.connect(_on_faucet_state_changed)
 
@@ -50,7 +53,7 @@ func _show_slot(slot: KitchenSlot) -> void:
 func _show_tool(tool: CleaningTool) -> void:
 	if tool != null:
 		target_name.visible = true
-		target_name.text = tool.display_name + " · E 归回手中工具" if carry != null and carry.held_tool() != null else "左键 / E 拿取" + tool.display_name
+		target_name.text = _tool_name(tool) + " · E 归回手中工具" if carry != null and carry.held_tool() != null else "左键 / E 拿取" + _tool_name(tool)
 	else:
 		var targeting := get_node(targeting_path) as DishTargeting
 		_show_target(targeting.current_dish)
@@ -71,8 +74,30 @@ func _show_faucet(faucet: FaucetSwitch) -> void:
 
 func _on_faucet_state_changed() -> void:
 	var targeting := get_node(targeting_path) as DishTargeting
+	_refresh_inventory()
 	if targeting.current_faucet != null:
 		_show_faucet(targeting.current_faucet)
+	elif targeting.current_water != null:
+		_show_water(targeting.current_water)
+	elif targeting.current_tool != null:
+		_show_tool(targeting.current_tool)
+
+func _tool_name(tool: CleaningTool) -> String:
+	if tool.tool_kind == ToolState.Tool.SPONGE and water != null:
+		return tool.display_name + ("（湿润）" if water.faucet.state.sponge_is_wet else "（干燥）")
+	return tool.display_name
+
+func _show_water(source: FaucetWater) -> void:
+	if source == null:
+		var targeting := get_node(targeting_path) as DishTargeting
+		_show_faucet(targeting.current_faucet)
+		return
+	target_name.visible = true
+	var tool: CleaningTool = carry.held_tool() if carry != null else null
+	if tool != null and tool.tool_kind == ToolState.Tool.SPONGE:
+		target_name.text = "水流 · 海绵已湿润" if source.faucet.state.sponge_is_wet else "水流 · 按住左键润湿海绵"
+	else:
+		target_name.text = "水流 · 拿起海绵后按住左键润湿"
 
 func _process(delta: float) -> void:
 	if _message_time_left > 0.0:
@@ -91,7 +116,12 @@ func _refresh_inventory() -> void:
 		return
 	var names: Array[String] = []
 	for item in carry.hands:
-		names.append(str(item.node.get("display_name")) if item != null else "空")
+		if item == null:
+			names.append("空")
+		elif item.node is CleaningTool:
+			names.append(_tool_name(item.node as CleaningTool))
+		else:
+			names.append(str(item.node.get("display_name")))
 	if carry.selected_dish != null:
 		names[carry.selected_dish_hand] += "（当前）"
 	hand_status.text = "左手：%s    右手：%s" % names
