@@ -61,7 +61,13 @@
 
 第 18 步于 2026-11-30 通过用户验收。Esc／失焦冻结行走、自由刚体、F／模糊过渡和工具动作，菜单保持响应；Esc 或继续按钮明确恢复，重新获得焦点不自动继续，旧移动、使用及旋转不续用。工具保留当前姿态，软管先同步当前端点再冻结。
 
-[暂停专项](../Tools/verify_game_pause.gd)及 11 项相关回归、导入、启动和图形检查通过；工具修正后重跑专项及搬运／双持／普通工具，成功标识 GAME_PAUSE_OK。[进入途中](scenes/kitchen-game/step18-entry-paused.png)、[沉浸工具](scenes/kitchen-game/step18-close-paused.png)和[退出途中](scenes/kitchen-game/step18-exit-paused.png)可供对照，命令和来源见[可玩入口](scenes/kitchen-game/kitchen-game.md)及[进度](memory-bank/progress.md)。下一项为第 19 步实体工具与表面接触回归。
+[暂停专项](../Tools/verify_game_pause.gd)及 11 项相关回归、导入、启动和图形检查通过；工具修正后重跑专项及搬运／双持／普通工具，成功标识 GAME_PAUSE_OK。[进入途中](scenes/kitchen-game/step18-entry-paused.png)、[沉浸工具](scenes/kitchen-game/step18-close-paused.png)和[退出途中](scenes/kitchen-game/step18-exit-paused.png)可供对照，命令和来源见[可玩入口](scenes/kitchen-game/kitchen-game.md)及[进度](memory-bank/progress.md)。
+
+## 实体工具与表面接触验证
+
+第 19 步于 2026-11-30 通过用户验收。[接触专项](../Tools/verify_tool_contact.gd)覆盖8组盘杯／工具／手位，验证普通接触、E 拿取／归回、F 原实例往返、沉浸正反面／杯内、自由移动和输入中断；使用独立模型三角面核对公共接触点、法线与实际喷嘴方向。沉浸射线已修复为完整前景掩码，环境和未持工具遮挡，手中工具排除自身。
+
+专项（无头／图形）、8 项相关回归、导入及启动检查通过，成功标识 TOOL_CONTACT_OK。[普通海绵](scenes/kitchen-game/step19-world-sponge.png)、[普通喷头](scenes/kitchen-game/step19-world-sprayer.png)、[餐盘背面](scenes/kitchen-game/step19-close-plate-back.png)和[杯内接触](scenes/kitchen-game/step19-close-mug-inside.png)已归档。后续清洗仅消费 contact_active 有效时的同一次命中；本步未接入出水或去污。下一项为第 20 步龙头开关。
 
 ## 普通模式工具操作验证
 
@@ -69,7 +75,7 @@
 
 ## 餐具松手、固定架位与无预览验证
 
-第 1～18 步及追加需求已验收；第 14 步按用户修正取消普通 Q 返回和全部落位预览，改为 G 物理松手。台面、托盘、地面与水槽共用重力／碰撞，只有沥水架保留固定完整姿态；F、两态中键／沉浸滚轮、背景模糊和完整暂停均已通过，下一项为第 19 步实体工具与表面接触回归。
+第 1～19 步及追加需求已验收；第 14 步按用户修正取消普通 Q 返回和全部落位预览，改为 G 物理松手。台面、托盘、地面与水槽共用重力／碰撞，只有沥水架保留固定完整姿态；F、中键／滚轮、模糊、完整暂停及工具接触回归均已通过，下一项为第 20 步龙头开关。
 
 | 检查 | 当前范围 |
 | --- | --- |
@@ -79,14 +85,14 @@
 | [原预览专项](../Tools/verify_placement_preview.gd) | 保留文件名，现验证幽灵与绿／红标签已删除、瞄准不提交／预留、展示器独立；PLACEMENT_PREVIEW_OK |
 | [共用注册规则](../Tools/verify_placement_rules.gd) | 完整姿态、类型／尺寸／占用、真实空间、实际 95%／泡沫／未知状态和选中手位；PLACEMENT_RULES_OK |
 
-当前 19 份验证脚本、50 个唯一 GDScript UID，另有 1 个着色器 UID；输入映射仍为 18 个。正式清洁状态未绑定，按 G 入架时未知状态继续拒绝。运行命令、[F 返回手位](scenes/kitchen-game/step17-return-carry.png)与[自然堆放画面](scenes/kitchen-game/step14-free-stack.png)、历史阶段说明见[可玩入口](scenes/kitchen-game/kitchen-game.md)；实现及来源见[进度记录](memory-bank/progress.md)。
+当前 20 份验证脚本、51 个唯一 GDScript UID，另有 1 个着色器 UID；输入映射仍为 18 个。正式清洁状态未绑定，按 G 入架时未知状态继续拒绝。运行命令、[F 返回手位](scenes/kitchen-game/step17-return-carry.png)与[自然堆放画面](scenes/kitchen-game/step14-free-stack.png)、历史阶段说明见[可玩入口](scenes/kitchen-game/kitchen-game.md)；实现及来源见[进度记录](memory-bank/progress.md)。
 
 ## 已组装场景
 
 | 场景 | 说明与打开方式 | 预览 |
 | --- | --- | --- |
 | 简单厨房场景 | [Godot 运行、Blender 编辑与组装说明](scenes/kitchen-demo/kitchen-demo.md) | [Godot 全貌](scenes/kitchen-demo/godot-overview.png) / [Godot 玩家视角](scenes/kitchen-demo/godot-player.png) / [Blender 全貌](scenes/kitchen-demo/kitchen-demo-overview.png) |
-| 厨房可玩入口 | [F5 暂停、G 松手、中键／滚轮、背景模糊与工具说明](scenes/kitchen-game/kitchen-game.md) | [进入途中暂停](scenes/kitchen-game/step18-entry-paused.png) / [工具暂停](scenes/kitchen-game/step18-close-paused.png) / [退出途中暂停](scenes/kitchen-game/step18-exit-paused.png) / [沉浸餐盘](scenes/kitchen-game/step17-focus-plate.png) |
+| 厨房可玩入口 | [F5 工具接触、暂停、G 松手、中键／滚轮与模糊说明](scenes/kitchen-game/kitchen-game.md) | [普通海绵](scenes/kitchen-game/step19-world-sponge.png) / [普通喷头](scenes/kitchen-game/step19-world-sprayer.png) / [餐盘背面](scenes/kitchen-game/step19-close-plate-back.png) / [杯内接触](scenes/kitchen-game/step19-close-mug-inside.png) |
 
 ## 模型说明与预览
 

@@ -2,7 +2,7 @@
 
 ## Project Structure & Scope
 
-This project uses Godot 4.7.2, GDScript, Compatibility rendering, Blender 5.3.0 and the built-in Jolt backend. It has a kitchen viewer and separate gameplay entry with WASD, collision, mouse look/zoom, real-surface targeting, 11 registered origin/rack poses and two stable hand slots. Steps 1–18 and additions are accepted as of 2026-11-30. Ordinary 1/2 selects a dish; middle drag rotates that dish in both ordinary and immersive modes, and G releases it into gravity outside immersion. Only the rack retains fixed placement. Ordinary Q return and all placement previews are removed. Keep physical tools, verified F round trips, immersive Q/E, type-specific close wheel ranges, free immersive tool movement, F background blur with sharp held items/UI, and actual Esc/focus pause freezing. Actual washing is planned; MVP covers plates and mugs, with extra types/classification post-MVP.
+This project uses Godot 4.7.2, GDScript, Compatibility rendering, Blender 5.3.0 and the built-in Jolt backend. It has a kitchen viewer and separate gameplay entry with WASD, collision, mouse look/zoom, real-surface targeting, 11 registered origin/rack poses and two stable hand slots. Steps 1–19 and additions are accepted as of 2026-11-30. Ordinary 1/2 selects a dish; middle drag rotates that dish in both ordinary and immersive modes, and G releases it into gravity outside immersion. Only the rack retains fixed placement. Ordinary Q return and all placement previews are removed. Keep physical tools, verified F round trips, immersive Q/E, type-specific close wheel ranges, free immersive tool movement, F background blur with sharp held items/UI, actual Esc/focus pause freezing, and first-surface tool contact in both modes. Actual washing is planned; MVP covers plates and mugs, with extra types/classification post-MVP.
 
 - `project.godot`: project entry point; main scene is `Scenes/kitchen-game.tscn`.
 - `Scenes/kitchen-game.tscn`: hand-authored gameplay entry inheriting the kitchen layout, with the viewer script removed and viewer overlay hidden. Generators must not overwrite this file.
@@ -94,7 +94,7 @@ Verify registered origins/rack poses and real support:
 
 Success prints `KITCHEN_SLOTS_OK` and exits with code 0. It checks 3 tray origins and 8 rack slots, compatible types, full poses, independent occupancy and 11 simultaneous real dish poses for surface-edge intersections and approximately 0.5 mm support gaps. It also checks removal of fixed basin markers, placed-dish soap intentions and viewer isolation. F5 has an empty rack and no basin plate/cup markers; F6 keeps the original display. Actual placement and pump execution are not implemented by this check.
 
-`KitchenSlot.get_pose()` returns the complete marker transform; do not add another half-height. Free dish poses follow physics, without slot IDs or static support records. `accepts` and `is_empty` are partial checks; use the shared DishCarry checks. The registry owns per-scene SlotState occupancy; future OrderState integration must share or explicitly replace it. `initial_slot_id` is initialization data, not the current position or most recent pickup origin. World queries exclude all held RIDs. In CLOSE_UP/TRANSITION, DishTargeting must not overwrite DishCarry's surface target. Preserve the per-step acceptance workflow: steps 1–18 and additions are accepted; step 19 tool/surface regression coverage has not begun.
+`KitchenSlot.get_pose()` returns the complete marker transform; do not add another half-height. Free dish poses follow physics, without slot IDs or static support records. `accepts` and `is_empty` are partial checks; use the shared DishCarry checks. The registry owns per-scene SlotState occupancy; future OrderState integration must share or explicitly replace it. `initial_slot_id` is initialization data, not the current position or most recent pickup origin. World queries exclude all held RIDs. In CLOSE_UP/TRANSITION, DishTargeting must not overwrite DishCarry's surface target. Preserve the per-step acceptance workflow: steps 1–19 and additions are accepted; step 20 faucet switching has not begun.
 
 ## Dual-hand, ordinary tool and immersive verification
 
@@ -113,6 +113,17 @@ With a tool and a free hand, ordinary E aimed at a dish picks it up; other held-
 The ordinary tool check prints `WORLD_TOOL_USE_OK` and exits 0. It covers both tools and hand sides, plate/cup surfaces, unchanged target occupancy, continuous aiming, walking/look, first-hit occlusion, range, UI/focus interruption, E pickup during use and F coexistence. Ordinary tool poses also check near-plane clearance, space and approach paths; tray rims may require an approach above the surface. Sprayers retain a 1.5 m home-distance limit. Full hose collision and length simulation remain planned.
 
 Background blur was accepted in step 17; ordinary middle rotation and immersive wheel bounds were accepted in step 16. Actual scene pause/focus freezing was accepted in step 18. Hose links must scale their local Y length after orientation, not world Y; continuity/radius checks are not collision/length simulation. Water, wetness eligibility, dirt removal, soap and orders are not yet scene gameplay. Details and current screenshots are in `Docs/scenes/kitchen-game/kitchen-game.md`.
+
+## Physical tool and surface contact regression (step 19)
+
+```powershell
+& $godotExe --headless --path . --script Tools/verify_tool_contact.gd
+& $godotExe --path . --script Tools/verify_tool_contact.gd -- --capture
+```
+
+Success prints `TOOL_CONTACT_OK` and exits 0. It covers eight plate/mug × sponge/sprayer × tool-hand cases through ordinary use, E pickup/return, F round trips, close front/back/interior contact, free movement and input interruption. An independent model-triangle ray calculation verifies the nearest point within 0.6 mm, normal dot >0.99 and actual nozzle aim dot >0.999. Fixtures explicitly place an original held tool across the ray to prove self-exclusion, and an unheld original tool/environment in front to prove occlusion. E return also checks range and line of sight. Graphics saves 25 contact/fixture PNGs into ignored Temp; four representative views are archived under Docs/scenes/kitchen-game. The new check plus eight related regressions, import and startup passed.
+
+Immersive contact now uses QUERY_MASK=13, not dish-only collision. Retain the 1.5 m close-ray length and 0.1 mm footprint; copy the held-RID exclusions and remove only the current dish RID from that copy. Held tools must not occlude their own use, but unheld tools and environment must remain first-hit blockers. Never mutate the original world exclusion list. Ordinary targeting still uses its separate 2 m range. Future washing must consume the same contact_dish/point/normal only while contact_active, then validate water/wetness/detergent/region eligibility; stale inactive points cannot authorize cleaning. This step does not supply water, dirt removal or production cleanliness state.
 
 ## Pause and focus freezing (step 18)
 
@@ -158,7 +169,7 @@ F validates translation paths in both directions with the dish's current angle. 
 
 ## G release, rack rules and removed previews (step 14)
 
-Steps 1–18 and requested additions are accepted as of 2026-11-30. The next task is step 19 tool/surface regression coverage; do not restore the cancelled ordinary Q return or placement previews. G releases the selected 1/2 dish while retaining the other hand; ordinary left click picks up or uses a tool. Middle drag rotates dishes in both modes; Q/E remain immersive only. G is ignored in immersion, transitions and UI.
+Steps 1–19 and requested additions are accepted as of 2026-11-30. The next task is step 20 faucet switching; do not restore the cancelled ordinary Q return or placement previews. G releases the selected 1/2 dish while retaining the other hand; ordinary left click picks up or uses a tool. Middle drag rotates dishes in both modes; Q/E remain immersive only. G is ignored in immersion, transitions and UI.
 
 ```powershell
 & $godotExe --headless --path . --script Tools/verify_dish_drop.gd
@@ -168,7 +179,7 @@ Steps 1–18 and requested additions are accepted as of 2026-11-30. The next tas
 & $godotExe --headless --path . --script Tools/verify_placement_rules.gd
 ```
 
-Success markers are DISH_DROP_OK, DISH_PLACEMENT_OK, BASIN_STACKING_OK, PLACEMENT_PREVIEW_OK and PLACEMENT_RULES_OK, all exit 0. There are 19 verification scripts, 50 unique GDScript UIDs, one additional shader UID and 18 input mappings. The old preview check now verifies that the ghost and green/red label are absent. PlacementPreview source/UID, its scene node and HUD bindings have been removed.
+Success markers are DISH_DROP_OK, DISH_PLACEMENT_OK, BASIN_STACKING_OK, PLACEMENT_PREVIEW_OK and PLACEMENT_RULES_OK, all exit 0. There are 20 verification scripts, 51 unique GDScript UIDs, one additional shader UID and 18 input mappings. The old preview check now verifies that the ghost and green/red label are absent. PlacementPreview source/UID, its scene node and HUD bindings have been removed.
 
 DishBody retains its original StaticBody3D query mesh and identity. A separate RigidBody3D with cached convex decomposition handles movement, with REGISTERED/HELD/WORLD locations. On release the motion body becomes a sibling of the original dish; the original query body follows its full pose. Pickup freezes and reparents the motion body back under the dish. Never create replacement dish identities or leave independent motion bodies behind during cleanup.
 

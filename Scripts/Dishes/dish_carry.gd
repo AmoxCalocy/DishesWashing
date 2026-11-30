@@ -34,6 +34,7 @@ var selected_dish: DishBody:
 	get:
 		var item: HandItem = get_selected_dish_item()
 		return item.node as DishBody if item != null else null
+## Surface data is eligible for a future washing consumer only while active.
 var contact_active: bool = false
 var contact_point: Vector3
 var contact_normal: Vector3
@@ -552,7 +553,11 @@ func _update_close() -> void:
 		return
 	var tool: CleaningTool = held_tool()
 	var from: Vector3 = camera.project_ray_origin(_cursor)
-	var query := PhysicsRayQueryParameters3D.create(from, from + camera.project_ray_normal(_cursor) * 1.5, MeshSurfaceCollision.DISH_LAYER)
+	# Keep all real foreground occluders, while allowing this held dish and
+	# excluding the held tool. Future washing consumes this same contact hit.
+	var exclusions: Array[RID] = targeting.excluded_bodies.duplicate()
+	exclusions.erase((_close_item.node as CollisionObject3D).get_rid())
+	var query := PhysicsRayQueryParameters3D.create(from, from + camera.project_ray_normal(_cursor) * 1.5, MeshSurfaceCollision.QUERY_MASK, exclusions)
 	query.hit_back_faces = false
 	var space: PhysicsDirectSpaceState3D = camera.get_world_3d().direct_space_state
 	var hit: Dictionary = space.intersect_ray(query)

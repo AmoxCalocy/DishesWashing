@@ -1,6 +1,6 @@
 # 厨房可玩入口
 
-> 第 1～18 步及 G 物理松手、无预览、普通中键等追加需求｜2026-11-30｜用户已确认验证通过
+> 第 1～19 步及 G 物理松手、无预览、普通中键等追加需求｜2026-11-30｜用户已确认验证通过
 
 打开 [project.godot](../../../project.godot)，导入后按 F5 运行 [kitchen-game.tscn](../../../Scenes/kitchen-game.tscn)。独立展示器仍可打开 [kitchen-demo.tscn](../../../Scenes/kitchen-demo.tscn) 按 F6，使用 1～4、R、右键拖动和失焦释放。
 
@@ -37,13 +37,15 @@
 
 第 18 步让行走、刚拿起的持物、普通／沉浸工具、中键／Q/E、F 进入／退出和 G 后下落都能暂停。菜单显示“已暂停”，只有输入路由和 UI 继续响应；工具保留当前姿态，软管同步当前端点后冻结。继续时自由刚体按原速度运动，F 完成原目标，旧移动、使用与旋转不续用；新的按键／左键仍可操作。移除暂停玩法场景不会让下一实例或 F6 遗留冻结。
 
+第 19 步已补齐两态工具接触回归：普通模式只操作最近已放餐具，松开回原安全手位；沉浸松开／离面／旋转后仍自由跟随，只有 F 返回手位。沉浸查询改用完整表面掩码，前景环境与未持工具会阻挡，手中工具不挡自身；接触点、法线和喷嘴方向对照同一最近模型表面。后续清洗只在 contact_active 有效时使用这组数据，并另验实际清洗条件。
+
 ## 当前边界与后续
 
 正式 DishState／OrderState 尚未接入，DishCarry.dish_states 生产为空；架位按 G 时显示“无法确认餐具清洁度”，不会默认洗净。已知清洁状态只由验证夹具注入，实际 0.95 门槛保留，泡沫不拒绝。
 
 当前餐具已使用 Jolt 重力、多凸体碰撞与旋转；物理杯口和杯柄保持开放。释放点在第一处真实表面前留出体积和约 6 cm 下落余量，未命中时位于镜头前 0.8 m；最终角度与位置不由静态落位求解器指定。边缘可能滑落或倾倒，这是松手后的物理行为。
 
-第 18 步暂停与失焦已验收，下一项为第 19 步实体工具与表面接触回归，尚未开始。供水、湿润、施液、去污、泡沫与订单仍未接入；喷头原位限制为 1.5 米，软管仍是简化曲线，没有完整长度约束或避障。后续污渍／泡沫视觉须纳入清晰前景，透明检查片只是第 17 步合成验证夹具。
+第 19 步实体工具与表面接触已验收，下一项为第 20 步龙头开关，尚未开始。供水、湿润、施液、去污、泡沫与订单仍未接入；喷头原位限制为 1.5 米，软管仍是简化曲线，没有完整长度约束或避障。后续污渍／泡沫视觉须纳入清晰前景，透明检查片只是第 17 步合成验证夹具。
 
 ## 实现与文件边界
 
@@ -53,7 +55,7 @@
 | [player.tscn](../../../Scenes/player.tscn) | 玩家胶囊、相机、左右搬运与清洗锚点 |
 | [game_input.gd](../../../Scripts/Input/game_input.gd) | 18 个映射；两态中键旋转、沉浸滚轮、旧输入中断、G 一次松手、普通 Q 无返回、左键／E／F 上下文 |
 | [game_pause.gd](../../../Scripts/UI/game_pause.gd) | 将界面状态同步到 SceneTree.paused，清理场景自身暂停；玩法根节点 PAUSABLE，输入／HUD／暂停控制器 ALWAYS |
-| [dish_carry.gd](../../../Scripts/Dishes/dish_carry.gd) | 原实例双手、G 释放／架位、来源／占用／匹配状态、安全搬运与接触、F 路径及返回、旋转弧线／近裁剪、滚轮范围／平移路径 |
+| [dish_carry.gd](../../../Scripts/Dishes/dish_carry.gd) | 原实例双手、G／架位、来源／占用／状态、安全搬运、F、旋转／调距；沉浸完整前景查询、持有工具自身排除及公共 contact_* 接触输出 |
 | [dish_body.gd](../../../Scripts/Dishes/dish_body.gd)、[mug.tscn](../../../Scenes/Dishes/mug.tscn) | 原身份与精确查询、独立 motion_body；导出盘默认近距范围，杯封装覆盖为自己的最小／最大距离 |
 | [hand_item.gd](../../../Scripts/Dishes/hand_item.gd) | 每手来源、角度、close_distance、包围盒、安全姿态、真实薄三角空间检查；旧支撑采样已删除 |
 | [dish_targeting.gd](../../../Scripts/Interaction/dish_targeting.gd)、[mesh_surface_collision.gd](../../../Scripts/Interaction/mesh_surface_collision.gd) | 2 米最近真实表面、0.1 mm 射线足迹、10 倍局部三角面与倒数缩放；持物排除、菜单清除与沉浸上下文隔离 |
@@ -68,7 +70,7 @@
 
 ## 验证与来源
 
-用户于 2026-11-30 确认第 18 步通过。AI 实施阶段运行 GAME_PAUSE_OK（无头及图形）和独立数据、输入、镜头、行走、搬运、双持、普通工具、F、旋转调距、模糊、G 松手 11 项相关回归；工具修正后重跑暂停专项及搬运／双持／普通工具。导入、默认启动通过，查看并归档 4 张暂停画面；自动检查通过应用通知模拟失焦，用户确认整体验收，未提供单独 Alt+Tab 日志。各步来源见 [progress.md](../../memory-bank/progress.md)。当前 19 份验证脚本、50 个唯一 GDScript UID，另有 1 个着色器 UID；输入仍为 18 个映射。
+用户于 2026-11-30 确认第 19 步通过。AI 实施阶段运行 TOOL_CONTACT_OK（无头及图形），覆盖8组盘杯／工具／手位、独立模型三角面、正反面／杯内、自身排除与前景遮挡、E 归回边界及中断。输入、普通工具、双持、旋转调距、暂停、模糊、数据和目标识别 8 项回归及导入、默认启动通过；图形捕获 25 张测试 PNG，查看并归档 4 张代表图。用户确认整体验收，未附逐项原始日志；各步来源见 [progress.md](../../memory-bank/progress.md)。当前 20 份验证脚本、51 个唯一 GDScript UID，另有 1 个着色器 UID；输入仍为 18 个映射。
 
 第 17 步 2026-11-27 初测：开发机 i5-12400F／约 32 GiB／RTX 2080 Ti／Windows 11，1080p、关闭垂直同步各 30 帧，原单次渲染与模糊合成的 CPU 渲染均值约 0.652→0.997 ms，GPU 0.587→0.984 ms。完整环境、原始均值和方法见 [step17-render-timing.json](step17-render-timing.json)；第 18 步未重测性能，这些数据不是完整 MVP 帧率或第二台机器验收。无头验证不代替真实窗口操作或图形测量。
 
@@ -77,6 +79,8 @@
 ```powershell
 $godotExe = 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'
 & $godotExe --headless --editor --path . --quit
+& $godotExe --headless --path . --script Tools/verify_tool_contact.gd
+& $godotExe --path . --script Tools/verify_tool_contact.gd -- --capture
 & $godotExe --headless --path . --script Tools/verify_game_pause.gd
 & $godotExe --path . --script Tools/verify_game_pause.gd -- --capture
 & $godotExe --headless --path . --script Tools/verify_immersion_focus.gd
@@ -93,7 +97,7 @@ $godotExe = 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'
 & $godotExe --headless --path . --quit-after 60
 ```
 
-对应成功标识为 GAME_PAUSE_OK、IMMERSION_FOCUS_OK、DISH_MANIPULATION_OK、CLOSE_TRANSITION_OK、DUAL_WIELD_OK、WORLD_TOOL_USE_OK、DISH_DROP_OK、DISH_PLACEMENT_OK、BASIN_STACKING_OK、PLACEMENT_PREVIEW_OK、GAME_INPUT_OK。暂停专项检查冻结与恢复，图形模式可保存暂停 PNG 到忽略的 Temp；模糊专项无头模式明确跳过图形检查，其图形模式另保存像素对照／耗时。旋转／调距专项覆盖 8 组盘杯／工具／手位，F 专项覆盖 40 组站位朝向往返。已知清洁状态仅夹具注入，生产仍为空。保留旧预览专项文件名，现检查“预览已移除”。其余脚本按同格式执行，本步实际执行范围见进度记录。
+对应成功标识为 TOOL_CONTACT_OK、GAME_PAUSE_OK、IMMERSION_FOCUS_OK、DISH_MANIPULATION_OK、CLOSE_TRANSITION_OK、DUAL_WIELD_OK、WORLD_TOOL_USE_OK、DISH_DROP_OK、DISH_PLACEMENT_OK、BASIN_STACKING_OK、PLACEMENT_PREVIEW_OK、GAME_INPUT_OK。接触专项图形模式保存普通／沉浸正反面及遮挡夹具 PNG 到忽略的 Temp；暂停专项检查冻结与恢复，模糊专项另有像素对照／耗时。旋转／调距专项覆盖 8 组盘杯／工具／手位，F 专项覆盖 40 组站位朝向往返。已知清洁状态仅夹具注入，生产仍为空。保留旧预览专项文件名，现检查“预览已移除”。其余脚本按同格式执行，本步实际执行范围见进度记录。
 
 F5 手动检查：拿取盘／杯与海绵／喷头，从不同站位和朝向 F 往返；将工具移动到两侧后返回，检查相机、角度、原手位和正常搬运距离。切换途中连按 F／G，或 Esc／Alt+Tab 后明确继续，不误放、不自动续用旧输入；近距离 Q/E 仅旋转，F 才退出。无头模式不证明真实窗口捕获和 Alt+Tab 行为。
 
@@ -101,7 +105,21 @@ F5 手动检查：拿取盘／杯与海绵／喷头，从不同站位和朝向 F
 
 第 17 步另检查不同站位与距离下厨房背景明显模糊、原餐具／工具和 HUD 保持清晰；F 返回后背景清晰，无轮廓残影。转动杯柄、观察杯口与边缘，缩放窗口后不变形或闪烁；Esc／失焦后继续按钮可点击，真实接触与工具自由移动仍可用。
 
+第 19 步另检查：普通按住左键操作已放盘杯、松开回手位，E 在有空手且对准餐具时优先拿取，否则尝试归回工具；沉浸翻面看盘背／杯内，喷嘴对准当前接触点，松开或离面后继续自由移动，中键／Q/E 各自中断使用。E 归回超距／遮挡时保持持有，F 往返保留原身份及手位。供水和去污尚未接入，不能用接触动作当作洗净。
+
 ## 当前实际画面
+
+2026-11-30 第 19 步 Godot Compatibility 图形专项画面，均已查看。图中展示真实表面接触姿态及工具方向，没有实际出水、污渍渐淡或泡沫；临时遮挡夹具没有保存进正式场景。
+
+| 普通海绵接触已放餐盘 | 普通喷头瞄准已放杯子 |
+| --- | --- |
+| ![右手海绵操作托盘中的餐盘2](step19-world-sponge.png) | ![左手喷头瞄准托盘中的马克杯](step19-world-sprayer.png) |
+
+| 沉浸餐盘背面 | 沉浸杯内与喷头 |
+| --- | --- |
+| ![翻转原餐盘后海绵接触真实背面](step19-close-plate-back.png) | ![喷嘴对准原杯内的真实接触点](step19-close-mug-inside.png) |
+
+以下第 18 步画面保留暂停验收来源；当前接触规则以上方和操作表为准。
 
 2026-11-30 第 18 步 Godot Compatibility 图形专项画面，均已查看。进入／退出途中暂停时，餐具平移和背景模糊停在当前进度，菜单仍可继续；喷头与软管保持连接。
 
