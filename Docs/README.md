@@ -43,7 +43,7 @@
 
 第 10 步及追加需求已通过用户验收。[搬运专项](../Tools/verify_dish_carry.gd)检查当前来源占用、原实例、安全位置、近裁剪和障碍；[双持专项](../Tools/verify_dual_wield.gd)检查左右手顺序、餐具加工具、F、中键与 Q/E、两工具自由移动及 E 归回。沉浸工具不自动吸附，按 F 才回固定手位；背景模糊已于第 17 步验收，第 14 步已改为 G 物理松手，供水、去污和软管避障仍待后续。现行操作、图形预览和命令见 [可玩入口说明](scenes/kitchen-game/kitchen-game.md)。
 
-第 15 步于 2026-11-27 通过用户验收。[F 切换专项](../Tools/verify_close_transition.gd)覆盖盘杯、两工具、左右手顺序与五组站位／朝向共 40 组往返，以及真实空间／路径、原实例／状态／视角保留、喷头范围、重复输入和进入／退出中断。F 返回须取得新的安全姿态，受阻保留沉浸；自由工具不再挡住另一手返回，菜单后完成进入不重置光标。专项与 7 项相关回归、导入、默认启动和图形检查通过，成功标识 CLOSE_TRANSITION_OK；第 16 步旋转与滚轮现也已通过验收。
+第 15 步于 2026-11-27 通过用户验收。[F 切换专项](../Tools/verify_close_transition.gd)覆盖盘杯、两工具、左右手顺序与五组站位／朝向共 40 组往返，以及真实空间／路径、原实例／状态／视角保留、喷头范围、重复输入和进入／退出中断。F 返回须取得新的安全姿态，受阻保留沉浸，自由工具不挡住另一手返回。专项与 7 项相关回归、导入、默认启动和图形检查通过，成功标识 CLOSE_TRANSITION_OK；第 18 步起 Esc／失焦会冻结当前 F，明确继续后再完成原目的模式。
 
 ## 餐具旋转与滚轮验证
 
@@ -55,7 +55,13 @@
 
 第 17 步于 2026-11-27 通过用户验收。Compatibility 下随 F 约 0.2 秒淡入／淡出背景模糊，原餐具、工具与 HUD 清晰；相机位置、朝向、FOV 和真实交互保持原规则，退出恢复原渲染层并停止额外视口。
 
-[模糊专项](../Tools/verify_immersion_focus.gd)及 7 项相关回归、导入、启动通过；图形模式另通过 12 组工具／站位／距离及 2 组透明材质／尺寸对照，成功标识 IMMERSION_FOCUS_OK。[清晰对照](scenes/kitchen-game/step17-focus-reference.png)、[模糊餐盘](scenes/kitchen-game/step17-focus-plate.png)、[杯内与喷头](scenes/kitchen-game/step17-focus-mug.png)和[透明边缘夹具](scenes/kitchen-game/step17-focus-alpha.png)可供比较。1080p／RTX 2080 Ti／关闭垂直同步各 30 帧初测 GPU 渲染均值约 0.587→0.984 ms，完整环境与方法见[性能记录](scenes/kitchen-game/step17-render-timing.json)和[进度记录](memory-bank/progress.md)；不是完整 MVP 性能验收。下一项为第 18 步暂停与失焦处理。
+[模糊专项](../Tools/verify_immersion_focus.gd)及 7 项相关回归、导入、启动通过；图形模式另通过 12 组工具／站位／距离及 2 组透明材质／尺寸对照，成功标识 IMMERSION_FOCUS_OK。[清晰对照](scenes/kitchen-game/step17-focus-reference.png)、[模糊餐盘](scenes/kitchen-game/step17-focus-plate.png)、[杯内与喷头](scenes/kitchen-game/step17-focus-mug.png)和[透明边缘夹具](scenes/kitchen-game/step17-focus-alpha.png)可供比较。第 17 步 2026-11-27 初测 GPU 渲染均值约 0.587→0.984 ms（1080p／RTX 2080 Ti／关闭垂直同步，各 30 帧），完整环境与方法见[性能记录](scenes/kitchen-game/step17-render-timing.json)和[进度记录](memory-bank/progress.md)；第 18 步未重测性能，现行暂停也会冻结模糊 Tween。
+
+## 暂停与失焦验证
+
+第 18 步于 2026-11-30 通过用户验收。Esc／失焦冻结行走、自由刚体、F／模糊过渡和工具动作，菜单保持响应；Esc 或继续按钮明确恢复，重新获得焦点不自动继续，旧移动、使用及旋转不续用。工具保留当前姿态，软管先同步当前端点再冻结。
+
+[暂停专项](../Tools/verify_game_pause.gd)及 11 项相关回归、导入、启动和图形检查通过；工具修正后重跑专项及搬运／双持／普通工具，成功标识 GAME_PAUSE_OK。[进入途中](scenes/kitchen-game/step18-entry-paused.png)、[沉浸工具](scenes/kitchen-game/step18-close-paused.png)和[退出途中](scenes/kitchen-game/step18-exit-paused.png)可供对照，命令和来源见[可玩入口](scenes/kitchen-game/kitchen-game.md)及[进度](memory-bank/progress.md)。下一项为第 19 步实体工具与表面接触回归。
 
 ## 普通模式工具操作验证
 
@@ -63,7 +69,7 @@
 
 ## 餐具松手、固定架位与无预览验证
 
-第 1～17 步及追加需求已验收；第 14 步按用户修正取消普通 Q 返回和全部落位预览，改为 G 物理松手。台面、托盘、地面与水槽共用重力／碰撞，只有沥水架保留固定完整姿态；F 场景覆盖、两态中键／沉浸滚轮和背景模糊均已通过，下一项为第 18 步暂停与失焦处理。
+第 1～18 步及追加需求已验收；第 14 步按用户修正取消普通 Q 返回和全部落位预览，改为 G 物理松手。台面、托盘、地面与水槽共用重力／碰撞，只有沥水架保留固定完整姿态；F、两态中键／沉浸滚轮、背景模糊和完整暂停均已通过，下一项为第 19 步实体工具与表面接触回归。
 
 | 检查 | 当前范围 |
 | --- | --- |
@@ -73,14 +79,14 @@
 | [原预览专项](../Tools/verify_placement_preview.gd) | 保留文件名，现验证幽灵与绿／红标签已删除、瞄准不提交／预留、展示器独立；PLACEMENT_PREVIEW_OK |
 | [共用注册规则](../Tools/verify_placement_rules.gd) | 完整姿态、类型／尺寸／占用、真实空间、实际 95%／泡沫／未知状态和选中手位；PLACEMENT_RULES_OK |
 
-当前 18 份验证脚本、48 个唯一 GDScript UID，另有 1 个着色器 UID；输入映射仍为 18 个。正式清洁状态未绑定，按 G 入架时未知状态继续拒绝。运行命令、当前[F 返回手位](scenes/kitchen-game/step17-return-carry.png)与[自然堆放画面](scenes/kitchen-game/step14-free-stack.png)、历史阶段说明见[可玩入口](scenes/kitchen-game/kitchen-game.md)；实现及来源见[进度记录](memory-bank/progress.md)。
+当前 19 份验证脚本、50 个唯一 GDScript UID，另有 1 个着色器 UID；输入映射仍为 18 个。正式清洁状态未绑定，按 G 入架时未知状态继续拒绝。运行命令、[F 返回手位](scenes/kitchen-game/step17-return-carry.png)与[自然堆放画面](scenes/kitchen-game/step14-free-stack.png)、历史阶段说明见[可玩入口](scenes/kitchen-game/kitchen-game.md)；实现及来源见[进度记录](memory-bank/progress.md)。
 
 ## 已组装场景
 
 | 场景 | 说明与打开方式 | 预览 |
 | --- | --- | --- |
 | 简单厨房场景 | [Godot 运行、Blender 编辑与组装说明](scenes/kitchen-demo/kitchen-demo.md) | [Godot 全貌](scenes/kitchen-demo/godot-overview.png) / [Godot 玩家视角](scenes/kitchen-demo/godot-player.png) / [Blender 全貌](scenes/kitchen-demo/kitchen-demo-overview.png) |
-| 厨房可玩入口 | [F5 G 松手、中键／滚轮、背景模糊及工具验收说明](scenes/kitchen-game/kitchen-game.md) | [沉浸餐盘](scenes/kitchen-game/step17-focus-plate.png) / [沉浸杯内](scenes/kitchen-game/step17-focus-mug.png) / [透明边缘](scenes/kitchen-game/step17-focus-alpha.png) / [返回手位](scenes/kitchen-game/step17-return-carry.png) |
+| 厨房可玩入口 | [F5 暂停、G 松手、中键／滚轮、背景模糊与工具说明](scenes/kitchen-game/kitchen-game.md) | [进入途中暂停](scenes/kitchen-game/step18-entry-paused.png) / [工具暂停](scenes/kitchen-game/step18-close-paused.png) / [退出途中暂停](scenes/kitchen-game/step18-exit-paused.png) / [沉浸餐盘](scenes/kitchen-game/step17-focus-plate.png) |
 
 ## 模型说明与预览
 

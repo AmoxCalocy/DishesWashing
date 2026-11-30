@@ -57,6 +57,15 @@ func _wrap(visual: Node3D, kind: ToolState.Tool, label: String) -> CleaningTool:
 	return tool
 
 func _physics_process(_delta: float) -> void:
+	_update_hose()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED and is_node_ready():
+		# Input can move the head after the last physics tick. Freeze a connected
+		# hose at that same pose instead of keeping its previous-frame endpoint.
+		_update_hose()
+
+func _update_hose() -> void:
 	var pulled: bool = sprayer.get_parent() != sprayer.home_parent
 	hose.visible = not pulled
 	hose_shape.disabled = pulled

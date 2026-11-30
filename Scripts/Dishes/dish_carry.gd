@@ -178,7 +178,7 @@ func _on_command_requested(command: StringName, pressed: bool) -> void:
 		_world_use_time = 0.0
 		if not _using:
 			_stop_contact()
-			if _close_item == null:
+			if _close_item == null and not game_input.interface_open:
 				_position_idle_tool()
 		return
 	if command == &"rotate_dish":
@@ -543,7 +543,7 @@ func _on_mode_changed() -> void:
 		_using = false
 		_rotating = false
 		_stop_contact()
-		_position_idle_tool()
+		# Keep the current visual pose (and its hose) while scene physics is frozen.
 
 func _update_close() -> void:
 	if _rotating or _rotation_axis != 0.0 or game_input.interface_open:

@@ -104,10 +104,13 @@ func verify_focus_state() -> void:
 		tap(&"game_toggle_close")
 		await ticks(3)
 		router.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+		var amount: float = focus.focus_amount
+		await ticks(20)
+		check(paused and focus.active and is_equal_approx(focus.focus_amount, amount), "Focus loss must freeze the entry/exit blur tween.")
+		await resume_by_click()
 		await wait_transition()
 		await ticks(2)
-		check(focus.active == entering, "Entry/exit focus interruptions must preserve the F destination.")
-		await resume_by_click()
+		check(focus.active == entering, "Resuming entry/exit must preserve the F destination.")
 	check_restored(original_layers, mask)
 
 func rendered_frame(filename: String = "") -> Image:

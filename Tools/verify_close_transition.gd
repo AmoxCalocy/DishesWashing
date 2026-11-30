@@ -241,15 +241,18 @@ func verify_interruptions() -> void:
 			button(MOUSE_BUTTON_LEFT, true)
 			button(MOUSE_BUTTON_MIDDLE, true)
 			action(&"game_interact", true)
-			await wait_transition()
-			check(router.hand_mode == (GameInput.HandMode.CLOSE_UP if entering else GameInput.HandMode.CARRYING), "Input interruption must preserve the in-flight F destination; full freezing belongs to step 18.")
-			check(router.interface_open and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Completing F behind a menu must keep interface control and a visible cursor.")
+			var frozen_pose: Transform3D = dish.global_transform
+			await ticks(20)
+			check(paused and router.hand_mode == GameInput.HandMode.TRANSITION and dish.global_transform.is_equal_approx(frozen_pose), "Esc/focus must freeze the in-flight F transition until explicit resume.")
+			check(router.interface_open and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Paused F must keep interface control and a visible cursor.")
 			if DisplayServer.get_name() != "headless":
-				check(root.get_mouse_position().distance_to(menu_cursor) < 1.0, "Finishing F behind an interface must not warp the menu cursor back to the dish.")
+				check(root.get_mouse_position().distance_to(menu_cursor) < 1.0, "Paused F must not warp the menu cursor back to the dish.")
 			check_pair(dish, tool, 1, dish.get_instance_id(), dish.get_rid())
 			check_view(player_pose, camera_pose, fov)
 			var rotation: Basis = dish.global_basis
 			(game.get_node("GameHUD/Menu/Center/Panel/Margin/Rows/Resume") as Button).pressed.emit()
+			await wait_transition()
+			check(not paused and router.hand_mode == (GameInput.HandMode.CLOSE_UP if entering else GameInput.HandMode.CARRYING), "Resume must finish the same F destination exactly once.")
 			await ticks()
 			check(not carry.contact_active and router.get_movement_vector() == Vector2.ZERO and dish.global_basis.is_equal_approx(rotation), "Resume must not replay blocked movement, left use or rotation.")
 			check_view(player_pose, camera_pose, fov)

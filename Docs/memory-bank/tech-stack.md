@@ -1,6 +1,6 @@
 # 技术栈建议：洗碗时光
 
-> 版本：0.13｜日期：2026-11-27｜适用范围：单人、第一人称、PC 端 3D 洗碗游戏的首个可玩版本
+> 版本：0.14｜日期：2026-11-30｜适用范围：单人、第一人称、PC 端 3D 洗碗游戏的首个可玩版本
 
 ## 1. 推荐方案
 
@@ -31,7 +31,7 @@ Unity 是合理备选，尤其适合已有 Unity/C# 经验或现成资产的团�
 
 ### 场景与交互
 
-第 1～17 步及追加需求已验收；保留 G 物理松手、无预览、普通 Q 无返回、F 路径／返回修复、两态中键和沉浸滚轮边界。第 17 步完成 Compatibility 背景模糊、清晰持物及 UI；下一项为第 18 步暂停与失焦处理。
+第 1～18 步及追加需求已验收；保留 G 物理松手、无预览、普通 Q 无返回、F 路径／返回修复、两态中键、沉浸滚轮边界及 Compatibility 背景模糊。第 18 步完成场景暂停、失焦冻结与恢复输入清理；下一项为第 19 步实体工具与表面接触回归。
 
 - 玩法入口仍由手工维护，展示器独立。GameInput 使用未消费事件，18 个映射；G 只在普通持餐具时发出一次 drop_dish，清除旧左键持续使用，Q 仅用于沉浸旋转。左键负责拿取或工具使用，1／2 只选择稳定手位。
 - DishTargeting 的世界范围为 2 米，覆盖地面餐具；首个真实表面仍遮挡，排除所有持物。Jolt 对共享三角顶点可能漏检，因此加四条横／竖偏移 0.1 mm 的平行射线，仍取最近真实命中；不能穿过前景物件。MeshSurfaceCollision 现用 10 倍局部坐标及倒数形状缩放，保留真实孔洞、短射线和变换精度。
@@ -42,7 +42,7 @@ Unity 是合理备选，尤其适合已有 Unity/C# 经验或现成资产的团�
 - 沥水架保留完整 marker 姿态与实际 95% 门槛，DishCarry.check_placement 复用 PlacementRules.evaluate。注册配置仍为 3 个托盘初始点和 8 个架位；托盘不是手动固定目标。缺少匹配状态不能入架。成功后同步唯一占用与匹配 DishState 的 is_held／current_slot_id，失败保持持有；同物理帧只提交一件。
 - DishCarry.dish_states 是权威引用入口，生产目前为空。原位置只作拿取来源，不触发自动返回。删除 PlacementPreview、check_surface_placement／evaluate_surface、静态支撑依赖及底圈／叠放采样缓存；旧预览专项现验证其确实不存在。
 - 保留双持与 F 约 0.2 秒切换、中键／Q/E 旋转、沉浸自由工具和普通接触。工具需通过近裁剪、真实空间及越沿路径检查；喷头仍受原位 1.5 米限制。contact_active 不代表实际清洗，供水、湿润、施液、去污及订单尚未接入。
-- 第 15 步新增 CLOSE_TRANSITION_OK，覆盖盘杯／两工具／左右手顺序／五组站位朝向共 40 组 F 往返、空间与输入中断。切换前以餐具当前角度的包围盒扫掠检查平移路径，排除两手持物；退出须先取得新的安全搬运姿态，失败留在沉浸，不复用旧姿态。F 返回求解排除另一手自由工具，避免互挡缩到近镜头；真实环境仍可缩短搬运距离。菜单打开后完成进入不再 warp 鼠标，过渡仍继续运行，完整暂停按第 18 步接入。
+- 第 15 步新增 CLOSE_TRANSITION_OK，覆盖盘杯／两工具／左右手顺序／五组站位朝向共 40 组 F 往返、空间与输入中断。切换前以餐具当前角度的包围盒扫掠检查平移路径，排除两手持物；退出须先取得新的安全搬运姿态，失败留在沉浸，不复用旧姿态。F 返回求解排除另一手自由工具，避免互挡缩到近镜头；真实环境仍可缩短搬运距离。第 18 步起菜单／失焦冻结当前 Tween，恢复后完成原目的模式。
 - 第 16 步按用户修正复用 game_rotate_close 为两态中键旋转，普通仅操作 1／2 当前餐具；右键 game_rotate 只保留普通空手／只持工具／持瓶的 FOV 放大，持餐具不旋转或放大。选择、G、菜单及失焦清除旧中键输入，右键释放不结束中键。Q/E 保持沉浸专用与按物理 delta 的 90°/s。
 - DishBody 导出 close_min_distance／close_max_distance，盘默认 0.40～0.56 m，mug.tscn 覆盖为 0.36～0.52 m；HandItem 独立保存默认 0.45 m 的 close_distance，沉浸滚轮每格 0.02 m，F 以该值确定目标姿态。最多 3° 小步旋转结合半径弧线余量、真实空间与 near + 0.015 m 检查；调距检查数值范围及平移路径，拒绝不改当前值。旋转基底归一化，不累计缩放，沉浸真实命中增加 0.1 mm 射线足迹。
 - DISH_MANIPULATION_OK 检查两态中键、8 组盘杯／工具／手位、上下限、真实正反面及杯内、倾斜工具接触、近裁剪、障碍、中断与 30／120 Hz Q/E；生产状态仍未接入，MVP 清洗不能由旋转／接触检查冒充完成。
@@ -52,9 +52,17 @@ Unity 是合理备选，尤其适合已有 Unity/C# 经验或现成资产的团�
 
 [ImmersionFocus](../../Scripts/Rendering/immersion_focus.gd) 仅由手工玩法入口实例化。主相机暂时排除原持物的渲染层，背景 CanvasItem 着色器以 `hint_screen_texture`／mip LOD 3.2 混合清晰与模糊画面；同一 World3D 的透明 SubViewport 使用匹配的相机投影和实际渲染像素，单独绘制原餐具、工具及喷头软管，再以预乘 alpha 合成。HUD 位于更高 CanvasLayer，效果控件不消费鼠标。没有复制餐具身份，也不修改物理层或射线规则。
 
-渲染层 20 用于清晰持物，层 19 临时加入原灯光，让两个相机获得相同光照；它们与物理碰撞层无关。每次绘制前同步变换、FOV、裁剪、MSAA 与尺寸；F 约 0.2 秒淡入／淡出，失败进入不启用，退出恢复所有原渲染层和相机掩码，并停用额外视口。菜单／失焦保留目标模式的效果，当前过渡仍继续，完整冻结属于第 18 步。后续新增污渍／泡沫网格须纳入清晰前景，当前未实现这些玩法。
+渲染层 20 用于清晰持物，层 19 临时加入原灯光，让两个相机获得相同光照；它们与物理碰撞层无关。每次绘制前同步变换、FOV、裁剪、MSAA 与尺寸；F 约 0.2 秒淡入／淡出，失败进入不启用，退出恢复所有原渲染层和相机掩码，并停用额外视口。第 18 步起菜单／失焦同时冻结模糊和餐具过渡，明确继续后恢复。后续新增污渍／泡沫网格须纳入清晰前景，当前未实现这些玩法。
 
 [专项](../../Tools/verify_immersion_focus.gd) 在无头模式检查状态、身份、视角、层恢复、真实接触和菜单点击；图形模式另检查 12 组站位／工具／距离、两组透明／尺寸对照及真实像素差异。开发机 i5-12400F、约 32 GiB 内存、RTX 2080 Ti、Windows 11，1080p／关闭垂直同步／各 30 帧初测：CPU 渲染均值 0.652→0.997 ms，GPU 0.587→0.984 ms。记录的是渲染工作，不能作为完整 MVP 的稳定 60 FPS 或第二台机器验收；原始均值与方法见[性能记录](../scenes/kitchen-game/step17-render-timing.json)。
+
+### 暂停与失焦（第 18 步）
+
+[GamePause](../../Scripts/UI/game_pause.gd) 仅在手工玩法入口监听 GameInput.mode_changed，将 interface_open 同步到 SceneTree.paused；不在输入层维护第二套暂停状态。玩法根节点为 PAUSABLE，GameInput、GameHUD 和 GamePause 为 ALWAYS；菜单保持响应，玩家、物理、工具及绑定的 F／模糊 Tween 停止。先清除旧移动、使用、旋转和 FOV 放大，再暂停；重新获得焦点不自动恢复，Esc 或继续按钮明确恢复，恢复后需要新按下。移除暂停场景时释放其暂停，F6 独立展示器不实例化此控制器。
+
+DishCarry 取消使用时保留暂停瞬间的工具姿态，不立即回闲置位置；WorldCleaningTools 在 NOTIFICATION_PAUSED 时同步一次视觉软管，使端点与当前喷头一致，然后随场景冻结。自由刚体不改 freeze 或速度，继续后按原速度恢复；身份、占用、来源及已有污渍／泡沫数据不重置。未来玩法节点、动画与计时也须服从暂停，不能通过 ALWAYS 或未绑定的持续回调绕过冻结。
+
+[暂停专项](../../Tools/verify_game_pause.gd) 无头与图形检查均输出 GAME_PAUSE_OK；实施阶段新专项和 11 项相关回归通过，工具修正后重跑专项及搬运／双持／普通工具。真实窗口与 Alt+Tab 的用户验收来源、命令和 4 张画面见 [progress.md](progress.md)。第 17 步的初步渲染耗时保留原日期与范围，本步未重新作性能测量。
 
 ### 污渍与清洁
 
@@ -107,6 +115,7 @@ Unity 是合理备选，尤其适合已有 Unity/C# 经验或现成资产的团�
 - [Godot 发布策略与支持状态](https://docs.godotengine.org/en/stable/about/release_policy.html)
 - [Godot 渲染器概览](https://docs.godotengine.org/en/stable/tutorials/rendering/renderers.html)
 - [Godot 屏幕读取着色器](https://docs.godotengine.org/en/stable/tutorials/shaders/screen-reading_shaders.html)
+- [Godot 暂停与处理模式](https://docs.godotengine.org/en/stable/tutorials/scripting/pausing_games.html)
 - [Godot 导入 3D 场景](https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/importing_3d_scenes/index.html)
 - [Godot 文件路径与 user://](https://docs.godotengine.org/en/stable/tutorials/io/data_paths.html)
 - [Godot 项目导出](https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html)

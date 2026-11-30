@@ -1,12 +1,12 @@
 # 开发进度
 
-> 更新日期：2026-11-27（Asia/Shanghai）｜已验收：第 1～17 步及 G 物理松手、无预览等追加需求
+> 更新日期：2026-11-30（Asia/Shanghai）｜已验收：第 1～18 步及 G 物理松手、无预览等追加需求
 
 ## 当前状态
 
-第 1～17 步及 G 物理松手、无预览等追加需求已由用户验证通过。2026-11-27 用户确认第 17 步背景模糊通过，并授权更新文档及上传 GitHub。Compatibility 下 F 平滑进入／退出模糊，原餐具、工具与 UI 清晰，视角不变；保留两态中键、沉浸滚轮与 Q/E、G 物理松手和普通 Q 无返回。下一项为第 18 步暂停与失焦处理，尚未开始；实际清洗仍待后续。
+第 1～18 步及 G 物理松手、无预览等追加需求已由用户验证通过。2026-11-30 用户确认第 18 步暂停与失焦处理通过，并授权更新文档及上传 GitHub。Esc／失焦冻结现有玩法、自由刚体、F／模糊 Tween 和工具；明确继续后恢复，旧移动、使用与旋转不续用。保留已验收的两态中键、沉浸滚轮与 Q/E、G 物理松手、无预览及 Compatibility 模糊。下一项为第 19 步实体工具与表面接触回归，尚未开始；实际清洗仍待后续。
 
-执行依据为 [实施计划](implementation-plan.md)、[游戏设计文档 0.17](game-design-document.md)和[技术栈 0.13](tech-stack.md)。[architecture.md](architecture.md)描述当前职责。历史记录保留各步当时范围：旧固定水槽位、预览和静态叠放由第 14 步 G 物理松手与无预览覆盖；普通右键旋转由第 16 步统一中键覆盖；“背景模糊待实现”由第 17 步覆盖。
+执行依据为 [实施计划](implementation-plan.md)、[游戏设计文档 0.18](game-design-document.md)和[技术栈 0.14](tech-stack.md)。[architecture.md](architecture.md)描述当前职责。历史记录保留各步当时范围：旧固定水槽位、预览和静态叠放由第 14 步覆盖；普通右键旋转由第 16 步统一中键覆盖；背景模糊由第 17 步接入；“菜单只拦截输入、过渡继续”已由第 18 步场景冻结覆盖。
 
 ## 第 1 步：确认现有基线
 
@@ -825,8 +825,52 @@ $godotExe = 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'
 
 同步五份 memory-bank、可玩入口、导航和 AGENTS.md，设计文档更新为 0.17、技术栈为 0.13。归档 [零模糊对照](../scenes/kitchen-game/step17-focus-reference.png)、[中心餐盘](../scenes/kitchen-game/step17-focus-plate.png)、[左侧最远](../scenes/kitchen-game/step17-focus-left.png)、[中心杯内](../scenes/kitchen-game/step17-focus-mug.png)、[右侧最远](../scenes/kitchen-game/step17-focus-right.png)、[透明检查片与杯柄](../scenes/kitchen-game/step17-focus-alpha.png)及[退出搬运](../scenes/kitchen-game/step17-return-carry.png) 7 张图形画面；蓝色透明片仅属于验证夹具。保留 62 步编号，第 17 步标为已验收，第 18 步未开始。
 
+## 第 18 步：暂停与失焦处理（已验收）
+
+### 已完成工作
+
+- 新增 [game_pause.gd](../../Scripts/UI/game_pause.gd) 及 UID，仅在手工玩法入口实例化，监听 GameInput 的界面状态并同步 SceneTree.paused。玩法根节点显式 PAUSABLE，GameInput、GameHUD 和 GamePause 为 ALWAYS，菜单继续响应。Esc 或失焦先清除旧操作并释放鼠标，再冻结物理和可暂停玩法；失焦后不自动继续，Esc／继续按钮明确恢复。
+- F 平移与模糊 Tween 冻结在相同进度，恢复后完成原目的模式；自由运动刚体保留速度、原身份与位置类别。拿取后不误放、重复拿取或交换手位，恢复不续用旧 WASD、左键、中键或 Q/E；放大 FOV 恢复原值，重新捕获后的首包鼠标增量被丢弃。暂停场景移除时清理其暂停，F6 展示器继续独立运行。
+- 图形检查发现旧取消使用逻辑会在暂停前把工具移回闲置位置，而软管留在上一物理帧。现由 DishCarry 保留暂停瞬间的工具姿态；WorldCleaningTools 在 NOTIFICATION_PAUSED 时同步一次软管端点，再随场景冻结。专项同时检查冻结前后工具姿态及软管真实连续性，不能仅以“暂停后不再变化”代替画面正确。
+- 菜单标题改为“已暂停”。新增 [verify_game_pause.gd](../../Tools/verify_game_pause.gd) 及 UID，并更新 F／模糊专项中“菜单后过渡继续”的旧预期。当前 19 份验证脚本、50 个唯一 GDScript UID，另有 1 个着色器 UID，18 个输入映射；未修改配置资源、GLB、Blender、生成器、F6 场景或项目渲染／物理设置。
+
+### 验收结果与来源
+
+用户于 2026-11-30 明确确认“验证通过”，并要求更新文档和上传 GitHub；未另附逐项原始日志。AI 在实施阶段实际运行下列检查，最终均退出 0。失焦自动检查使用应用通知，GUI 使用真实事件路由；不将它们写成 AI 亲自执行操作系统 Alt+Tab。用户确认整体验收通过。
+
+| 验证范围 | 实际结果与来源 |
+| --- | --- |
+| 行走中 Esc／失焦、FOV 放大取消、鼠标捕获恢复、旧移动不续用及新移动／看向可用 | GAME_PAUSE_OK，无头与图形均通过 |
+| 盘／杯、海绵／喷头、两种手位与中断方式，普通中键、沉浸接触／Q/E、进入及退出 F／模糊 Tween | 同一专项通过；比较真实场景节点姿态，等待超过原过渡时长仍冻结，继续后完成原模式 |
+| 普通持续工具使用、原已放餐具占用、工具姿态及软管连续性 | 同一专项通过；旧左键不续用，新按下可恢复操作 |
+| 刚拿取的盘杯、G 后真实下落、线／角速度、恢复重力、暂停场景移除与 F6 隔离 | 同一专项通过，保留原身份及状态，无重复拿取／松手 |
+| 暂停界面中的输入阻断、实际 Esc 与继续按钮鼠标事件、重新获得焦点不自动继续 | 同一专项通过，菜单可用，后台事件不重放 |
+| 独立数据、输入、镜头、行走、搬运、双持、普通工具、F、旋转调距、模糊、G 松手 | RUNTIME_STATE_OK、GAME_INPUT_OK、MOUSE_LOOK_OK、PLAYER_MOVEMENT_OK、DISH_CARRY_OK、DUAL_WIELD_OK、WORLD_TOOL_USE_OK、CLOSE_TRANSITION_OK、DISH_MANIPULATION_OK、IMMERSION_FOCUS_OK、DISH_DROP_OK，11 项回归通过 |
+| 工具／软管修正后的重点复测 | 重跑 GAME_PAUSE_OK（无头及图形）、DISH_CARRY_OK、DUAL_WIELD_OK、WORLD_TOOL_USE_OK 均通过 |
+| 导入、默认启动及实际画面 | --headless --editor --quit、--quit-after 60 均退出 0；Compatibility 图形专项通过，查看并归档 4 张暂停画面 |
+| 提交前完整性 | git diff --check、7 份 Markdown 的本地链接、50 个 GDScript UID＋1 个着色器 UID 的唯一性，以及 4 张归档 PNG 与原捕获的哈希对照均通过 |
+
+本步运行新专项及 11 项相关回归，共 12 份自动检查；未宣称重跑全部 19 份脚本。其余清洁度、槽位、放置、堆放及规则专项沿用历史来源。本步不包含实际供水、去污、订单或新的性能测量，第 17 步性能数据仍保留原测试日期和范围。
+
+### 重跑方式
+
+仓库根目录先导入；两种模式均应输出 GAME_PAUSE_OK，退出 0 且无脚本错误。图形模式带 --capture 会把 PNG 保存到忽略的 Temp 目录。
+
+```powershell
+$godotExe = 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'
+& $godotExe --headless --editor --path . --quit
+& $godotExe --headless --path . --script Tools/verify_game_pause.gd
+& $godotExe --path . --script Tools/verify_game_pause.gd -- --capture
+```
+
+回归按同格式运行上表脚本。F5 手动检查：行走／放大、刚拿取、普通工具、F 切换途中、中键或 Q/E 旋转、G 松手下落中分别按 Esc 或 Alt+Tab；暂停时保持姿态，重新获得焦点后仍等待明确继续。继续后过渡／重力恢复，旧按住操作不续用，新输入正常；喷头与软管保持连接。
+
+### 验收后的文档与画面归档
+
+同步五份 memory-bank、可玩入口、导航与 AGENTS.md；设计文档更新为 0.18，技术栈为 0.14。归档 [行走暂停](../scenes/kitchen-game/step18-walking-paused.png)、[进入途中暂停](../scenes/kitchen-game/step18-entry-paused.png)、[沉浸工具暂停](../scenes/kitchen-game/step18-close-paused.png)及[退出途中暂停](../scenes/kitchen-game/step18-exit-paused.png) 4 张图形画面。第 18 步标为已验收，保持 62 步编号，第 19 步未开始。
+
 ## 后续衔接
 
-下一项为第 18 步暂停与失焦处理：Esc 及失焦须冻结过渡、自由运动刚体和工具等运行状态，恢复时清除旧移动、左键和旋转输入。当前仍只阻止输入，不能把已通过的菜单交互检查当成完整暂停。
+下一项为第 19 步实体工具与表面接触回归：核对已接入的世界拿取、普通持续操作及 E 优先级、沉浸自由移动与主动接触、真实首个表面和喷嘴方向；后续污渍层须复用同一命中。保留原身份、手位、暂停恢复和已验收输入，不恢复数字键生成／切换工具或闲置自动吸附。
 
-保留已验收的 F 模糊与清晰前景、两态中键、沉浸 Q/E、类型滚轮范围、G 物理松手和无预览。正式订单接入仍须协调唯一占用并清理独立 motion_body；供水、湿润、施液、去污、评分、保存及完整性能目标继续按后续步骤验证。
+供水、湿润、施液、去污、泡沫、订单、评分、保存及完整性能目标继续按后续步骤实施；正式订单须协调唯一占用并清理独立 motion_body，新的持续更新也必须服从暂停。

@@ -10,6 +10,7 @@ default_font = SubResource("Font_ui")
 default_font_size = 24
 
 [node name="GameHUD" type="CanvasLayer"]
+process_mode = 3
 layer = 10
 script = ExtResource("1_hud")
 
@@ -132,7 +133,7 @@ theme_override_constants/separation = 24
 
 [node name="Title" type="Label" parent="Menu/Center/Panel/Margin/Rows"]
 layout_mode = 2
-text = "游戏菜单"
+text = "已暂停"
 horizontal_alignment = 1
 
 [node name="Resume" type="Button" parent="Menu/Center/Panel/Margin/Rows"]
