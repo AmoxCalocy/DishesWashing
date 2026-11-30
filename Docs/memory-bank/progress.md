@@ -1,12 +1,12 @@
 # 开发进度
 
-> 更新日期：2026-11-30（Asia/Shanghai）｜已验收：第 1～23 步及 G 物理松手、无预览等追加需求
+> 更新日期：2026-11-30（Asia/Shanghai）｜已验收：第 1～24 步及 G 物理松手、无预览等追加需求
 
 ## 当前状态
 
-第 1～23 步及 G 物理松手、无预览等追加需求已由用户验证通过。2026-11-30 用户确认第 23 步手持喷头供水通过，并授权更新文档及上传 GitHub。普通／沉浸主动使用、同一开关开启且在水槽工作范围内有效命中餐具时，原喷嘴连接到同一次真实接触点；软管最长 2 米并避开餐具，暂停冻结水流，归回按原开关恢复固定水流。下一项为第 24 步布置污渍区域，尚未开始；去污、生产清洁状态和订单仍待后续。
+第1～24步及G物理松手、无预览等追加需求已由用户验证通过。2026-11-30用户确认第24步布置污渍区域通过，并授权更新文档及上传GitHub。每盘正背各4块、杯内6块残渣／油渍贴合原模型表面，真实首命中关联区域，旋转、F、暂停和物理松手保持原附着关系；沉浸显示清晰。下一项为第25步区域渐淡与清洁度显示，尚未开始；实际去污、生产清洁状态和订单仍待后续。
 
-执行依据为 [实施计划](implementation-plan.md)、[游戏设计文档 0.23](game-design-document.md)和[技术栈 0.19](tech-stack.md)。[architecture.md](architecture.md)描述当前职责。历史记录保留当时范围：旧水槽位／预览由第 14 步覆盖，普通右键旋转由第 16 步中键覆盖，模糊与完整暂停由第 17、18 步接入；第 19 步将沉浸接触改为完整前景遮挡，第 20 步增加普通 E 的龙头优先级。第 21～23 步接入归位水流、真实海绵润湿与手持喷水；接触、出水或湿润均不代表餐具已洗净。
+执行依据为 [实施计划](implementation-plan.md)、[游戏设计文档 0.24](game-design-document.md)和[技术栈 0.20](tech-stack.md)。[architecture.md](architecture.md)描述当前职责。历史记录保留当时范围：旧水槽位／预览由第 14 步覆盖，普通右键旋转由第 16 步中键覆盖，模糊与完整暂停由第 17、18 步接入；第 19 步将沉浸接触改为完整前景遮挡，第 20 步增加普通 E 的龙头优先级。第 21～23 步接入归位水流、真实海绵润湿与手持喷水；接触、出水或湿润均不代表餐具已洗净。
 
 ## 第 1 步：确认现有基线
 
@@ -1084,8 +1084,52 @@ F5：开水后拿喷头，在水槽附近按住左键操作已放盘杯；另一
 
 同步五份memory-bank、导航、玩法入口、龙头资产接入说明及AGENTS.md；设计文档0.23、技术栈0.19。归档[普通双持喷水](../scenes/kitchen-game/step23-world-two-hands.png)、[沉浸杯内](../scenes/kitchen-game/step23-close-mug.png)、[盘背](../scenes/kitchen-game/step23-close-plate-back.png)、[超距](../scenes/kitchen-game/step23-out-of-range.png)、[暂停](../scenes/kitchen-game/step23-paused.png)与[归回出水](../scenes/kitchen-game/step23-returned-docked.png)，保留62步编号及历史记录。
 
+## 第24步：布置污渍区域（已验收）
+
+### 已完成工作
+
+- 新增[餐盘布局](../../Resources/Dishes/plate-stains.tres)与[杯内布局](../../Resources/Dishes/mug-stains.tres)，由手工盘杯场景的stain_config引用。每盘正背各4块，分别含2块残渣、2块油渍；杯底2块、内壁4块，两类各3块。两盘一杯共22块可见区域，使用14种区域配置，关联独立region_id、类型、初始量及表面ID／网格名／局部位置、法线和半径。共享配置只读，不记录剩余量。
+- 新增[dish_stains.gd](../../Scripts/Dishes/dish_stains.gd)，显式预加载为DishBody.Stains，不新增全局类依赖。按指定Plate_Surface或Mug_Body的原三角面裁剪局部足迹，保留曲面和原法线，沿法线抬高0.08 mm避免闪烁；生成的原子网格随餐具完整姿态移动。杯把接合面的隐藏投影已通过网格名绑定排除，杯腔保持开放。
+- 新增[污渍着色器](../../Shaders/dish_stain.gdshader)：残渣为深褐粗糙斑块，油渍为半透明暖色薄层，使用固定种子的程序斑驳和柔边，无阴影或碰撞；每件餐具各自拥有网格与材质对象，不修改共享GLB或原材质。
+- DishBody.get_stain_region从同次真实命中点／法线映射表面区域；DishTargeting.query_stain_region保留普通首命中、遮挡及2米范围，DishCarry.contact_region仅在contact_active时返回配置。局部面距及三角形重心坐标阻止盘面穿透和外壁选择杯内污渍；不另建封闭污渍碰撞或穿透射线。
+- HandItem的搬运包围盒和放置／释放几何只读取Model，排除可见污渍层，保留杯口／杯柄及原碰撞。ImmersionFocus原持物遍历自动将污渍纳入清晰前景，退出恢复层；旋转、F、暂停和G下落保留原网格、附着关系和配置初始量。
+- 新增[verify_stain_regions.gd](../../Tools/verify_stain_regions.gd)及UID，保留脚本／着色器UID。原资产、生成器、F6和18个输入映射未改；当前25份验证脚本、59个唯一GDScript UID和3个着色器UID。生产DishState仍未绑定，不自动更改清洁度、施液或泡沫。
+
+### 验收结果与来源
+
+用户于2026-11-30明确确认“验证通过，更新文档，并上传至GitHub”。以下检查由AI在实施阶段实际执行，最终均退出0；AI实际在已打开的编辑器F5加载成功，整数索引提示整理后重跑完整无头专项通过。用户确认整体体验，未另附逐项原始日志。本次归档将普通场景截图朝向调整到托盘后，再次运行完整图形专项通过。
+
+| 验证范围 | 实际结果 |
+| --- | --- |
+| 污渍专项，无头／Compatibility图形 | STAIN_REGIONS_OK；三件原餐具逐贴面三角形的实际支持、配置与独立网格／材质、14种区域真实光标／工具命中，包含盘背和杯内 |
+| 范围与不穿透 | 普通前景遮挡／移除恢复／超距、正面瞄准隐藏盘背、从杯外瞄准内壁、反向法线和离面点均不误选；实体查询／碰撞未加入污渍层 |
+| 原生像素显隐 | 每种区域中心3×3像素的RGB绝对差之和均值均大于0.01，范围约0.02135～2.0301；证明可见，不代表清洁度或帧率 |
+| F、暂停与原身份 | 污渍进入清晰前景、退出恢复；实际中键翻面／倾斜、暂停、F往返及G物理下落后原网格／局部姿态／初始量不变，区域随原餐具世界姿态解析；F6无污渍 |
+| 喷水、G松手、工具接触 | HELD_SPRAYER_OK、DISH_DROP_OK、TOOL_CONTACT_OK |
+| 旋转、目标、状态隔离 | DISH_MANIPULATION_OK、DISH_TARGETING_OK、RUNTIME_STATE_OK |
+| 暂停、模糊状态、固定架位 | GAME_PAUSE_OK、IMMERSION_FOCUS_OK、DISH_PLACEMENT_OK；模糊专项为无头状态检查，污渍清晰显示由新图形专项覆盖 |
+| 导入、启动、元数据与空白 | 导入及默认启动通过；实际编辑器F5成功，新增脚本／着色器UID保留，git diff --check通过 |
+| 图形画面 | 7张PNG写入忽略的Temp，查看代表图并归档普通托盘、盘正面、盘背、倾斜杯内及暂停共5张 |
+
+本步只布置区域外观和只读命中映射，不改变剩余污渍、清洁度、施液或泡沫，不放开未知清洁状态的95%入架门槛；渐淡、清洁度显示、实际去污及订单按后续步骤接入。未重测性能。
+
+### 重跑方式
+
+在仓库根目录执行，专项输出STAIN_REGIONS_OK并退出0。图形模式另输出14条STAIN_PIXELS，保存7张画面到忽略的Temp。
+
+```powershell
+$godotExe = 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'
+& $godotExe --headless --editor --path . --quit
+& $godotExe --headless --path . --script Tools/verify_stain_regions.gd
+& $godotExe --path . --script Tools/verify_stain_regions.gd -- --capture
+```
+
+F5：观察托盘盘面的两类污渍，拿取盘／杯与工具后F进入沉浸；中键翻面或Q/E旋转，检查盘背、杯底和杯内壁。污渍贴合原表面并保持清晰，遮挡时不能命中后方区域；F返回、暂停和G松手不会丢失或替换污渍。当前喷水或擦动不会使污渍减少。
+
+同步五份memory-bank、导航、玩法入口、盘杯资产接入说明及AGENTS.md；设计文档0.24、技术栈0.20。归档[普通托盘](../scenes/kitchen-game/step24-world.png)、[盘正面](../scenes/kitchen-game/step24-plate-front.png)、[盘背](../scenes/kitchen-game/step24-plate-back.png)、[杯内](../scenes/kitchen-game/step24-mug-inside.png)和[暂停](../scenes/kitchen-game/step24-paused.png)，保留62步编号和历史记录。
+
 ## 后续衔接
 
-下一项为第24步布置污渍区域：在盘正反面及杯内建立多个较小的残渣／油渍区域，关联各自类型、初始量和可见表面并随原餐具旋转；验证实际光标能命中各任务区域，不穿前表面处理背面。区域渐淡、喷水去残渣、湿海绵擦洗、施液及冲泡沫分别按后续步骤实施。
+下一项为第25步区域渐淡：每个区域的外观引用自身剩余污渍量，显示整件清洁度及阈值提示，用已知状态验证单区变化、邻区隔离和实际95%门槛。须按region_id对接同一权威DishState，不能将可变进度写回共享配置，不能以整数显示值授权入架。喷水去残渣、湿海绵擦洗、施液和冲泡沫继续按后续步骤实施。
 
 保留第 19 步的完整前景遮挡与公共接触数据，后续清洗层须消费同一次有效命中并检查供水／湿润／施液条件。订单须协调唯一占用并清理独立 motion_body；新的持续更新服从暂停，评分、保存及完整性能目标继续按后续步骤验证。

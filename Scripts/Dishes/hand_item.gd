@@ -26,7 +26,7 @@ func _init(item_node: Node3D) -> void:
 	elif node is CleaningTool and (node as CleaningTool).tool_kind == ToolState.Tool.SPRAYER:
 		rotation = Basis(Vector3.RIGHT, deg_to_rad(25.0))
 	var first: bool = true
-	for child in node.find_children("*", "MeshInstance3D", true, false):
+	for child in _physical_visual().find_children("*", "MeshInstance3D", true, false):
 		var mesh := child as MeshInstance3D
 		var local_pose: Transform3D = node.global_transform.affine_inverse() * mesh.global_transform
 		var box: AABB = local_pose * mesh.mesh.get_aabb()
@@ -38,7 +38,7 @@ func _init(item_node: Node3D) -> void:
 
 func get_placement_faces() -> PackedVector3Array:
 	if _placement_faces.is_empty():
-		for child in node.find_children("*", "MeshInstance3D", true, false):
+		for child in _physical_visual().find_children("*", "MeshInstance3D", true, false):
 			var mesh := child as MeshInstance3D
 			if not mesh.is_visible_in_tree() or mesh.mesh == null:
 				continue
@@ -62,3 +62,7 @@ func get_placement_shapes() -> Array[ConvexPolygonShape3D]:
 			triangle.points = PackedVector3Array([a + normal, b + normal, c + normal, a - normal, b - normal, c - normal])
 			_placement_shapes.append(triangle)
 	return _placement_shapes
+
+func _physical_visual() -> Node3D:
+	# Surface overlays never enlarge carrying/drop clearance or seal cup openings.
+	return node.get_node("Model") as Node3D if node is DishBody else node

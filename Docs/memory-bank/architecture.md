@@ -1,6 +1,6 @@
 # 项目架构与文件职责
 
-> 更新日期：2026-11-30｜第 1～23 步及 G 物理松手、无预览等追加需求已由用户验收
+> 更新日期：2026-11-30｜第 1～24 步及 G 物理松手、无预览等追加需求已由用户验收
 
 ## 当前实现边界
 
@@ -8,7 +8,17 @@
 
 单独打开 kitchen-demo.tscn 按 F6，仍由 [kitchen_viewer.gd](../../Scripts/kitchen_viewer.gd)控制展示。两个入口分别实例化节点，原展示场景与浏览脚本未改；场景不在运行时打开 Blender 总场景或执行建模脚本。
 
-第 3～13 步建立数据、清洁度、输入、双持与放置基础，第 14 步验收 G 松手及无预览，第 15～17 步验收 F、中键／滚轮及模糊。第 18～23 步暂停、工具接触、龙头开关、归位出水、海绵润湿及手持喷水于 2026-11-30 验收。FaucetSwitch 拥有同一独立 ToolState，保存开关与海绵干湿；下一项为第24步布置污渍区域。生产 DishState／OrderState 仍未接入，喷水或湿海绵不代表餐具洗净，未知清洁度不能入架。
+第3～13步建立数据、清洁度、输入、双持与放置基础，第14步验收G松手及无预览，第15～17步验收F、旋转／滚轮及模糊。第18～23步暂停、接触、开关、供水与润湿已验收；第24步污渍区域于2026-11-30验收，贴合原盘正背面和杯内并映射同次真实命中。下一项为第25步区域渐淡与清洁度显示。FaucetSwitch仍拥有同一ToolState；生产DishState／OrderState尚未接入，未知清洁度不能入架。
+
+### 污渍布局、表面映射与碰撞边界（第24步）
+
+手工plate.tscn／mug.tscn新增stain_config，引用[plate-stains.tres](../../Resources/Dishes/plate-stains.tres)和[mug-stains.tres](../../Resources/Dishes/mug-stains.tres)。配置复用DishConfig／StainRegionConfig，额外描述表面ID、源网格名、局部位置／法线和半径；各盘正背各4块，杯底2块及内壁4块，两盘一杯共22块。布局不等同完整订单或生产清洁状态。
+
+DishBody在原Model的查询碰撞及运动体创建后，通过显式preload别名Stains创建[dish_stains.gd](../../Scripts/Dishes/dish_stains.gd)子节点。组件按指定网格裁剪原三角面，保持法线与曲面，抬高0.08 mm形成可见层；杯身与杯把绑定分开，避免污渍投到隐藏接合面。每件实例有独立patches网格／材质及surface_faces，配置只读；[dish_stain.gdshader](../../Shaders/dish_stain.gdshader)仅负责两类斑驳外观，不计算剩余量。
+
+DishBody.get_stain_region调用组件局部表面匹配，要求法线方向、0.3 mm面距和区域三角形重心坐标同时满足。DishTargeting.query_stain_region使用当前普通实体首命中；DishCarry.contact_region仅在contact_active时从同一次contact_point／contact_normal映射。二者都不另建污渍碰撞或穿透寻找后方区域，后续清洗仍需供水／湿润／施液等资格。
+
+HandItem._physical_visual仅对餐具读取Model，避免污渍进入搬运包围盒、薄三角形释放／架位检查及杯口物理几何。原持物遍历将所有污渍MeshInstance3D纳入沉浸前景，退出恢复；旋转、F、暂停和WORLD模拟只移动原餐具，子网格附着不变。生产DishCarry.dish_states仍为空，区域配置不能默认为已洗净。
 
 ## 入口、运行文件与元数据
 
@@ -190,12 +200,13 @@ FaucetSwitch 在 SurfaceCollision、WorldCleaningTools 就绪后，将原 Handle
 
 ImmersionFocus 的 CanvasLayer 为 1，低于 HUD 的 10；背景 ColorRect 与前景 TextureRect 都忽略鼠标，透明 SubViewport 禁用 GUI 输入并共享玩家的 World3D。它绘制原持物，不克隆节点、身份、状态或碰撞。持物及喷头的 16 段软管临时置于渲染层 20；主相机排除该层，避免餐具轮廓进入背景模糊。灯光临时增加渲染层 19，前景相机同时看见这两个层，保持原亮度。渲染层与物理层独立。
 
-进入／退出方向从既有 CARRYING→TRANSITION→CLOSE_UP 变化读取，focus_amount 在 0.2 秒内混合，目标变化不重启 Tween。进入受阻不启用；第 18 步起菜单／失焦将模糊和餐具过渡同时冻结，恢复后继续原目的模式。每次 frame_pre_draw 同步原相机的完整变换、投影、裁剪、MSAA 与实际渲染尺寸；前景使用预乘 alpha 合成，保留杯柄孔洞和透明边缘。退出或场景清理恢复原网格／灯光 layers 和相机 cull_mask，停用额外渲染。后续新建的污渍／泡沫网格需要明确纳入相同前景层，目前尚无这些玩法。
+进入／退出方向从既有 CARRYING→TRANSITION→CLOSE_UP 变化读取，focus_amount 在 0.2 秒内混合，目标变化不重启 Tween。进入受阻不启用；第 18 步起菜单／失焦将模糊和餐具过渡同时冻结，恢复后继续原目的模式。每次 frame_pre_draw 同步原相机的完整变换、投影、裁剪、MSAA 与实际渲染尺寸；前景使用预乘 alpha 合成，保留杯柄孔洞和透明边缘。退出或场景清理恢复原网格／灯光 layers 和相机 cull_mask，停用额外渲染。第24步污渍子网格已由原持物遍历纳入相同前景层，后续泡沫也须遵循该规则。
 
 ### 验证入口
 
 | 脚本 | 当前范围与成功标识 |
 | --- | --- |
+| [verify_stain_regions.gd](../../Tools/verify_stain_regions.gd) | 原三角面支持、盘正背及杯内14种区域实际命中／像素、普通遮挡／范围、不穿盘面／杯壁、实例隔离、F清晰层、旋转／暂停／G及F6隔离；STAIN_REGIONS_OK |
 | [verify_held_sprayer.gd](../../Tools/verify_held_sprayer.gd) | 盘杯／左右手／两态、同次真实水路、双持、关水／范围／遮挡、软管长度及餐具避让、原生像素、F／旋转／暂停恢复与归位；HELD_SPRAYER_OK |
 | [verify_sponge_wetting.gd](../../Tools/verify_sponge_wetting.gd) | 原海绵真实润湿、左右手／30及120 Hz、干燥反例、输入互斥、干湿HUD、状态保留、中断／F／新实例与F6隔离；SPONGE_WETTING_OK |
 | [verify_faucet_water.gd](../../Tools/verify_faucet_water.gd) | 原喷嘴起点／方向、槽内首表面／遮挡、连续开关、单份水流／喷头、左右手拿取归回、失败归回、完整归位、F、暂停与真实像素动画冻结、重建状态及 F6；FAUCET_WATER_OK |
@@ -212,7 +223,7 @@ ImmersionFocus 的 CanvasLayer 为 1，低于 HUD 的 10；背景 ColorRect 与�
 | [verify_placement_rules.gd](../../Tools/verify_placement_rules.gd) | 注册完整姿态、实际 95%／泡沫／未知状态、兼容／占用／空间／遮挡、只读与选中手位；PLACEMENT_RULES_OK |
 | [verify_dish_carry.gd](../../Tools/verify_dish_carry.gd)、[verify_dual_wield.gd](../../Tools/verify_dual_wield.gd)、[verify_world_tool_use.gd](../../Tools/verify_world_tool_use.gd) | 原实例、双手、安全搬运、普通接触、F、旋转、自由工具、软管及中断；DISH_CARRY_OK／DUAL_WIELD_OK／WORLD_TOOL_USE_OK |
 
-现有24份验证脚本、57个唯一GDScript UID，另有2个着色器UID；仍为18个输入映射。第23步手持喷水专项无头／图形、接触、归位水流、润湿、F、旋转、双持、普通工具、暂停及模糊状态9项回归、导入和默认启动通过；类型修复后完整无头专项及当前编辑器F5通过。来源、画面与历史性能记录见 [progress.md](progress.md)。
+现有25份验证脚本、59个唯一GDScript UID及3个着色器UID，仍为18个输入映射。第24步STAIN_REGIONS_OK无头／图形、9项相关回归、导入和默认启动通过；实际编辑器F5加载成功，整数索引提示整理后完整无头专项再次通过。来源、画面与历史性能记录见[progress.md](progress.md)。
 
 ## 配置资源与独立运行状态
 
@@ -222,7 +233,7 @@ Scripts/Data 的类型均继承 Resource，供 .tres 文件复用。它们描述
 
 | 文件 | 职责 |
 | --- | --- |
-| [stain_region_config.gd](../../Scripts/Data/stain_region_config.gd) | 污渍区域 ID、残渣或油渍类型、初始量及泡沫汇总权重。 |
+| [stain_region_config.gd](../../Scripts/Data/stain_region_config.gd) | 污渍区域ID、类型、初始量、泡沫权重及表面ID、网格名、局部位置／法线／半径；共享配置不承载进度。 |
 | [dish_config.gd](../../Scripts/Data/dish_config.gd) | 餐具类型、名称、共享模型与污渍区域配置数组。 |
 | [slot_config.gd](../../Scripts/Data/slot_config.gd) | 槽位 ID、显示名称、待洗/临时/沥水类别、兼容餐具类型、maximum_dish_size 和所属 fixture_path；槽位 ID 对应 fixture 下的定位节点名。 |
 | [kitchen_layout_config.gd](../../Scripts/Data/kitchen_layout_config.gd) | 厨房槽位配置集合，与具体订单内容分开。 |
@@ -333,7 +344,7 @@ Assets/Tools/Textures 中 sponge-foam、sponge-pad 各自的 basecolor、normal�
 | --- | --- |
 | [game-design-document.md](game-design-document.md) | 当前目标玩法与验收规则，包括 WASD、两种持有状态、清洗、泡沫评分与 MVP 边界；不能据此推断功能已完成。 |
 | [tech-stack.md](tech-stack.md) | 固定工具链、运行状态与配置分离、交互、存档和验证方案。 |
-| [implementation-plan.md](implementation-plan.md) | 62个实施步骤与验证条件，第1～23步及追加需求已通过；下一项第24步布置污渍区域，尚未开始。 |
+| [implementation-plan.md](implementation-plan.md) | 62个实施步骤与验证条件，第1～24步及追加需求已通过；下一项第25步区域渐淡与清洁度显示，尚未开始。 |
 | [progress.md](progress.md) | 实际完成记录、测试执行者及来源、当前状态与后续衔接。 |
 | [architecture.md](architecture.md) | 当前文件职责、依赖和重建边界；新增或改变职责时更新。 |
 | [Docs/README.md](../README.md) | 文档导航，连接 memory-bank、资产说明、场景说明与参考图。 |

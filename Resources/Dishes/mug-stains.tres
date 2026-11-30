@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="DishConfig" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/dish_config.gd" id="1_dish"]
+[ext_resource type="Script" path="res://Scripts/Data/stain_region_config.gd" id="2_region"]
+
+[sub_resource type="Resource" id="BottomFood"]
+script = ExtResource("2_region")
+region_id = &"inside_bottom_food"
+initial_amount = 2.0
+surface_id = &"inside_bottom"
+surface_mesh = &"Mug_Body"
+surface_position = Vector3(-0.011, -0.0425, 0.008)
+surface_radius = Vector2(0.008, 0.007)
+
+[sub_resource type="Resource" id="BottomOil"]
+script = ExtResource("2_region")
+region_id = &"inside_bottom_oil"
+stain_type = 1
+initial_amount = 3.0
+surface_id = &"inside_bottom"
+surface_mesh = &"Mug_Body"
+surface_position = Vector3(0.012, -0.0425, -0.007)
+surface_radius = Vector2(0.009, 0.007)
+
+[sub_resource type="Resource" id="WallFood01"]
+script = ExtResource("2_region")
+region_id = &"inside_wall_food_01"
+initial_amount = 1.5
+surface_id = &"inside_wall"
+surface_mesh = &"Mug_Body"
+surface_position = Vector3(0, 0.0025, -0.0395)
+surface_normal = Vector3(0, 0.017, 1)
+surface_radius = Vector2(0.009, 0.012)
+
+[sub_resource type="Resource" id="WallOil01"]
+script = ExtResource("2_region")
+region_id = &"inside_wall_oil_01"
+stain_type = 1
+initial_amount = 2.5
+surface_id = &"inside_wall"
+surface_mesh = &"Mug_Body"
+surface_position = Vector3(0.04, 0.02, 0)
+surface_normal = Vector3(-1, 0.033, 0)
+surface_radius = Vector2(0.008, 0.011)
+
+[sub_resource type="Resource" id="WallFood02"]
+script = ExtResource("2_region")
+region_id = &"inside_wall_food_02"
+initial_amount = 1.0
+surface_id = &"inside_wall"
+surface_mesh = &"Mug_Body"
+surface_position = Vector3(0, -0.008, 0.0393)
+surface_normal = Vector3(0, 0.017, -1)
+surface_radius = Vector2(0.008, 0.01)
+
+[sub_resource type="Resource" id="WallOil02"]
+script = ExtResource("2_region")
+region_id = &"inside_wall_oil_02"
+stain_type = 1
+initial_amount = 2.0
+surface_id = &"inside_wall"
+surface_mesh = &"Mug_Body"
+surface_position = Vector3(-0.0397, 0.01, 0)
+surface_normal = Vector3(1, 0.033, 0)
+surface_radius = Vector2(0.008, 0.011)
+
+[resource]
+script = ExtResource("1_dish")
+dish_type = &"mug"
+display_name = "马克杯内污渍布局"
+stain_regions = Array[ExtResource("2_region")]([SubResource("BottomFood"), SubResource("BottomOil"), SubResource("WallFood01"), SubResource("WallOil01"), SubResource("WallFood02"), SubResource("WallOil02")])

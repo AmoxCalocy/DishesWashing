@@ -45,6 +45,9 @@ var contact_active: bool = false
 var contact_point: Vector3
 var contact_normal: Vector3
 var contact_dish: DishBody
+var contact_region: StainRegionConfig:
+	get:
+		return contact_dish.get_stain_region(contact_point, contact_normal) if contact_active and contact_dish != null else null
 var wetting_contact_active: bool = false
 var held_dish: DishBody:
 	get:

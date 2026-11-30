@@ -1,0 +1,90 @@
+[gd_resource type="Resource" script_class="DishConfig" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/dish_config.gd" id="1_dish"]
+[ext_resource type="Script" path="res://Scripts/Data/stain_region_config.gd" id="2_region"]
+
+[sub_resource type="Resource" id="FrontFood01"]
+script = ExtResource("2_region")
+region_id = &"front_food_01"
+initial_amount = 3.0
+surface_id = &"front"
+surface_mesh = &"Plate_Surface"
+surface_position = Vector3(-0.04, -0.002, -0.025)
+surface_radius = Vector2(0.018, 0.013)
+
+[sub_resource type="Resource" id="FrontFood02"]
+script = ExtResource("2_region")
+region_id = &"front_food_02"
+initial_amount = 2.0
+surface_id = &"front"
+surface_mesh = &"Plate_Surface"
+surface_position = Vector3(0.032, -0.002, 0.025)
+surface_radius = Vector2(0.014, 0.012)
+
+[sub_resource type="Resource" id="FrontOil01"]
+script = ExtResource("2_region")
+region_id = &"front_oil_01"
+stain_type = 1
+initial_amount = 4.0
+surface_id = &"front"
+surface_mesh = &"Plate_Surface"
+surface_position = Vector3(0.028, -0.002, -0.033)
+surface_radius = Vector2(0.023, 0.016)
+
+[sub_resource type="Resource" id="FrontOil02"]
+script = ExtResource("2_region")
+region_id = &"front_oil_02"
+stain_type = 1
+initial_amount = 2.5
+surface_id = &"front"
+surface_mesh = &"Plate_Surface"
+surface_position = Vector3(-0.027, -0.002, 0.035)
+surface_radius = Vector2(0.02, 0.014)
+
+[sub_resource type="Resource" id="BackFood01"]
+script = ExtResource("2_region")
+region_id = &"back_food_01"
+initial_amount = 1.2
+surface_id = &"back"
+surface_mesh = &"Plate_Surface"
+surface_position = Vector3(-0.022, -0.006, -0.015)
+surface_normal = Vector3(0, -1, 0)
+surface_radius = Vector2(0.012, 0.01)
+
+[sub_resource type="Resource" id="BackOil01"]
+script = ExtResource("2_region")
+region_id = &"back_oil_01"
+stain_type = 1
+initial_amount = 2.0
+surface_id = &"back"
+surface_mesh = &"Plate_Surface"
+surface_position = Vector3(0.024, -0.006, 0.013)
+surface_normal = Vector3(0, -1, 0)
+surface_radius = Vector2(0.015, 0.012)
+
+[sub_resource type="Resource" id="BackFood02"]
+script = ExtResource("2_region")
+region_id = &"back_food_02"
+initial_amount = 1.0
+surface_id = &"back"
+surface_mesh = &"Plate_Surface"
+surface_position = Vector3(0.071, -0.006, 0.018)
+surface_normal = Vector3(0, -1, 0)
+surface_radius = Vector2(0.009, 0.012)
+
+[sub_resource type="Resource" id="BackOil02"]
+script = ExtResource("2_region")
+region_id = &"back_oil_02"
+stain_type = 1
+initial_amount = 1.5
+surface_id = &"back"
+surface_mesh = &"Plate_Surface"
+surface_position = Vector3(-0.075, -0.006, -0.015)
+surface_normal = Vector3(0, -1, 0)
+surface_radius = Vector2(0.011, 0.013)
+
+[resource]
+script = ExtResource("1_dish")
+dish_type = &"plate"
+display_name = "餐盘污渍布局"
+stain_regions = Array[ExtResource("2_region")]([SubResource("FrontFood01"), SubResource("FrontFood02"), SubResource("FrontOil01"), SubResource("FrontOil02"), SubResource("BackFood01"), SubResource("BackOil01"), SubResource("BackFood02"), SubResource("BackOil02")])

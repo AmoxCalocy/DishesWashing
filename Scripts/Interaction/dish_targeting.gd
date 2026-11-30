@@ -52,6 +52,11 @@ func query_tool() -> CleaningTool:
 func query_surface() -> Dictionary:
 	return _query_surface()
 
+func query_stain_region() -> StainRegionConfig:
+	var hit: Dictionary = _query_surface()
+	var dish := hit.get("collider") as DishBody
+	return dish.get_stain_region(hit.position, hit.normal) if dish != null else null
+
 func query_water() -> Dictionary:
 	var hit: Dictionary = _query_surface(true)
 	return hit if _water_from_hit(hit) != null else {}

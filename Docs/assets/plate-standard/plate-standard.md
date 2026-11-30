@@ -68,3 +68,11 @@ Plate_Standard
 ```
 
 手动修改 `.blend` 后，应先保留修改版本，再决定是否用脚本重建。
+
+## 玩法污渍区域（第24步，2026-11-30已验收）
+
+以上为原资产交付历史。当前手工[餐盘场景](../../../Scenes/Dishes/plate.tscn)引用[plate-stains.tres](../../../Resources/Dishes/plate-stains.tres)：正面4块、背面4块，每面2块残渣及2块油渍，关联独立区域ID、类型、初始量和局部表面配置。两件初始餐盘共用只读布局，各自拥有独立可见网格／材质，原GLB、Blender源文件、材质和生成器未改。
+
+[dish_stains.gd](../../../Scripts/Dishes/dish_stains.gd)仅从原Plate_Surface三角面裁剪足迹，保留盘曲面并沿法线抬高0.08 mm；污渍无碰撞或阴影，不改变搬运体积、释放或架位空间判定。实际首命中点／法线映射当前区域，正面不能穿透识别盘背。旋转、F、暂停及物理松手保持原附着，沉浸中清晰显示；实际去污、区域渐淡和清洁度显示尚未接入。
+
+STAIN_REGIONS_OK无头／图形、14种盘杯区域命中和像素、9项相关回归、导入及启动通过。画面见[盘正面](../../scenes/kitchen-game/step24-plate-front.png)、[盘背](../../scenes/kitchen-game/step24-plate-back.png)及[暂停](../../scenes/kitchen-game/step24-paused.png)；方法与来源见[进度记录](../../memory-bank/progress.md)。F6继续使用原干净展示模型。

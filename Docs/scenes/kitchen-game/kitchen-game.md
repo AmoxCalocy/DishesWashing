@@ -1,6 +1,6 @@
 # 厨房可玩入口
 
-> 第 1～23 步及 G 物理松手、无预览、普通中键等追加需求｜2026-11-30｜用户已确认验证通过
+> 第 1～24 步及 G 物理松手、无预览、普通中键等追加需求｜2026-11-30｜用户已确认验证通过
 
 打开 [project.godot](../../../project.godot)，导入后按 F5 运行 [kitchen-game.tscn](../../../Scenes/kitchen-game.tscn)。独立展示器仍可打开 [kitchen-demo.tscn](../../../Scenes/kitchen-demo.tscn) 按 F6，使用 1～4、R、右键拖动和失焦释放。
 
@@ -49,9 +49,11 @@
 
 当前餐具已使用 Jolt 重力、多凸体碰撞与旋转；物理杯口和杯柄保持开放。释放点在第一处真实表面前留出体积和约 6 cm 下落余量，未命中时位于镜头前 0.8 m；最终角度与位置不由静态落位求解器指定。边缘可能滑落或倾倒，这是松手后的物理行为。
 
-第22步海绵润湿与第23步手持喷水已验收。海绵初始干燥，主动操作且真实接触归位水流才变湿；归回、换工具、拿餐具、F和暂停均保留。手持喷水共用开关与原喷头，水柱、水纹及软管在沉浸中保持清晰，暂停冻结，继续后须新按左键。软管最多2米并避开餐具，完整环境软管物理未实现。下一项为第24步布置污渍区域；施液、去污、泡沫与订单未接入。普通餐具放置预览已移除，喷水／湿润不改变清洁度或未知状态的95%入架门槛。
+第22步润湿、第23步手持喷水及第24步污渍区域已验收。每盘正背各4块、杯底2块及杯内壁4块，区分残渣和油渍，随原餐具旋转／下落，沉浸中保持清晰；工具区域只从同次真实命中解析。下一项为第25步区域渐淡与清洁度显示；实际去污、施液、泡沫和订单未接入。DishCarry.dish_states生产仍为空，喷水／接触不改变清洁度，未知状态继续拒绝入架。完整环境软管物理仍待后续。
 
 ## 实现与文件边界
+
+污渍入口为[餐盘布局](../../../Resources/Dishes/plate-stains.tres)、[杯内布局](../../../Resources/Dishes/mug-stains.tres)、[dish_stains.gd](../../../Scripts/Dishes/dish_stains.gd)及[污渍着色器](../../../Shaders/dish_stain.gdshader)。原盘杯场景引用只读布局，组件从指定原网格三角面生成贴合子网格。DishBody提供同次命中到区域的映射，HandItem只读取Model计算物理空间，污渍层不增加碰撞。剩余量和清洁状态尚未绑定，不能把可见区域配置当作清洁进度。
 
 | 文件 | 当前作用 |
 | --- | --- |
@@ -76,7 +78,7 @@
 
 ## 验证与来源
 
-用户于2026-11-30确认第23步通过。AI实际运行HELD_SPRAYER_OK（无头／图形），覆盖盘杯／左右手／两模式、正反面／杯内、原身份／同次接触、喷嘴真实水路、原生像素、软管长度及餐具避让、关水／超距／遮挡、中断／F／暂停恢复和归位；另一手持盘时普通喷水到另一已放杯的额外图形检查也通过。接触、归位水流、润湿、F、旋转、双持、普通工具、暂停及模糊状态9项回归、导入和默认启动通过。编辑器类型识别报错改为显式preload后，当前编辑器实际F5启动及完整无头专项通过。捕获共19张PNG并归档6张。用户确认整体体验，未附逐项原始日志；来源见 [progress.md](../../memory-bank/progress.md)。当前24份验证脚本、57个唯一GDScript UID、2个着色器UID及18个输入映射。
+用户于2026-11-30确认第24步通过。AI实际执行STAIN_REGIONS_OK无头／图形：原表面逐三角面支持、14种区域真实工具命中及原生像素、普通范围／前景遮挡、盘背／杯壁不穿透、原网格／材质隔离、F清晰层及退出恢复、旋转／暂停／G下落保留与F6隔离。喷水、松手、接触、旋转、目标识别、状态隔离、暂停、模糊状态和固定架位9项回归通过；导入及默认启动通过，实际编辑器F5加载成功，整理整数索引后完整无头专项再次通过。捕获7张PNG、归档5张。用户确认整体体验，未另附逐项原始日志；来源见[progress.md](../../memory-bank/progress.md)。当前25份验证脚本、59个唯一GDScript UID、3个着色器UID及18个输入映射。
 
 第 17 步 2026-11-27 初测：开发机 i5-12400F／约 32 GiB／RTX 2080 Ti／Windows 11，1080p、关闭垂直同步各 30 帧，原单次渲染与模糊合成的 CPU 渲染均值约 0.652→0.997 ms，GPU 0.587→0.984 ms。完整环境、原始均值和方法见 [step17-render-timing.json](step17-render-timing.json)；第 18 步未重测性能，这些数据不是完整 MVP 帧率或第二台机器验收。无头验证不代替真实窗口操作或图形测量。
 
@@ -85,6 +87,8 @@
 ```powershell
 $godotExe = 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'
 & $godotExe --headless --editor --path . --quit
+& $godotExe --headless --path . --script Tools/verify_stain_regions.gd
+& $godotExe --path . --script Tools/verify_stain_regions.gd -- --capture
 & $godotExe --headless --path . --script Tools/verify_held_sprayer.gd
 & $godotExe --path . --script Tools/verify_held_sprayer.gd -- --capture
 & $godotExe --headless --path . --script Tools/verify_sponge_wetting.gd
@@ -111,7 +115,7 @@ $godotExe = 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'
 & $godotExe --headless --path . --quit-after 60
 ```
 
-对应成功标识为 HELD_SPRAYER_OK、SPONGE_WETTING_OK、FAUCET_WATER_OK、FAUCET_SWITCH_OK、TOOL_CONTACT_OK、GAME_PAUSE_OK、IMMERSION_FOCUS_OK、DISH_MANIPULATION_OK、CLOSE_TRANSITION_OK、DUAL_WIELD_OK、WORLD_TOOL_USE_OK、DISH_DROP_OK、DISH_PLACEMENT_OK、BASIN_STACKING_OK、PLACEMENT_PREVIEW_OK、GAME_INPUT_OK。接触专项图形模式保存普通／沉浸正反面及遮挡夹具 PNG 到忽略的 Temp；暂停专项检查冻结与恢复，模糊专项另有像素对照／耗时。旋转／调距专项覆盖 8 组盘杯／工具／手位，F 专项覆盖 40 组站位朝向往返。已知清洁状态仅夹具注入，生产仍为空。保留旧预览专项文件名，现检查“预览已移除”。其余脚本按同格式执行，本步实际执行范围见进度记录。
+对应成功标识为 STAIN_REGIONS_OK、HELD_SPRAYER_OK、SPONGE_WETTING_OK、FAUCET_WATER_OK、FAUCET_SWITCH_OK、TOOL_CONTACT_OK、GAME_PAUSE_OK、IMMERSION_FOCUS_OK、DISH_MANIPULATION_OK、CLOSE_TRANSITION_OK、DUAL_WIELD_OK、WORLD_TOOL_USE_OK、DISH_DROP_OK、DISH_PLACEMENT_OK、BASIN_STACKING_OK、PLACEMENT_PREVIEW_OK、GAME_INPUT_OK。接触专项图形模式保存普通／沉浸正反面及遮挡夹具 PNG 到忽略的 Temp；暂停专项检查冻结与恢复，模糊专项另有像素对照／耗时。旋转／调距专项覆盖 8 组盘杯／工具／手位，F 专项覆盖 40 组站位朝向往返。已知清洁状态仅夹具注入，生产仍为空。保留旧预览专项文件名，现检查“预览已移除”。其余脚本按同格式执行，本步实际执行范围见进度记录。
 
 F5 手动检查：拿取盘／杯与海绵／喷头，从不同站位和朝向 F 往返；将工具移动到两侧后返回，检查相机、角度、原手位和正常搬运距离。切换途中连按 F／G，或 Esc／Alt+Tab 后明确继续，不误放、不自动续用旧输入；近距离 Q/E 仅旋转，F 才退出。无头模式不证明真实窗口捕获和 Alt+Tab 行为。
 
@@ -129,7 +133,23 @@ F5 手动检查：拿取盘／杯与海绵／喷头，从不同站位和朝向 F
 
 第23步另检查：开水、拿喷头，在水槽附近主动操作已放盘杯；持餐具后F进入沉浸，喷水跟随当前真实命中，盘背／杯内可达。关水／超距显示原因且不喷水，走远软管不无限延长；松键、离面、旋转、过渡停水，归回按原开关恢复固定流。沉浸水柱／水纹和软管清晰，Esc／失焦冻结，继续后旧左键不续用。喷水不改变餐具清洁度。
 
-## 当前画面（第23步手持喷水）
+第24步另检查：每盘正背各4块污渍，杯底2块及内壁4块；残渣为褐色粗糙斑块，油渍为半透明暖色薄层。F进入后中键翻面或Q/E旋转，污渍保持附着并清晰显示。工具实际命中只识别当前可见区域，不能透过正面处理盘背或透过杯壁处理内部；F返回、暂停和G松手保留原布局。当前喷水／擦动不使污渍减少。
+
+## 当前画面（第24步污渍区域）
+
+2026-11-30 Godot Compatibility实际图形专项，7张捕获中的以下5张已查看并归档。普通镜头对准托盘；其余展示沉浸贴合、翻面及暂停。此时尚未接入区域渐淡或实际去污。
+
+![普通托盘上的两盘一杯及可见盘面污渍](step24-world.png)
+
+| 盘正面：残渣与油渍 | 同一餐盘背面 |
+| --- | --- |
+| ![盘面四块独立污渍且沉浸背景模糊](step24-plate-front.png) | ![翻面后盘背四块污渍保持贴合](step24-plate-back.png) |
+
+| 倾斜查看杯底与内壁 | 暂停保留原污渍与持物 |
+| --- | --- |
+| ![杯内污渍贴合开放杯腔](step24-mug-inside.png) | ![暂停冻结餐具和原附着污渍](step24-paused.png) |
+
+## 手持喷水画面（第23步）
 
 2026-11-30 Godot Compatibility实际图形检查；以下6张画面已查看，完整捕获与本地日志在忽略的Temp。未接入去污或泡沫。
 

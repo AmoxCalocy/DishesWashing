@@ -73,3 +73,11 @@ Mug_Standard
 ```powershell
 & 'D:\Blender\blender.exe' --background --factory-startup --python-exit-code 1 --python 'Tools/build_standard_mug.py'
 ```
+
+## 玩法杯内污渍（第24步，2026-11-30已验收）
+
+当前手工[马克杯场景](../../../Scenes/Dishes/mug.tscn)引用[mug-stains.tres](../../../Resources/Dishes/mug-stains.tres)：杯底2块、内壁4块，残渣与油渍各3块，关联独立区域ID、类型、初始量和局部表面配置。布局只读，原GLB、Blender、材质、生成器及开放杯口／杯柄不变。
+
+[dish_stains.gd](../../../Scripts/Dishes/dish_stains.gd)只在指定Mug_Body原三角面上生成贴合子网格，沿原法线抬高0.08 mm，不将污渍投到杯把隐藏接合面或相反杯壁。污渍无碰撞，搬运／释放几何只取原Model，不封闭杯腔；实际首命中映射当前区域，从外壁不能穿透选中杯内。原污渍随拿取、旋转、F、暂停和WORLD运动保持附着，沉浸中清晰显示。
+
+STAIN_REGIONS_OK无头／图形、杯底和全部内壁区域真实工具命中及像素、9项相关回归、导入和启动通过。见[杯内画面](../../scenes/kitchen-game/step24-mug-inside.png)与[进度记录](../../memory-bank/progress.md)。本步未接入渐淡或实际去污，F6仍展示原干净模型；后续清洁状态须按region_id对接同一件餐具的权威状态。

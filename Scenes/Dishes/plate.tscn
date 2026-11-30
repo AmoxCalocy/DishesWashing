@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Dishes/dish_body.gd" id="1_dish"]
 [ext_resource type="PackedScene" path="res://Assets/Dishes/plate-standard.glb" id="2_model"]
+[ext_resource type="Resource" path="res://Resources/Dishes/plate-stains.tres" id="3_stains"]
 
 [node name="Plate" type="StaticBody3D"]
 collision_layer = 1
@@ -9,5 +10,6 @@ collision_mask = 0
 script = ExtResource("1_dish")
 dish_type = &"plate"
 display_name = "餐盘"
+stain_config = ExtResource("3_stains")
 
 [node name="Model" parent="." instance=ExtResource("2_model")]
