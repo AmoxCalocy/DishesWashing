@@ -1,12 +1,12 @@
 # 开发进度
 
-> 更新日期：2026-11-30（Asia/Shanghai）｜已验收：第 1～24 步及 G 物理松手、无预览等追加需求
+> 更新日期：2026-12-01（Asia/Shanghai）｜已验收：第 1～25 步及追加需求
 
 ## 当前状态
 
-第1～24步及G物理松手、无预览等追加需求已由用户验证通过。2026-11-30用户确认第24步布置污渍区域通过，并授权更新文档及上传GitHub。每盘正背各4块、杯内6块残渣／油渍贴合原模型表面，真实首命中关联区域，旋转、F、暂停和物理松手保持原附着关系；沉浸显示清晰。下一项为第25步区域渐淡与清洁度显示，尚未开始；实际去污、生产清洁状态和订单仍待后续。
+第1～25步及G物理松手、无预览等追加需求已由用户验证通过。2026-11-30用户确认第24步布置污渍区域通过，并授权更新文档及上传GitHub。每盘正背各4块、杯内6块残渣／油渍贴合原模型表面，真实首命中关联区域，旋转、F、暂停和物理松手保持原附着关系；沉浸显示清晰。2026-12-01第25步已接入独立生产DishState、区域渐淡及清洁度／实际阈值显示，已通过用户验收；喷水或擦动仍不减少污渍，正式清洗和订单继续按后续步骤实施。
 
-执行依据为 [实施计划](implementation-plan.md)、[游戏设计文档 0.24](game-design-document.md)和[技术栈 0.20](tech-stack.md)。[architecture.md](architecture.md)描述当前职责。历史记录保留当时范围：旧水槽位／预览由第 14 步覆盖，普通右键旋转由第 16 步中键覆盖，模糊与完整暂停由第 17、18 步接入；第 19 步将沉浸接触改为完整前景遮挡，第 20 步增加普通 E 的龙头优先级。第 21～23 步接入归位水流、真实海绵润湿与手持喷水；接触、出水或湿润均不代表餐具已洗净。
+执行依据为 [实施计划](implementation-plan.md)、[游戏设计文档 0.25](game-design-document.md)和[技术栈 0.21](tech-stack.md)。[architecture.md](architecture.md)描述当前职责。历史记录保留当时范围：旧水槽位／预览由第 14 步覆盖，普通右键旋转由第 16 步中键覆盖，模糊与完整暂停由第 17、18 步接入；第 19 步将沉浸接触改为完整前景遮挡，第 20 步增加普通 E 的龙头优先级。第 21～23 步接入归位水流、真实海绵润湿与手持喷水；接触、出水或湿润均不代表餐具已洗净。
 
 ## 第 1 步：确认现有基线
 
@@ -1128,8 +1128,32 @@ F5：观察托盘盘面的两类污渍，拿取盘／杯与工具后F进入沉�
 
 同步五份memory-bank、导航、玩法入口、盘杯资产接入说明及AGENTS.md；设计文档0.24、技术栈0.20。归档[普通托盘](../scenes/kitchen-game/step24-world.png)、[盘正面](../scenes/kitchen-game/step24-plate-front.png)、[盘背](../scenes/kitchen-game/step24-plate-back.png)、[杯内](../scenes/kitchen-game/step24-mug-inside.png)和[暂停](../scenes/kitchen-game/step24-paused.png)，保留62步编号和历史记录。
 
+## 第25步：区域渐淡与清洁度显示（已验收）
+
+DishCarry按三件原餐具各自的stain_config构造独立DishState，dish_states是外观、HUD和架位规则共用的权威引用；沿用注册器的唯一SlotState占用。dish_stains按region_id只读剩余量／初始量，向原有独立材质写remaining_fraction，区域整体透明度随比例变化，零量完全透明；越界仅在读取时限制，零初始量不除零。缺失或身份／类型错配时保留完整污渍，HUD显示未知且架位拒绝。
+
+HUD左上分别显示当前所选餐具及准星目标的整件清洁度，1／2选择跟随原手位；沉浸保留当前餐具显示，菜单隐藏。整数百分比使用既有get_cleanliness_percent，达标提示与入架仍使用实际meets_cleanliness_requirement；94.9%、95%、95.1%虽均显示95%，只有后两者通过清洁度要求。泡沫不改变清洁度或入架资格。
+
+新增[verify_stain_fading.gd](../../Tools/verify_stain_fading.gd)及UID。无头／Compatibility图形专项均输出STAIN_FADING_OK，覆盖22块区域的独立变化、14种区域实际接触和原生像素、负值／超量／零初始量、状态缺失与错配、实时HUD／双手选择、实际G门槛、F／旋转／暂停／松手／再拿取及新实例重置、F6隔离。14种区域半量像素差约为满量的一半，清零后相对隐藏污渍的像素差均为0；13张PNG在忽略目录Temp，非实际去污或性能证据。
+
+相关14项回归全部退出0：STAIN_REGIONS_OK、RUNTIME_STATE_OK、CLEANLINESS_OK、GAME_INPUT_OK、DISH_TARGETING_OK、DISH_PLACEMENT_OK、TOOL_CONTACT_OK、SPONGE_WETTING_OK、HELD_SPRAYER_OK、CLOSE_TRANSITION_OK、DISH_MANIPULATION_OK、GAME_PAUSE_OK、IMMERSION_FOCUS_OK、DISH_DROP_OK。相关回归为无头检查，渐淡图形由新专项覆盖。Godot导入、默认入口--quit-after 60及git diff --check通过；新增UID已生成，当前26份验证脚本、60个GDScript UID、3个着色器UID、18个输入映射。未重测完整性能，未在当前编辑器手动按F5，用户于2026-12-01确认第25步验证通过；未另附逐项实机日志，不将其表述为AI手动F5或完整清洗通过。
+
+已修正旧专项中生产状态为空的过时断言，改验初始脏状态及接触／出水不去污；F夹具直接使用原餐具布局的状态，旧缺失状态反例显式移除测试引用。未增加玩家清洁进度调试键，F5正常玩法的污渍初始保持完整，清洁度为0%。原资产、生成器及展示入口未改。开始工作前project.godot已有Jolt配置项顺序变化，本步保留该用户修改。
+
+```powershell
+$godotExe = 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'
+& $godotExe --headless --path . --script Tools/verify_stain_fading.gd
+& $godotExe --path . --script Tools/verify_stain_fading.gd -- --capture
+```
+
+2026-12-01用户明确确认“验证通过，更新文档，并上传至GitHub”。本步正式记录为已验收；用户已知当前通过验证脚本查看已知状态渐淡，正常F5中喷水／擦动不去污，实际喷水清残渣仍属于第26步。
+
+验收后同步五份memory-bank、文档导航、玩法入口、盘杯资产接入说明与AGENTS.md；设计文档0.25、技术栈0.21。原13张捕获保留于忽略目录Temp，归档[普通目标半量](../scenes/kitchen-game/step25-world-half.png)、[单区满量](../scenes/kitchen-game/step25-plate-full.png)、[单区半量](../scenes/kitchen-game/step25-plate-half.png)、[单区清零](../scenes/kitchen-game/step25-plate-zero.png)、[杯内半量](../scenes/kitchen-game/step25-mug-half.png)与[显示95%仍拒绝](../scenes/kitchen-game/step25-rounded95-rejected.png)，六张归档与原捕获哈希一致。保留62步编号及历次验收边界，不把本步描述为实际清洗完成。
+
+提交前文档检查通过：10份变更Markdown中的565个本地链接均存在，60个GDScript UID及3个着色器UID分别唯一，git diff --check无空白错误。此次文档归档沿用本步已通过的无头／图形及14项回归记录，未改动运行代码或重跑无关测试；原先已有的project.godot配置项排序改动保留在本地，不纳入本步提交。
+
 ## 后续衔接
 
-下一项为第25步区域渐淡：每个区域的外观引用自身剩余污渍量，显示整件清洁度及阈值提示，用已知状态验证单区变化、邻区隔离和实际95%门槛。须按region_id对接同一权威DishState，不能将可变进度写回共享配置，不能以整数显示值授权入架。喷水去残渣、湿海绵擦洗、施液和冲泡沫继续按后续步骤实施。
+第25步已验收。下一项为第26步喷水清残渣，尚未开始。之后第27步接湿海绵清残渣，再接施液、擦油渍和冲泡沫。它们须按region_id消费同一权威DishState，不能将可变进度写回共享配置，不能以整数显示值授权入架。
 
 保留第 19 步的完整前景遮挡与公共接触数据，后续清洗层须消费同一次有效命中并检查供水／湿润／施液条件。订单须协调唯一占用并清理独立 motion_body；新的持续更新服从暂停，评分、保存及完整性能目标继续按后续步骤验证。

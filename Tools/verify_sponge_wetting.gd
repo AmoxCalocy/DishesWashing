@@ -129,7 +129,8 @@ func verify_dry_boundaries() -> void:
 	await ticks(5)
 	check(not faucet().state.sponge_is_wet and not carry.wetting_contact_active, "An aimed stream must not grant wetness when the actual sponge cannot fit above the basin floor.")
 	button(MOUSE_BUTTON_LEFT, false)
-	check(carry.dish_states.is_empty(), "Wetting must not create dish cleanliness, detergent or foam state.")
+	for state: DishState in carry.dish_states.values():
+		check(state.get_cleanliness() == 0.0 and not state.detergent_applied, "Wetting must not clean dishes or grant detergent.")
 
 func verify_wet_persistence() -> void:
 	await prepare_sponge()

@@ -1,6 +1,6 @@
 # 项目架构与文件职责
 
-> 更新日期：2026-11-30｜第 1～24 步及 G 物理松手、无预览等追加需求已由用户验收
+> 更新日期：2026-12-01｜第 1～25 步及 G 物理松手、无预览等追加需求已由用户验收
 
 ## 当前实现边界
 
@@ -8,7 +8,13 @@
 
 单独打开 kitchen-demo.tscn 按 F6，仍由 [kitchen_viewer.gd](../../Scripts/kitchen_viewer.gd)控制展示。两个入口分别实例化节点，原展示场景与浏览脚本未改；场景不在运行时打开 Blender 总场景或执行建模脚本。
 
-第3～13步建立数据、清洁度、输入、双持与放置基础，第14步验收G松手及无预览，第15～17步验收F、旋转／滚轮及模糊。第18～23步暂停、接触、开关、供水与润湿已验收；第24步污渍区域于2026-11-30验收，贴合原盘正背面和杯内并映射同次真实命中。下一项为第25步区域渐淡与清洁度显示。FaucetSwitch仍拥有同一ToolState；生产DishState／OrderState尚未接入，未知清洁度不能入架。
+第3～13步建立数据、清洁度、输入、双持与放置基础，第14步验收G松手及无预览，第15～17步验收F、旋转／滚轮及模糊。第18～24步暂停、接触、开关、供水、润湿和污渍区域已验收。第25步于2026-12-01接入独立生产DishState、区域渐淡和清洁度显示，已通过用户验收；正式去污与OrderState尚未接入。FaucetSwitch仍拥有同一ToolState，未知清洁度不能入架。
+
+### 区域渐淡与清洁度显示（第25步，已通过用户验收）
+
+DishCarry._ready按原餐具stain_config初始化dish_states，绑定同一字典引用到原dish_stains；get_dish_state验证实例ID与类型供HUD读取。污渍组件按region_id读取各自StainRegionState的剩余／初始比例，只在比例变化时更新原独立材质的remaining_fraction，不修改配置、进度或几何。物理更新继承玩法暂停。缺失或身份／类型错配保留完整污渍，零初始量透明。
+
+GameHUD/Cleanliness为不消费输入的独立Label，显示当前餐具及不同的世界目标；实时读取同一状态的整数百分比和实际达标结果，菜单隐藏。架位沿用现有实际95%规则，未新增清洁度副本或第二套槽位占用。新verify_stain_fading.gd以已知状态检查渐淡、原生像素、阈值、选择和生命周期；喷水与擦动尚不改变污渍。
 
 ### 污渍布局、表面映射与碰撞边界（第24步）
 
@@ -18,7 +24,7 @@ DishBody在原Model的查询碰撞及运动体创建后，通过显式preload别
 
 DishBody.get_stain_region调用组件局部表面匹配，要求法线方向、0.3 mm面距和区域三角形重心坐标同时满足。DishTargeting.query_stain_region使用当前普通实体首命中；DishCarry.contact_region仅在contact_active时从同一次contact_point／contact_normal映射。二者都不另建污渍碰撞或穿透寻找后方区域，后续清洗仍需供水／湿润／施液等资格。
 
-HandItem._physical_visual仅对餐具读取Model，避免污渍进入搬运包围盒、薄三角形释放／架位检查及杯口物理几何。原持物遍历将所有污渍MeshInstance3D纳入沉浸前景，退出恢复；旋转、F、暂停和WORLD模拟只移动原餐具，子网格附着不变。生产DishCarry.dish_states仍为空，区域配置不能默认为已洗净。
+HandItem._physical_visual仅对餐具读取Model，避免污渍进入搬运包围盒、薄三角形释放／架位检查及杯口物理几何。原持物遍历将所有污渍MeshInstance3D纳入沉浸前景，退出恢复；旋转、F、暂停和WORLD模拟只移动原餐具，子网格附着不变。第25步起生产DishCarry.dish_states按布局初始化为脏状态，区域配置不能默认为已洗净。
 
 ## 入口、运行文件与元数据
 
@@ -138,7 +144,7 @@ DishCarry._drop_dish 先重新查询当前固定架位。有效架位通过共�
 
 其余位置重查第一处真实命中，按当前餐具角度与包围盒，沿表面法线留出约 6 cm 释放余量；没有命中时在镜头前 0.8 m 松手。检查释放空间，不计算最终承托姿态，不限制为水槽内部或浅坡，不返回来源，也不自动寻找其他落点。成功后设置 WORLD、清空匹配状态的 current_slot_id／is_held，再由物理模拟下落、倾倒、滑动或堆放；被挡时保留持有并提示。同物理帧保护防止重复 G 释放另一手。
 
-DishCarry.dish_states 是可选权威状态引用入口，生产仍为空；状态同步只改当前位置／持有，不改污渍、泡沫或施液。架位资格在专项中注入已知数据验证，不默认餐具洗净。正式订单接入仍须共用或明确替换注册器的 SlotState，不能各自维护占用。
+DishCarry.dish_states 是权威状态引用入口，第25步为初始原餐具创建匹配布局的独立脏状态；位置同步只改当前位置／持有，不改污渍、泡沫或施液。外观、HUD与架位共用该字典，专项注入已知剩余量验证，不默认餐具洗净。正式订单接入仍须共用或明确替换注册器的SlotState和当前DishState引用，不能各自维护占用或清洁进度。
 
 ### 双持、沉浸与工具
 
@@ -266,7 +272,7 @@ OrderState 创建的是内存数据，尚未绑定餐具节点或重开按钮。
 | get_cleanliness_percent | 返回四舍五入后的整数百分比，只供显示。 |
 | meets_cleanliness_requirement | 将实际值与 REQUIRED_CLEANLINESS（0.95）直接比较，不以整数显示或近似相等判断。只代表清洁门槛，不包含槽位兼容、占用、距离或遮挡。 |
 
-94.9%、95%、95.1% 的整数显示均为 95%，但只有后两者达标。第 11 步已在共用判定中使用该门槛，G 架位确认及未来完成统计继续复用；HUD 目前显示目标与选中手位，清洁度显示仍未接入，G 物理松手与架位确认已在第 14 步验收。
+94.9%、95%、95.1%的整数显示均为95%，但只有后两者达标。第11步已在共用判定中使用该门槛，G架位确认及未来完成统计继续复用；第25步HUD已读取同一状态显示清洁度和达标文字，已通过用户验收，G物理松手与架位确认已在第14步验收。
 
 ### 验证配置与脚本
 
@@ -344,7 +350,7 @@ Assets/Tools/Textures 中 sponge-foam、sponge-pad 各自的 basecolor、normal�
 | --- | --- |
 | [game-design-document.md](game-design-document.md) | 当前目标玩法与验收规则，包括 WASD、两种持有状态、清洗、泡沫评分与 MVP 边界；不能据此推断功能已完成。 |
 | [tech-stack.md](tech-stack.md) | 固定工具链、运行状态与配置分离、交互、存档和验证方案。 |
-| [implementation-plan.md](implementation-plan.md) | 62个实施步骤与验证条件，第1～24步及追加需求已通过；下一项第25步区域渐淡与清洁度显示，尚未开始。 |
+| [implementation-plan.md](implementation-plan.md) | 62个实施步骤与验证条件，第1～25步及追加需求已通过；下一项第26步喷水清残渣，尚未开始。 |
 | [progress.md](progress.md) | 实际完成记录、测试执行者及来源、当前状态与后续衔接。 |
 | [architecture.md](architecture.md) | 当前文件职责、依赖和重建边界；新增或改变职责时更新。 |
 | [Docs/README.md](../README.md) | 文档导航，连接 memory-bank、资产说明、场景说明与参考图。 |

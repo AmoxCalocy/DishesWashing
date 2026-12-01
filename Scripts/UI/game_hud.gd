@@ -14,6 +14,7 @@ extends CanvasLayer
 @onready var carry: DishCarry = get_node(carry_path) as DishCarry if not carry_path.is_empty() else null
 @onready var hand_status: Label = $HandStatus
 @onready var hand_hint: Label = $HandHint
+@onready var cleanliness: Label = $Cleanliness
 @onready var water: FaucetWater = get_node(water_path) as FaucetWater if not water_path.is_empty() else null
 
 var _message_time_left: float = 0.0
@@ -100,16 +101,41 @@ func _show_water(source: FaucetWater) -> void:
 		target_name.text = "水流 · 拿起海绵后按住左键润湿"
 
 func _process(delta: float) -> void:
+	if not get_tree().paused:
+		_refresh_cleanliness()
 	if _message_time_left > 0.0:
 		_message_time_left = maxf(_message_time_left - delta, 0.0)
 		if _message_time_left == 0.0:
 			_refresh_inventory()
+
+func _refresh_cleanliness() -> void:
+	cleanliness.visible = false
+	cleanliness.text = ""
+	if carry == null or game_input.interface_open:
+		return
+	var lines: Array[String] = []
+	if carry.selected_dish != null:
+		lines.append(_dish_cleanliness(carry.selected_dish, "当前"))
+	if not targeting_path.is_empty():
+		var target: DishBody = (get_node(targeting_path) as DishTargeting).current_dish
+		if target != null and target != carry.selected_dish:
+			lines.append(_dish_cleanliness(target, "目标"))
+	cleanliness.text = "\n".join(lines)
+	cleanliness.visible = not lines.is_empty()
+
+func _dish_cleanliness(dish: DishBody, role: String) -> String:
+	var state: DishState = carry.get_dish_state(dish)
+	var prefix: String = "%s（%s） · 清洁度 " % [dish.display_name, role]
+	if state == null:
+		return prefix + "未知 · 无法确认达标"
+	return prefix + "%d%% · %s（入架要求 95%%）" % [state.get_cleanliness_percent(), "已达标" if state.meets_cleanliness_requirement() else "未达标"]
 
 func _on_inventory_changed() -> void:
 	_message_time_left = 0.0
 	_refresh_inventory()
 
 func _refresh_inventory() -> void:
+	_refresh_cleanliness()
 	hand_status.visible = carry != null and not game_input.interface_open
 	hand_hint.visible = hand_status.visible
 	if carry == null:

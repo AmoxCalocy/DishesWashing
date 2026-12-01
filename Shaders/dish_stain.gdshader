@@ -3,6 +3,7 @@ render_mode blend_mix, depth_draw_never, cull_back;
 
 uniform int stain_kind = 0;
 uniform float pattern_seed = 0.0;
+uniform float remaining_fraction : hint_range(0.0, 1.0) = 1.0;
 
 float grain(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -31,4 +32,5 @@ void fragment() {
 		SPECULAR = 0.65;
 		ALPHA = edge * (0.44 + 0.18 * marbling);
 	}
+	ALPHA *= remaining_fraction;
 }

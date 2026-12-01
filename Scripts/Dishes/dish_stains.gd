@@ -1,6 +1,5 @@
 extends Node3D
-## Read-only stain footprints clipped onto the original model triangles.
-## Progress will belong to DishState, never these shared configurations.
+## Original-surface footprints; visuals read authoritative state, never write it.
 
 const STAIN_SHADER: Shader = preload("res://Shaders/dish_stain.gdshader")
 const SURFACE_OFFSET: float = 0.00008
@@ -12,6 +11,29 @@ var surface_faces: Dictionary[StringName, PackedVector3Array] = {}
 var _source_faces: PackedVector3Array
 var _source_normals: PackedVector3Array
 var _source_meshes: Array[StringName] = []
+var _dish_states: Dictionary[StringName, DishState] = {}
+var _shown_amounts: Dictionary[StringName, float] = {}
+
+func bind_states(states: Dictionary[StringName, DishState]) -> void:
+	_dish_states = states
+	_refresh_amounts()
+
+func _physics_process(_delta: float) -> void:
+	_refresh_amounts()
+
+func _refresh_amounts() -> void:
+	var dish := get_parent() as DishBody
+	var state: DishState = _dish_states.get(dish.instance_id)
+	if state != null and (state.instance_id != dish.instance_id or state.dish_type != dish.dish_type):
+		state = null
+	for region: StainRegionConfig in config.stain_regions:
+		var amount: float = 1.0
+		var progress: StainRegionState = state.stain_regions.get(region.region_id) if state != null else null
+		if progress != null:
+			amount = clampf(progress.remaining_amount / progress.initial_amount, 0.0, 1.0) if progress.initial_amount > 0.0 else 0.0
+		if _shown_amounts.get(region.region_id, -1.0) != amount:
+			(patches[region.region_id].material_override as ShaderMaterial).set_shader_parameter("remaining_fraction", amount)
+			_shown_amounts[region.region_id] = amount
 
 func _ready() -> void:
 	_read_model(get_parent().get_node("Model") as Node3D)

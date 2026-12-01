@@ -28,6 +28,7 @@ func verify() -> void:
 	await load_game()
 	var dish: DishBody = await take_initial("TrayPlate01")
 	var slot: KitchenSlot = registry.slots[&"Rack_Slot_01"]
+	carry.dish_states.erase(dish.instance_id)
 	await view_slot_for_drop(slot)
 	tap(&"game_drop")
 	check(carry.selected_dish == dish and slot.is_empty(), "Unknown cleanliness cannot authorize fixed rack occupancy.")

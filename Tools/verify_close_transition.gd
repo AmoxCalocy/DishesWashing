@@ -17,15 +17,13 @@ func pair(dish_name: String, kind: ToolState.Tool, tool_first: bool) -> bool:
 		await ticks()
 	var ready: bool = carry.held_count() == 2 and carry.held_dish == dish and carry.held_tool() == tool
 	check(ready, "The scene must supply the original dish/tool pair through world pickup.")
-	check(carry.dish_states.is_empty(), "Production must not supply a default clean state.")
-	var config := load("res://Resources/Examples/plate-config-example.tres" if dish.dish_type == &"plate" else "res://Resources/Examples/mug-config-example.tres") as DishConfig
-	var state := DishState.new(dish.instance_id, config, &"")
+	check(carry.dish_states.size() == 3 and carry.get_dish_state(dish).get_cleanliness() == 0.0, "Production dishes must start with independent dirty states.")
+	var state: DishState = carry.get_dish_state(dish)
 	state.is_held = true
 	state.detergent_applied = true
 	for region: StainRegionState in state.stain_regions.values():
 		region.remaining_amount = region.initial_amount * 0.37
 		region.foam_amount = 0.42
-	carry.dish_states[dish.instance_id] = state
 	return ready
 
 func pose_at(position: Vector3, yaw: float, pitch: float) -> void:

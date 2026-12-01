@@ -52,7 +52,7 @@ func check_stain_pixels(dish: DishBody, region: StainRegionConfig, cursor: Vecto
 
 func verify_geometry() -> void:
 	await load_game()
-	check(carry.dish_states.is_empty(), "Surface layout must not supply assumed clean production states.")
+	check(carry.dish_states.size() == 3, "Each original dish must have one production state.")
 	for name in ["TrayPlate01", "TrayPlate02", "TrayMug01"]:
 		var dish := game.get_node("PlayableDishes/" + name) as DishBody
 		check(dish.stains != null and dish.stain_config.stain_regions.size() == (8 if dish.dish_type == &"plate" else 6), "Each original dish must own its visible production layout.")
@@ -110,6 +110,8 @@ func verify_reachable_regions() -> void:
 		if not await pair(name, ToolState.Tool.SPRAYER, false):
 			continue
 		var dish: DishBody = carry.held_dish
+		for progress: StainRegionState in carry.get_dish_state(dish).stain_regions.values():
+			progress.remaining_amount = progress.initial_amount
 		await pose_at(Vector3(0, 0.03, 0.9), 0, -15)
 		tap(&"game_toggle_close")
 		await wait_transition()

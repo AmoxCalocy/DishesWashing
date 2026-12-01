@@ -33,7 +33,7 @@ const WorldTools = preload("res://Scripts/Tools/world_cleaning_tools.gd")
 @onready var tools: WorldTools = get_node(tools_path) as WorldTools if not tools_path.is_empty() else null
 
 var hands: Array[HandItem] = [null, null]
-## Bind matching authoritative states here when gameplay supplies them. No defaults.
+## One authoritative state per original dish, shared with visuals and HUD.
 var dish_states: Dictionary[StringName, DishState] = {}
 var selected_dish_hand: int = -1
 var selected_dish: DishBody:
@@ -73,11 +73,19 @@ var _world_use_time: float = 0.0
 var _last_placement_frame: int = -1
 
 func _ready() -> void:
+	for dish: DishBody in registry.get_node(registry.dishes_path).get_children():
+		if dish.stain_config != null:
+			dish_states[dish.instance_id] = DishState.new(dish.instance_id, dish.stain_config, dish.initial_slot_id)
+			dish.stains.bind_states(dish_states)
 	game_input.command_requested.connect(_on_command_requested)
 	game_input.rotation_requested.connect(_on_rotation)
 	game_input.rotation_axis_changed.connect(_on_rotation_axis_changed)
 	game_input.tool_cursor_moved.connect(_on_cursor)
 	game_input.mode_changed.connect(_on_mode_changed)
+
+func get_dish_state(dish: DishBody) -> DishState:
+	var state: DishState = dish_states.get(dish.instance_id) if dish != null else null
+	return state if state != null and state.instance_id == dish.instance_id and state.dish_type == dish.dish_type else null
 
 func free_hand() -> int:
 	return 0 if hands[0] == null else (1 if hands[1] == null else -1)

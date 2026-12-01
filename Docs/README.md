@@ -17,7 +17,7 @@
 
 第 3、4 步已通过用户验收。[独立状态验证脚本](../Tools/verify_runtime_state.gd)检查共享配置、运行数据隔离和新建状态初始值；[清洁度验证脚本](../Tools/verify_cleanliness.gd)检查加权结果、零污渍、上下限、泡沫独立及实际 95% 门槛。
 
-[进度记录](memory-bank/progress.md)包含运行命令与验收来源，[架构说明](memory-bank/architecture.md)列出配置、状态、清洁度接口及验证文件职责。订单状态与清洁度尚未绑定运行场景。
+[进度记录](memory-bank/progress.md)包含运行命令与验收来源，[架构说明](memory-bank/architecture.md)列出配置、状态、清洁度接口及验证文件职责。第25步已绑定独立生产清洁状态及显示，订单状态尚未接入。
 
 ## 输入与界面验证
 
@@ -41,7 +41,7 @@
 
 ## 双持与沉浸操作验证
 
-第 10 步及追加需求已通过用户验收。[搬运专项](../Tools/verify_dish_carry.gd)检查当前来源占用、原实例、安全位置、近裁剪和障碍；[双持专项](../Tools/verify_dual_wield.gd)检查左右手顺序、餐具加工具、F、中键与 Q/E、两工具自由移动及 E 归回。沉浸工具不自动吸附，按 F 才回固定手位；背景模糊已于第 17 步验收，第 14 步已改为 G 物理松手，供水、去污和软管避障仍待后续。现行操作、图形预览和命令见 [可玩入口说明](scenes/kitchen-game/kitchen-game.md)。
+第 10 步及追加需求已通过用户验收。[搬运专项](../Tools/verify_dish_carry.gd)检查当前来源占用、原实例、安全位置、近裁剪和障碍；[双持专项](../Tools/verify_dual_wield.gd)检查左右手顺序、餐具加工具、F、中键与 Q/E、两工具自由移动及 E 归回。沉浸工具不自动吸附，按 F 才回固定手位；背景模糊已于第 17 步验收，第 14 步已改为 G 物理松手，归位／手持供水及软管长度／餐具避让已接入，实际去污和完整环境软管物理仍待后续。现行操作、图形预览和命令见 [可玩入口说明](scenes/kitchen-game/kitchen-game.md)。
 
 第 15 步于 2026-11-27 通过用户验收。[F 切换专项](../Tools/verify_close_transition.gd)覆盖盘杯、两工具、左右手顺序与五组站位／朝向共 40 组往返，以及真实空间／路径、原实例／状态／视角保留、喷头范围、重复输入和进入／退出中断。F 返回须取得新的安全姿态，受阻保留沉浸，自由工具不挡住另一手返回。专项与 7 项相关回归、导入、默认启动和图形检查通过，成功标识 CLOSE_TRANSITION_OK；第 18 步起 Esc／失焦会冻结当前 F，明确继续后再完成原目的模式。
 
@@ -63,41 +63,47 @@
 
 [暂停专项](../Tools/verify_game_pause.gd)及 11 项相关回归、导入、启动和图形检查通过；工具修正后重跑专项及搬运／双持／普通工具，成功标识 GAME_PAUSE_OK。[进入途中](scenes/kitchen-game/step18-entry-paused.png)、[沉浸工具](scenes/kitchen-game/step18-close-paused.png)和[退出途中](scenes/kitchen-game/step18-exit-paused.png)可供对照，命令和来源见[可玩入口](scenes/kitchen-game/kitchen-game.md)及[进度](memory-bank/progress.md)。
 
+## 区域渐淡与清洁度验证
+
+第25步于2026-12-01通过用户验收。三件原餐具各自创建匹配正式布局的独立DishState，区域材质、HUD和架位规则共用同一权威状态；按region_id读取剩余量驱动区域整体渐淡，显示当前／目标餐具的整件清洁度及实际95%达标提示。94.9%即使显示95%仍不可入架，缺失／错配状态继续拒绝。
+
+[渐淡专项](../Tools/verify_stain_fading.gd)无头／图形均输出STAIN_FADING_OK，14项相关回归及导入／启动通过；当前26份验证脚本、60个GDScript UID、3个着色器UID和18个输入映射。13张图写入Temp，归档[普通目标半量](scenes/kitchen-game/step25-world-half.png)、[单区满量](scenes/kitchen-game/step25-plate-full.png)、[单区半量](scenes/kitchen-game/step25-plate-half.png)、[单区清零](scenes/kitchen-game/step25-plate-zero.png)、[杯内半量](scenes/kitchen-game/step25-mug-half.png)及[显示95%仍拒绝](scenes/kitchen-game/step25-rounded95-rejected.png)。渐淡由已知状态专项演示，正常F5尚不能喷水或擦洗去污；下一项为第26步喷水清残渣。
+
 ## 污渍区域验证
 
 第24步已于2026-11-30通过用户验收。每盘正背各4块，杯底2块及内壁4块，两类分别关联区域ID、初始量和原可见表面。污渍贴合原三角面并随餐具旋转／下落；普通及工具区域识别保留首命中，不穿过盘面、杯壁或前景物体，沉浸中清晰显示。
 
-[污渍专项](../Tools/verify_stain_regions.gd)无头／图形输出STAIN_REGIONS_OK，14种区域真实光标／工具及原生像素、9项相关回归、导入／启动和实际编辑器F5通过。捕获7张，归档[普通托盘](scenes/kitchen-game/step24-world.png)、[盘正面](scenes/kitchen-game/step24-plate-front.png)、[盘背](scenes/kitchen-game/step24-plate-back.png)、[杯内](scenes/kitchen-game/step24-mug-inside.png)和[暂停](scenes/kitchen-game/step24-paused.png)。当前只完成外观及只读命中映射，实际去污和清洁状态尚未接入；下一项为第25步区域渐淡与清洁度显示。
+[污渍专项](../Tools/verify_stain_regions.gd)无头／图形输出STAIN_REGIONS_OK，14种区域真实光标／工具及原生像素、9项相关回归、导入／启动和实际编辑器F5通过。捕获7张，归档[普通托盘](scenes/kitchen-game/step24-world.png)、[盘正面](scenes/kitchen-game/step24-plate-front.png)、[盘背](scenes/kitchen-game/step24-plate-back.png)、[杯内](scenes/kitchen-game/step24-mug-inside.png)和[暂停](scenes/kitchen-game/step24-paused.png)。以上为第24步历史范围；第25步已绑定生产清洁状态、区域渐淡与清洁度显示，下一项为第26步喷水清残渣。
 
 ## 手持喷头供水验证
 
 第23步已于2026-11-30通过用户验收。普通／沉浸须开水、相机距喷头原位1.5米内、主动使用并有效命中餐具；原喷嘴连接同一次接触点，水路和最长2米的餐具避让软管同时有效才喷水。松键、离面、旋转、F停水，关水／超距提示；暂停冻结，恢复需新按左键，归回按原开关恢复固定水流。喷水不改变清洁度。
 
-[手持喷水专项](../Tools/verify_held_sprayer.gd) 无头／图形输出HELD_SPRAYER_OK，9项相关回归、导入及默认启动通过；当前编辑器类型报错已修复并实际F5复查。共捕获19张并归档6张：[普通双持](scenes/kitchen-game/step23-world-two-hands.png)、[沉浸杯内](scenes/kitchen-game/step23-close-mug.png)、[盘背](scenes/kitchen-game/step23-close-plate-back.png)、[超距](scenes/kitchen-game/step23-out-of-range.png)、[暂停](scenes/kitchen-game/step23-paused.png)和[归回](scenes/kitchen-game/step23-returned-docked.png)。第24步污渍区域已验收，下一项为第25步区域渐淡与清洁度显示。
+[手持喷水专项](../Tools/verify_held_sprayer.gd) 无头／图形输出HELD_SPRAYER_OK，9项相关回归、导入及默认启动通过；当前编辑器类型报错已修复并实际F5复查。共捕获19张并归档6张：[普通双持](scenes/kitchen-game/step23-world-two-hands.png)、[沉浸杯内](scenes/kitchen-game/step23-close-mug.png)、[盘背](scenes/kitchen-game/step23-close-plate-back.png)、[超距](scenes/kitchen-game/step23-out-of-range.png)、[暂停](scenes/kitchen-game/step23-paused.png)和[归回](scenes/kitchen-game/step23-returned-docked.png)。第24步污渍区域已验收，第25步区域渐淡与清洁度显示已验收，下一项为第26步喷水清残渣。
 
 ## 海绵润湿验证
 
 第22步于2026-11-30通过用户验收。持原海绵瞄准实际归位水流并按住左键，空间允许且真实接触才变湿；HUD显示干燥／湿润，归回、换工具、拿餐具、F和暂停后保留，新玩法实例恢复干燥。仅开水、瞄准、未主动操作的接触、关水、遮挡、超距或伸不进去均不判湿，润湿不误拿餐具。
 
-[润湿专项](../Tools/verify_sponge_wetting.gd) 无头／图形均输出 SPONGE_WETTING_OK，10项相关回归及导入启动通过。归档 [干燥](scenes/kitchen-game/step22-dry-left.png)、[左手润湿](scenes/kitchen-game/step22-wet-left.png)、[右手润湿](scenes/kitchen-game/step22-wet-right.png)和[暂停](scenes/kitchen-game/step22-paused.png)。原资产、生成器、F6与输入映射未改；湿润不代表餐具已洗净，未知清洁度仍不能入架。第23步已接入手持喷水，第24步污渍区域已验收，下一项为第25步区域渐淡与清洁度显示。
+[润湿专项](../Tools/verify_sponge_wetting.gd) 无头／图形均输出 SPONGE_WETTING_OK，10项相关回归及导入启动通过。归档 [干燥](scenes/kitchen-game/step22-dry-left.png)、[左手润湿](scenes/kitchen-game/step22-wet-left.png)、[右手润湿](scenes/kitchen-game/step22-wet-right.png)和[暂停](scenes/kitchen-game/step22-paused.png)。原资产、生成器、F6与输入映射未改；湿润不代表餐具已洗净，未知清洁度仍不能入架。第23步已接入手持喷水，第24步污渍区域已验收，第25步区域渐淡与清洁度显示已验收，下一项为第26步喷水清残渣。
 
 ## 归位出水验证
 
 第 21 步于 2026-11-30 通过用户验收。[出水专项](../Tools/verify_faucet_water.gd) 在无头／图形均输出 FAUCET_WATER_OK，开关、完整暂停、普通工具和模糊状态 4 项回归、导入及启动通过。读取原开关，原喷头完整归位才持续出水；拿起停止固定水流，归回按开关恢复，不复制喷头或水流。
 
-水从实际喷嘴沿 +Y 截于首个真实表面，水柱／落点水纹动画使用可暂停时钟，原生像素对照确认流动、暂停不动。归档 [关闭](scenes/kitchen-game/step21-off.png)、[出水](scenes/kitchen-game/step21-on.png)、[归回恢复](scenes/kitchen-game/step21-returned-on.png)和[暂停](scenes/kitchen-game/step21-paused.png)；原资产、生成器、F6 和输入映射未改。第23步已接入手持喷水，第24步污渍区域已验收，下一项为第25步区域渐淡与清洁度显示。
+水从实际喷嘴沿 +Y 截于首个真实表面，水柱／落点水纹动画使用可暂停时钟，原生像素对照确认流动、暂停不动。归档 [关闭](scenes/kitchen-game/step21-off.png)、[出水](scenes/kitchen-game/step21-on.png)、[归回恢复](scenes/kitchen-game/step21-returned-on.png)和[暂停](scenes/kitchen-game/step21-paused.png)；原资产、生成器、F6 和输入映射未改。第23步已接入手持喷水，第24步污渍区域已验收，第25步区域渐淡与清洁度显示已验收，下一项为第26步喷水清残渣。
 
 ## 龙头开关验证
 
 第 20 步于 2026-11-30 通过用户验收。每次进入玩法初始关闭，普通空手／搬运时瞄准把手显示 E 开启／关闭提示；单次按下切换并驱动原拨杆从 10°转到 45°，长按不重复。瞄准开关的 E 优先于工具归回，保留手中物品；实际首表面、2 米范围和模式均重查，沉浸 E 仍旋转餐具。暂停冻结把手，继续和 F 往返保留状态。
 
-[龙头专项](../Tools/verify_faucet_switch.gd) 在无头／图形均输出 FAUCET_SWITCH_OK，6 项相关回归、导入及默认启动通过。归档 [关闭](scenes/kitchen-game/step20-closed.png)、[开启](scenes/kitchen-game/step20-open.png)和[暂停](scenes/kitchen-game/step20-paused.png)；原模型、生成器与 F6 独立展示保持原样。第 21 步已接入归位水流，第23步已接入手持喷水，第24步污渍区域已验收，下一项为第25步区域渐淡与清洁度显示。
+[龙头专项](../Tools/verify_faucet_switch.gd) 在无头／图形均输出 FAUCET_SWITCH_OK，6 项相关回归、导入及默认启动通过。归档 [关闭](scenes/kitchen-game/step20-closed.png)、[开启](scenes/kitchen-game/step20-open.png)和[暂停](scenes/kitchen-game/step20-paused.png)；原模型、生成器与 F6 独立展示保持原样。第 21 步已接入归位水流，第23步已接入手持喷水，第24步污渍区域已验收，第25步区域渐淡与清洁度显示已验收，下一项为第26步喷水清残渣。
 
 ## 实体工具与表面接触验证
 
 第 19 步于 2026-11-30 通过用户验收。[接触专项](../Tools/verify_tool_contact.gd)覆盖8组盘杯／工具／手位，验证普通接触、E 拿取／归回、F 原实例往返、沉浸正反面／杯内、自由移动和输入中断；使用独立模型三角面核对公共接触点、法线与实际喷嘴方向。沉浸射线已修复为完整前景掩码，环境和未持工具遮挡，手中工具排除自身。
 
-专项（无头／图形）、8 项相关回归、导入及启动检查通过，成功标识 TOOL_CONTACT_OK。[普通海绵](scenes/kitchen-game/step19-world-sponge.png)、[普通喷头](scenes/kitchen-game/step19-world-sprayer.png)、[餐盘背面](scenes/kitchen-game/step19-close-plate-back.png)和[杯内接触](scenes/kitchen-game/step19-close-mug-inside.png)已归档。后续清洗仅消费 contact_active 有效时的同一次命中；本步未接入出水或去污。第 20、21 步已接入龙头开关及归位出水，第23步已接入手持喷水，第24步污渍区域已验收，下一项为第25步区域渐淡与清洁度显示。
+专项（无头／图形）、8 项相关回归、导入及启动检查通过，成功标识 TOOL_CONTACT_OK。[普通海绵](scenes/kitchen-game/step19-world-sponge.png)、[普通喷头](scenes/kitchen-game/step19-world-sprayer.png)、[餐盘背面](scenes/kitchen-game/step19-close-plate-back.png)和[杯内接触](scenes/kitchen-game/step19-close-mug-inside.png)已归档。后续清洗仅消费 contact_active 有效时的同一次命中；本步未接入出水或去污。第 20、21 步已接入龙头开关及归位出水，第23步已接入手持喷水，第24步污渍区域已验收，第25步区域渐淡与清洁度显示已验收，下一项为第26步喷水清残渣。
 
 ## 普通模式工具操作验证
 
@@ -105,7 +111,7 @@
 
 ## 餐具松手、固定架位与无预览验证
 
-第 1～24 步及追加需求已验收；第 14 步按用户修正取消普通 Q 返回和全部落位预览，改为 G 物理松手。台面、托盘、地面与水槽共用重力／碰撞，只有沥水架保留固定完整姿态；F、中键／滚轮、模糊、完整暂停及工具接触回归均已通过，第 20、21 步已接入龙头开关及归位出水，第23步已接入手持喷水，第24步污渍区域已验收，下一项为第25步区域渐淡与清洁度显示。
+第 1～25 步及追加需求已验收；第 14 步按用户修正取消普通 Q 返回和全部落位预览，改为 G 物理松手。台面、托盘、地面与水槽共用重力／碰撞，只有沥水架保留固定完整姿态；F、中键／滚轮、模糊、完整暂停及工具接触回归均已通过，第 20、21 步已接入龙头开关及归位出水，第23步已接入手持喷水，第24步污渍区域已验收，第25步区域渐淡与清洁度显示已验收，下一项为第26步喷水清残渣。
 
 | 检查 | 当前范围 |
 | --- | --- |
@@ -115,14 +121,14 @@
 | [原预览专项](../Tools/verify_placement_preview.gd) | 保留文件名，现验证幽灵与绿／红标签已删除、瞄准不提交／预留、展示器独立；PLACEMENT_PREVIEW_OK |
 | [共用注册规则](../Tools/verify_placement_rules.gd) | 完整姿态、类型／尺寸／占用、真实空间、实际 95%／泡沫／未知状态和选中手位；PLACEMENT_RULES_OK |
 
-当前25份验证脚本、59个唯一GDScript UID，另有3个着色器UID；输入映射仍为18个。正式清洁状态未绑定，按G入架时未知状态继续拒绝。运行命令、[F返回手位](scenes/kitchen-game/step17-return-carry.png)与[自然堆放画面](scenes/kitchen-game/step14-free-stack.png)、历史阶段说明见[可玩入口](scenes/kitchen-game/kitchen-game.md)；实现及来源见[进度记录](memory-bank/progress.md)。
+当前26份验证脚本、60个唯一GDScript UID，另有3个着色器UID；输入映射仍为18个。正式清洁状态已独立绑定，初始清洁度为0%，按G入架仍使用实际95%门槛；缺失／错配状态继续拒绝。运行命令、[F返回手位](scenes/kitchen-game/step17-return-carry.png)与[自然堆放画面](scenes/kitchen-game/step14-free-stack.png)、历史阶段说明见[可玩入口](scenes/kitchen-game/kitchen-game.md)；实现及来源见[进度记录](memory-bank/progress.md)。
 
 ## 已组装场景
 
 | 场景 | 说明与打开方式 | 预览 |
 | --- | --- | --- |
 | 简单厨房场景 | [Godot 运行、Blender 编辑与组装说明](scenes/kitchen-demo/kitchen-demo.md) | [Godot 全貌](scenes/kitchen-demo/godot-overview.png) / [Godot 玩家视角](scenes/kitchen-demo/godot-player.png) / [Blender 全貌](scenes/kitchen-demo/kitchen-demo-overview.png) |
-| 厨房可玩入口 | [F5污渍区域、喷水及持物说明](scenes/kitchen-game/kitchen-game.md) | [盘正面](scenes/kitchen-game/step24-plate-front.png) / [盘背](scenes/kitchen-game/step24-plate-back.png) / [杯内](scenes/kitchen-game/step24-mug-inside.png) / [暂停](scenes/kitchen-game/step24-paused.png) |
+| 厨房可玩入口 | [F5清洁度、污渍渐淡专项及持物说明](scenes/kitchen-game/kitchen-game.md) | [盘正面](scenes/kitchen-game/step24-plate-front.png) / [盘背](scenes/kitchen-game/step24-plate-back.png) / [杯内](scenes/kitchen-game/step24-mug-inside.png) / [暂停](scenes/kitchen-game/step24-paused.png) |
 
 ## 模型说明与预览
 

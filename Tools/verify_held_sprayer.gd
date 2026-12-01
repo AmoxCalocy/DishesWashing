@@ -176,7 +176,7 @@ func verify_supply_and_range() -> void:
 	check(tools.hose_length <= WorldTools.MAX_HOSE_LENGTH + 0.0001, "Walking far away must not stretch the actual visual hose indefinitely.")
 	check_sprayer_hose(water().sprayer)
 	await capture_spray("out-of-range")
-	check(carry.dish_states.is_empty(), "Water must not silently create cleanliness or clean rack authorization.")
+	check(carry.get_dish_state(dish).get_cleanliness() == 0.0, "Water must not silently clean the production dish before the washing step.")
 
 func verify_occlusion_and_interruptions() -> void:
 	var dish: DishBody = await prepare_world_spray()

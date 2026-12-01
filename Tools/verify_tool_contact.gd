@@ -234,7 +234,7 @@ func verify_pair(dish_name: String, kind: ToolState.Tool, tool_first: bool) -> v
 	tap(&"game_interact")
 	await ticks()
 	check(carry.held_tool() == null and tool.get_parent() == tool.home_parent and tool.global_transform.is_equal_approx(tool.home_pose) and carry.hands[1 - tool_side].node == dish, "Ordinary E must return only the original tool and preserve the retained dish hand.")
-	check(carry.dish_states.is_empty(), "This contact regression must not create production cleanliness or washing state.")
+	check(carry.get_dish_state(dish).get_cleanliness() == 0.0, "Contact alone must not clean the production dish.")
 	print("TOOL_CONTACT_CASE_OK: ", dish_name, " tool=", kind, " tool_first=", tool_first)
 
 func verify() -> void:

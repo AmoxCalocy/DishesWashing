@@ -1,8 +1,22 @@
 # 厨房可玩入口
 
-> 第 1～24 步及 G 物理松手、无预览、普通中键等追加需求｜2026-11-30｜用户已确认验证通过
+> 第 1～25 步及 G 物理松手、无预览、普通中键等追加需求｜2026-12-01｜用户已确认验证通过
 
 打开 [project.godot](../../../project.godot)，导入后按 F5 运行 [kitchen-game.tscn](../../../Scenes/kitchen-game.tscn)。独立展示器仍可打开 [kitchen-demo.tscn](../../../Scenes/kitchen-demo.tscn) 按 F6，使用 1～4、R、右键拖动和失焦释放。
+
+## 第25步：区域渐淡与清洁度显示（2026-12-01，已通过用户验收）
+
+F5默认玩法中三件餐具各有独立的初始脏状态，清洁度为0%；左上显示当前所选餐具与准星目标的整件清洁度及实际95%达标提示，1／2选择同步切换。区域外观读取同一权威状态的剩余比例，状态不写回共享布局。喷水／擦动当前仍不去污，渐淡通过已知状态专项演示，不新增玩家进度调试键。
+
+在仓库根目录运行以下图形专项，程序自动检查并展示原区域满量、半量和清零，以及94.9%仍拒绝入架、暂停与F／旋转／松手后的状态保留，完成后输出STAIN_FADING_OK。13张截图保存在忽略目录Temp，文件名前缀step25-。
+
+```powershell
+& 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --path . --script Tools/verify_stain_fading.gd -- --capture
+```
+
+用户于2026-12-01确认第25步验证通过；实际去污按第26步以后接入，下一项为第26步喷水清残渣。
+
+无头／图形STAIN_FADING_OK及14项相关无头回归、导入／默认启动通过。普通目标、选中手位及沉浸均读取同一状态；整数显示与实际门槛分开，缺失／错配显示未知。六张验收归档：[普通半量](step25-world-half.png)、[单区满量](step25-plate-full.png)、[单区半量](step25-plate-half.png)、[单区清零](step25-plate-zero.png)、[杯内半量](step25-mug-half.png)与[94.9%拒绝](step25-rounded95-rejected.png)。单区示例中的50%是该区剩余比例，HUD显示的是按初始量加权的整件清洁度。
 
 ## 当前操作
 
@@ -45,15 +59,15 @@
 
 ## 当前边界与后续
 
-正式 DishState／OrderState 尚未接入，DishCarry.dish_states 生产为空；架位按 G 时显示“无法确认餐具清洁度”，不会默认洗净。已知清洁状态只由验证夹具注入，实际 0.95 门槛保留，泡沫不拒绝。
+第25步已按原餐具布局绑定独立DishState，外观、HUD和架位共享DishCarry.dish_states。初始餐具为脏状态，清洁度0%，正常入架仍须实际达到0.95；缺失／错配状态继续拒绝，泡沫不拒绝。OrderState尚未接入，剩余量变化目前仅由已知状态夹具演示，喷水／擦动不去污。
 
 当前餐具已使用 Jolt 重力、多凸体碰撞与旋转；物理杯口和杯柄保持开放。释放点在第一处真实表面前留出体积和约 6 cm 下落余量，未命中时位于镜头前 0.8 m；最终角度与位置不由静态落位求解器指定。边缘可能滑落或倾倒，这是松手后的物理行为。
 
-第22步润湿、第23步手持喷水及第24步污渍区域已验收。每盘正背各4块、杯底2块及杯内壁4块，区分残渣和油渍，随原餐具旋转／下落，沉浸中保持清晰；工具区域只从同次真实命中解析。下一项为第25步区域渐淡与清洁度显示；实际去污、施液、泡沫和订单未接入。DishCarry.dish_states生产仍为空，喷水／接触不改变清洁度，未知状态继续拒绝入架。完整环境软管物理仍待后续。
+第22步润湿、第23步手持喷水及第24步污渍区域已验收。每盘正背各4块、杯底2块及杯内壁4块，区分残渣和油渍，随原餐具旋转／下落，沉浸中保持清晰；工具区域只从同次真实命中解析。第25步区域渐淡与清洁度显示已验收，生产DishState已独立绑定。下一项为第26步喷水清残渣；实际去污、施液、泡沫和订单未接入，喷水／接触尚不改变清洁度，未知状态继续拒绝入架。完整环境软管物理仍待后续。
 
 ## 实现与文件边界
 
-污渍入口为[餐盘布局](../../../Resources/Dishes/plate-stains.tres)、[杯内布局](../../../Resources/Dishes/mug-stains.tres)、[dish_stains.gd](../../../Scripts/Dishes/dish_stains.gd)及[污渍着色器](../../../Shaders/dish_stain.gdshader)。原盘杯场景引用只读布局，组件从指定原网格三角面生成贴合子网格。DishBody提供同次命中到区域的映射，HandItem只读取Model计算物理空间，污渍层不增加碰撞。剩余量和清洁状态尚未绑定，不能把可见区域配置当作清洁进度。
+污渍入口为[餐盘布局](../../../Resources/Dishes/plate-stains.tres)、[杯内布局](../../../Resources/Dishes/mug-stains.tres)、[dish_stains.gd](../../../Scripts/Dishes/dish_stains.gd)及[污渍着色器](../../../Shaders/dish_stain.gdshader)。原盘杯场景引用只读布局，组件从指定原网格三角面生成贴合子网格。DishBody提供同次命中到区域的映射，HandItem只读取Model计算物理空间，污渍层不增加碰撞。第25步通过同一权威DishState的region_id读取剩余量，驱动原独立材质的透明度及HUD；不能把只读可见区域配置当作可变清洁进度。
 
 | 文件 | 当前作用 |
 | --- | --- |
@@ -115,7 +129,7 @@ $godotExe = 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'
 & $godotExe --headless --path . --quit-after 60
 ```
 
-对应成功标识为 STAIN_REGIONS_OK、HELD_SPRAYER_OK、SPONGE_WETTING_OK、FAUCET_WATER_OK、FAUCET_SWITCH_OK、TOOL_CONTACT_OK、GAME_PAUSE_OK、IMMERSION_FOCUS_OK、DISH_MANIPULATION_OK、CLOSE_TRANSITION_OK、DUAL_WIELD_OK、WORLD_TOOL_USE_OK、DISH_DROP_OK、DISH_PLACEMENT_OK、BASIN_STACKING_OK、PLACEMENT_PREVIEW_OK、GAME_INPUT_OK。接触专项图形模式保存普通／沉浸正反面及遮挡夹具 PNG 到忽略的 Temp；暂停专项检查冻结与恢复，模糊专项另有像素对照／耗时。旋转／调距专项覆盖 8 组盘杯／工具／手位，F 专项覆盖 40 组站位朝向往返。已知清洁状态仅夹具注入，生产仍为空。保留旧预览专项文件名，现检查“预览已移除”。其余脚本按同格式执行，本步实际执行范围见进度记录。
+对应成功标识为 STAIN_REGIONS_OK、HELD_SPRAYER_OK、SPONGE_WETTING_OK、FAUCET_WATER_OK、FAUCET_SWITCH_OK、TOOL_CONTACT_OK、GAME_PAUSE_OK、IMMERSION_FOCUS_OK、DISH_MANIPULATION_OK、CLOSE_TRANSITION_OK、DUAL_WIELD_OK、WORLD_TOOL_USE_OK、DISH_DROP_OK、DISH_PLACEMENT_OK、BASIN_STACKING_OK、PLACEMENT_PREVIEW_OK、GAME_INPUT_OK。接触专项图形模式保存普通／沉浸正反面及遮挡夹具 PNG 到忽略的 Temp；暂停专项检查冻结与恢复，模糊专项另有像素对照／耗时。旋转／调距专项覆盖 8 组盘杯／工具／手位，F 专项覆盖 40 组站位朝向往返。生产清洁状态已绑定；用于渐淡和阈值验证的剩余量变化仅由夹具注入，正常输入尚不去污。保留旧预览专项文件名，现检查“预览已移除”。其余脚本按同格式执行，本步实际执行范围见进度记录。
 
 F5 手动检查：拿取盘／杯与海绵／喷头，从不同站位和朝向 F 往返；将工具移动到两侧后返回，检查相机、角度、原手位和正常搬运距离。切换途中连按 F／G，或 Esc／Alt+Tab 后明确继续，不误放、不自动续用旧输入；近距离 Q/E 仅旋转，F 才退出。无头模式不证明真实窗口捕获和 Alt+Tab 行为。
 

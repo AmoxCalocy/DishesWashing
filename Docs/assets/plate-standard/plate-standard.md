@@ -73,6 +73,12 @@ Plate_Standard
 
 以上为原资产交付历史。当前手工[餐盘场景](../../../Scenes/Dishes/plate.tscn)引用[plate-stains.tres](../../../Resources/Dishes/plate-stains.tres)：正面4块、背面4块，每面2块残渣及2块油渍，关联独立区域ID、类型、初始量和局部表面配置。两件初始餐盘共用只读布局，各自拥有独立可见网格／材质，原GLB、Blender源文件、材质和生成器未改。
 
-[dish_stains.gd](../../../Scripts/Dishes/dish_stains.gd)仅从原Plate_Surface三角面裁剪足迹，保留盘曲面并沿法线抬高0.08 mm；污渍无碰撞或阴影，不改变搬运体积、释放或架位空间判定。实际首命中点／法线映射当前区域，正面不能穿透识别盘背。旋转、F、暂停及物理松手保持原附着，沉浸中清晰显示；实际去污、区域渐淡和清洁度显示尚未接入。
+[dish_stains.gd](../../../Scripts/Dishes/dish_stains.gd)仅从原Plate_Surface三角面裁剪足迹，保留盘曲面并沿法线抬高0.08 mm；污渍无碰撞或阴影，不改变搬运体积、释放或架位空间判定。实际首命中点／法线映射当前区域，正面不能穿透识别盘背。旋转、F、暂停及物理松手保持原附着，沉浸中清晰显示；以上为第24步历史范围，区域渐淡和清洁度已于第25步接入，实际去污仍待后续。
 
 STAIN_REGIONS_OK无头／图形、14种盘杯区域命中和像素、9项相关回归、导入及启动通过。画面见[盘正面](../../scenes/kitchen-game/step24-plate-front.png)、[盘背](../../scenes/kitchen-game/step24-plate-back.png)及[暂停](../../scenes/kitchen-game/step24-paused.png)；方法与来源见[进度记录](../../memory-bank/progress.md)。F6继续使用原干净展示模型。
+
+## 区域渐淡与清洁度（第25步，2026-12-01已验收）
+
+每件原餐盘按自身stain_config独立初始化DishState；两件共享布局的盘子不共享区域剩余量。dish_stains按region_id读取同一权威状态，remaining_fraction使该区整体渐淡，原曲面、网格、材质身份及物理边界保留；HUD和实际95%架位门槛读取同一状态。翻面、F、暂停、G下落与再拿取保留进度。
+
+STAIN_FADING_OK无头／图形及14项相关无头回归通过；对照[满量](../../scenes/kitchen-game/step25-plate-full.png)、[半量](../../scenes/kitchen-game/step25-plate-half.png)、[清零](../../scenes/kitchen-game/step25-plate-zero.png)。单区示例中的半量指该区剩余量，整件清洁度按所有区域初始量加权。正常F5仍从0%清洁度开始，当前喷水／擦动不去污，已知剩余量仅由验证脚本演示；实际喷水清残渣为第26步。
