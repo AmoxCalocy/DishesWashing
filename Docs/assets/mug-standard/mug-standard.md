@@ -92,4 +92,10 @@ STAIN_FADING_OK无头／图形及14项相关无头回归通过，含杯内6区�
 
 普通模式可操作看得见的杯内残渣，左右手均已验证；沉浸可通过旋转和光标接触清除杯底、内壁3个残渣区域。3个油渍区域持续喷水仍保持原量，不能穿过外壁清洗隐藏区域。清洗复用同帧有效手持水流及权威DishState，按有效接触时间推进；外观、HUD和实际95%门槛仍共用该状态，泡沫、施液、原模型及开放内腔不变。
 
-SPRAY_CLEANING_OK无头／图形及12项相关回归通过；见[普通杯内](../../scenes/kitchen-game/step26-world-mug-clean.png)、[沉浸杯底清除](../../scenes/kitchen-game/step26-mug-clean.png)与[进度记录](../../memory-bank/progress.md)。暂停、F、G下落与再拿取保留已清进度，海绵去污仍待第27步。
+SPRAY_CLEANING_OK无头／图形及12项相关回归通过；见[普通杯内](../../scenes/kitchen-game/step26-world-mug-clean.png)、[沉浸杯底清除](../../scenes/kitchen-game/step26-mug-clean.png)与[进度记录](../../memory-bank/progress.md)。暂停、F、G下落与再拿取保留已清进度，湿海绵清残渣现已于第27步接入并验收。
+
+## 杯内湿海绵清残渣（第27步，2026-12-01已验收）
+
+原湿海绵可在普通／沉浸模式清除杯底及内壁3个残渣区域，3个油渍区域不变；普通左右手均可接近可见内壁，必要时抬高越过托盘边缘，每段保持真实碰撞、扫掠与近裁剪检查。沉浸须左键按下后的实际鼠标移动，静止及按下前的旧位移不能清洗。初始0.5量／秒，只改同一权威区域剩余量，保留原模型、开放杯腔、初始配置及其他区域。
+
+SPONGE_CLEANING_OK无头／图形及12项相关回归通过；原生画面见[杯底清除](../../scenes/kitchen-game/step27-mug-clean.png)、[普通杯内](../../scenes/kitchen-game/step27-world-mug-clean.png)和[进度记录](../../memory-bank/progress.md)。通过实际水流润湿后即使关水也能继续擦洗，暂停／F／G与再拿取保留进度；施液、油渍及泡沫仍待后续。

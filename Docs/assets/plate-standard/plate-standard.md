@@ -87,4 +87,10 @@ STAIN_FADING_OK无头／图形及14项相关无头回归通过；对照[满量](
 
 正常F5已能在普通／沉浸模式用原喷头喷水清除盘正背的4个残渣区域；4个油渍区域不因喷水减少。DishWashing在本帧供水与真实区域验证后按delta减少原DishState的remaining_amount，初始速率1.0量／秒；原污渍材质与整件清洁度同步读取该状态。关水、离面、遮挡、超距或中断停止，F／旋转／暂停／G和再拿取保留已清进度，不改原GLB、几何、配置初始量或占用。
 
-SPRAY_CLEANING_OK无头／图形及12项相关回归通过；对照[实际半量](../../scenes/kitchen-game/step26-plate-half.png)、[盘面清除](../../scenes/kitchen-game/step26-plate-clean.png)、[盘背清除](../../scenes/kitchen-game/step26-plate-back-clean.png)与[普通模式](../../scenes/kitchen-game/step26-world-plate-clean.png)。这些进度来自真实喷水；仅清残渣仍保留油渍，湿海绵去污为第27步。
+SPRAY_CLEANING_OK无头／图形及12项相关回归通过；对照[实际半量](../../scenes/kitchen-game/step26-plate-half.png)、[盘面清除](../../scenes/kitchen-game/step26-plate-clean.png)、[盘背清除](../../scenes/kitchen-game/step26-plate-back-clean.png)与[普通模式](../../scenes/kitchen-game/step26-world-plate-clean.png)。这些进度来自真实喷水；仅清残渣仍保留油渍，湿海绵清残渣现已于第27步接入并验收。
+
+## 湿海绵清残渣（第27步，2026-12-01已验收）
+
+原海绵经真实水流润湿后，可清除原餐盘正背4个残渣区域，4个油渍区域不变。普通按住左键持续擦动，沉浸须按住并实际移动鼠标；初始0.5量／秒，慢于喷水1.0。仅命中区域的同一权威剩余量变化，原节点、配置初始量、曲面、碰撞及架位门槛保持原职责，暂停／旋转／F／G与再拿取保留进度。
+
+SPONGE_CLEANING_OK无头／图形及12项相关回归通过；实际擦洗见[盘面半量](../../scenes/kitchen-game/step27-plate-half.png)、[盘面清除](../../scenes/kitchen-game/step27-plate-clean.png)、[盘背清除](../../scenes/kitchen-game/step27-plate-back-clean.png)与[沉浸静止](../../scenes/kitchen-game/step27-stationary.png)。油渍、施液及泡沫留待后续，F6和源资产不变。

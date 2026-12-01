@@ -11,6 +11,7 @@ const KEY_ROTATION_SPEED: float = PI * 0.5
 const FREE_TOOL_DEPTH: float = 0.32
 const DISTANCE_STEP: float = 0.02
 const ROTATION_STEP: float = PI / 60.0
+const MAX_SCRUB_INTERVAL: float = 0.05
 const WorldTools = preload("res://Scripts/Tools/world_cleaning_tools.gd")
 
 @export var input_path: NodePath
@@ -49,6 +50,8 @@ var contact_region: StainRegionConfig:
 	get:
 		return contact_dish.get_stain_region(contact_point, contact_normal) if contact_active and contact_dish != null else null
 var wetting_contact_active: bool = false
+## Effective contact time for this physics frame, never a stored cleaning credit.
+var sponge_scrub_delta: float = 0.0
 var held_dish: DishBody:
 	get:
 		for item in hands:
@@ -68,6 +71,7 @@ var _rotation_axis: float = 0.0
 var _rotation_blocked: bool = false
 var _cursor: Vector2
 var _stroke_distance: float = 0.0
+var _stroke_interval: float = 0.0
 var _transition: Tween
 var _world_use_time: float = 0.0
 var _last_placement_frame: int = -1
@@ -101,6 +105,9 @@ func held_tool() -> CleaningTool:
 
 func is_using_tool() -> bool:
 	return _using and not game_input.interface_open and game_input.hand_mode in [GameInput.HandMode.CARRYING, GameInput.HandMode.CLOSE_UP]
+
+func needs_sponge_motion() -> bool:
+	return _stroke_interval >= MAX_SCRUB_INTERVAL
 
 func _dish_item() -> HandItem:
 	for item in hands:
@@ -206,6 +213,9 @@ func _on_command_requested(command: StringName, pressed: bool) -> void:
 		return
 	if command == &"use_tool":
 		_wetting = false
+		_stroke_distance = 0.0
+		_stroke_interval = 0.0
+		sponge_scrub_delta = 0.0
 		_using = pressed and not game_input.interface_open and game_input.hand_mode in [GameInput.HandMode.CARRYING, GameInput.HandMode.CLOSE_UP] and held_tool() != null
 		_world_use_time = 0.0
 		if not _using:
@@ -302,12 +312,13 @@ func _sync_inventory() -> void:
 	inventory_changed.emit()
 
 func _physics_process(delta: float) -> void:
+	sponge_scrub_delta = 0.0
 	if game_input.hand_mode == GameInput.HandMode.TRANSITION:
 		return
 	if _close_item != null:
 		if _rotation_axis != 0.0 and not game_input.interface_open:
 			_rotate_dish(Vector2(_rotation_axis * KEY_ROTATION_SPEED * delta, 0.0))
-		_update_close()
+		_update_close(delta)
 		return
 	for side in 2:
 		var item: HandItem = hands[side]
@@ -347,6 +358,8 @@ func _update_world_tool(delta: float) -> void:
 	contact_point = hit.position
 	contact_normal = hit.normal
 	contact_active = true
+	if tool.tool_kind == ToolState.Tool.SPONGE:
+		sponge_scrub_delta = delta
 	_set_compression(true)
 	contact_changed.emit()
 
@@ -387,7 +400,9 @@ func _world_tool_pose_is_safe(item: HandItem, dish: DishBody, pose: Transform3D,
 	if dish != null:
 		exclusions.append(dish.get_rid())
 	query.exclude = exclusions
-	var world_surface: bool = dish == null or dish.location == DishBody.Location.WORLD
+	# A sponge approaching a cup wall may need to lift over the tray rim even
+	# while that cup is registered. Every leg still checks the real geometry.
+	var raised_approach: bool = dish == null or dish.location == DishBody.Location.WORLD or (dish.dish_type == &"mug" and (item.node as CleaningTool).tool_kind == ToolState.Tool.SPONGE)
 	query.margin = SURFACE_GAP
 	var space: PhysicsDirectSpaceState3D = camera.get_world_3d().direct_space_state
 	if not space.intersect_shape(query, 1).is_empty():
@@ -400,14 +415,14 @@ func _world_tool_pose_is_safe(item: HandItem, dish: DishBody, pose: Transform3D,
 	# Reach over the container rim before descending onto the visible surface.
 	var approach: Transform3D = pose
 	approach.origin += normal * maxf(item.bounds.size.length(), 0.12)
-	if world_surface:
+	if raised_approach:
 		var rim := registry.get_node(registry.basin_path).find_child("Countertop_Surface", true, false) as Node3D
 		approach.origin.y = maxf(approach.origin.y, rim.global_position.y + maxf(item.bounds.size.length(), 0.12))
 	query.motion = approach.origin - item.safe_pose.origin
 	if space.cast_motion(query)[0] < 1.0:
-		if not world_surface:
+		if not raised_approach:
 			return false
-		# A low sprayer cannot turn to its contact orientation beside the counter.
+		# A low tool cannot turn to its contact orientation beside the counter.
 		# Lift in its safe carry orientation, check rotation clearance, then cross.
 		var raised: Transform3D = item.safe_pose
 		raised.origin.y = maxf(raised.origin.y, approach.origin.y)
@@ -532,7 +547,8 @@ func _finish_exit() -> void:
 	_sync_inventory()
 
 func _on_cursor(position: Vector2) -> void:
-	_stroke_distance += minf(_cursor.distance_to(position), 100.0)
+	if _using and not _rotating and not game_input.interface_open and game_input.hand_mode == GameInput.HandMode.CLOSE_UP:
+		_stroke_distance += minf(_cursor.distance_to(position), 100.0)
 	_cursor = position
 
 func _on_rotation(relative: Vector2) -> void:
@@ -613,7 +629,7 @@ func _on_mode_changed() -> void:
 		_stop_contact()
 		# Keep the current visual pose (and its hose) while scene physics is frozen.
 
-func _update_close() -> void:
+func _update_close(delta: float) -> void:
 	if _rotating or _rotation_axis != 0.0 or game_input.interface_open:
 		_stop_contact()
 		_position_idle_tool()
@@ -638,16 +654,24 @@ func _update_close() -> void:
 			hit = sample
 	var valid: bool = hit.get("collider") == _close_item.node
 	var target: GameInput.Target = GameInput.Target.DISH if valid else GameInput.Target.NONE
+	if not valid and _using and tool.tool_kind == ToolState.Tool.SPONGE:
+		message_requested.emit("请对准餐具表面的残渣")
 	if game_input.target != target:
 		game_input.set_context(GameInput.HandMode.CLOSE_UP, target, tool.tool_kind)
 	if not valid or not _using:
 		_stop_contact()
 		_position_idle_tool()
 		return
+	# Mouse packets may span several physics ticks. Charge only on a fresh
+	# movement, with a short cap so stationary time cannot accumulate credit.
+	_stroke_interval = minf(_stroke_interval + delta, MAX_SCRUB_INTERVAL)
 	contact_point = hit.position
 	contact_normal = hit.normal
 	contact_dish = _close_item.node as DishBody
 	contact_active = _using and (tool.tool_kind == ToolState.Tool.SPRAYER or _stroke_distance > 0.0)
+	if contact_active and tool.tool_kind == ToolState.Tool.SPONGE:
+		sponge_scrub_delta = _stroke_interval
+		_stroke_interval = 0.0
 	_stroke_distance = 0.0
 	var pose: Transform3D = _surface_tool_pose(tool, contact_point, contact_normal, contact_dish)
 	if tool.tool_kind == ToolState.Tool.SPRAYER and tools != null and tools.solve_hose(pose).is_empty():
@@ -704,6 +728,8 @@ func _stop_contact() -> void:
 	wetting_contact_active = false
 	contact_dish = null
 	_stroke_distance = 0.0
+	_stroke_interval = 0.0
+	sponge_scrub_delta = 0.0
 	_set_compression(false)
 	if was_active:
 		contact_changed.emit()

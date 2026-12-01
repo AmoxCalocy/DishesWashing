@@ -147,9 +147,10 @@ func verify_held_and_close() -> void:
 				check_idle()
 				if entering:
 					# Real active surface use, then key rotation, each interrupted separately.
-					motion(nearest_surface_cursor(dish))
+					var cursor: Vector2 = nearest_surface_cursor(dish)
+					motion(cursor)
 					button(MOUSE_BUTTON_LEFT, true)
-					motion(nearest_surface_cursor(dish), Vector2(2, 0))
+					motion(cursor + Vector2(0.01, 0), Vector2(0.01, 0))
 					await ticks(1)
 					check(carry.contact_active, "Pause-use fixture must first have actual tool contact.")
 					open_pause(focus_loss)
