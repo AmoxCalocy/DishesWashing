@@ -1,12 +1,12 @@
 # 开发进度
 
-> 更新日期：2026-12-01（Asia/Shanghai）｜已验收：第 1～25 步及追加需求
+> 更新日期：2026-12-01（Asia/Shanghai）｜已验收：第 1～26 步及追加需求
 
 ## 当前状态
 
-第1～25步及G物理松手、无预览等追加需求已由用户验证通过。2026-11-30用户确认第24步布置污渍区域通过，并授权更新文档及上传GitHub。每盘正背各4块、杯内6块残渣／油渍贴合原模型表面，真实首命中关联区域，旋转、F、暂停和物理松手保持原附着关系；沉浸显示清晰。2026-12-01第25步已接入独立生产DishState、区域渐淡及清洁度／实际阈值显示，已通过用户验收；喷水或擦动仍不减少污渍，正式清洗和订单继续按后续步骤实施。
+第1～26步及G物理松手、无预览等追加需求已由用户验证通过。第25步已接入独立生产DishState、区域渐淡及清洁度／实际阈值显示。2026-12-01本地第26步已接入普通／沉浸有效手持喷水清残渣，已通过用户验收；油渍、湿海绵去污、施液、泡沫及订单仍按后续步骤实施。此前各步验收记录保留当时边界，当前F5已可喷水清除残渣，不再仅由验证脚本注入进度。
 
-执行依据为 [实施计划](implementation-plan.md)、[游戏设计文档 0.25](game-design-document.md)和[技术栈 0.21](tech-stack.md)。[architecture.md](architecture.md)描述当前职责。历史记录保留当时范围：旧水槽位／预览由第 14 步覆盖，普通右键旋转由第 16 步中键覆盖，模糊与完整暂停由第 17、18 步接入；第 19 步将沉浸接触改为完整前景遮挡，第 20 步增加普通 E 的龙头优先级。第 21～23 步接入归位水流、真实海绵润湿与手持喷水；接触、出水或湿润均不代表餐具已洗净。
+执行依据为 [实施计划](implementation-plan.md)、[游戏设计文档 0.26](game-design-document.md)和[技术栈 0.22](tech-stack.md)。[architecture.md](architecture.md)描述当前职责。历史记录保留当时范围：旧水槽位／预览由第 14 步覆盖，普通右键旋转由第 16 步中键覆盖，模糊与完整暂停由第 17、18 步接入；第 19 步将沉浸接触改为完整前景遮挡，第 20 步增加普通 E 的龙头优先级。第 21～23 步接入归位水流、真实海绵润湿与手持喷水；接触、出水或湿润均不代表餐具已洗净。
 
 ## 第 1 步：确认现有基线
 
@@ -1152,8 +1152,32 @@ $godotExe = 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'
 
 提交前文档检查通过：10份变更Markdown中的565个本地链接均存在，60个GDScript UID及3个着色器UID分别唯一，git diff --check无空白错误。此次文档归档沿用本步已通过的无头／图形及14项回归记录，未改动运行代码或重跑无关测试；原先已有的project.godot配置项排序改动保留在本地，不纳入本步提交。
 
+## 第26步：喷水清残渣（已验收）
+
+新增匿名组件[dish_washing.gd](../../Scripts/Dishes/dish_washing.gd)与UID，挂接手工玩法入口DishWashing。按搬运0、软管1、供水2、清洗3、污渍显示4的物理优先级更新；消费同帧已重新验证的HELD水流及contact_dish／contact_point／contact_normal映射出的contact_region，不新增穿透射线或另一份进度。
+
+必须为原手持喷头、主动使用、有效接触及匹配的权威DishState／区域状态，且配置和运行状态类型均为残渣才减少remaining_amount。初始可调速率为1.0污渍量／秒，按delta计算并限制最低为0；不同初始量的区域需要不同接触时间。油渍、邻区、其他餐具、初始量、泡沫和施液资格均不改变，归位水流不自动洗餐具，海绵去污仍待第27步。
+
+新增[verify_spray_cleaning.gd](../../Tools/verify_spray_cleaning.gd)与UID。无头专项通过：盘正背及杯内7个残渣区域清零、7个油渍区域不变；普通／沉浸及左右手、30／120 Hz按实际物理时间移除相同量；普通杯内左右手、释放／关水／离面重入／超距／干净陶瓷／实际喷嘴遮挡、缺失或错配状态、Esc／失焦／真实继续按钮、旋转／F／G／再拿取与F6隔离。最终无头及Compatibility图形专项均输出SPRAY_CLEANING_OK，覆盖实际喷水前／半量／清零原生像素；7个残渣区域全量到半量的像素差约减半，油渍持续喷水原量不变。15张PNG写入忽略的Temp，已查看普通盘／杯、沉浸盘面和杯内代表图。截图中的进度来自真实喷水，未注入污渍剩余量。
+
+12项相关无头回归全部通过：RUNTIME_STATE_OK、CLEANLINESS_OK、STAIN_FADING_OK、STAIN_REGIONS_OK、HELD_SPRAYER_OK、FAUCET_WATER_OK、SPONGE_WETTING_OK、GAME_PAUSE_OK、TOOL_CONTACT_OK、CLOSE_TRANSITION_OK、DISH_DROP_OK、DISH_PLACEMENT_OK。旧手持喷水专项的“尚不去污”断言改为检查超距停水后进度不变，原供水及接触要求不放宽。导入、默认入口启动、空白检查通过；当前27份验证脚本、62个唯一GDScript UID、3个着色器UID、18个输入映射。未重测完整性能，未在当前编辑器手动按F5。
+
+```powershell
+$godotExe = 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'
+& $godotExe --headless --path . --script Tools/verify_spray_cleaning.gd
+& $godotExe --path . --script Tools/verify_spray_cleaning.gd -- --capture
+```
+
+F5：走近水槽，E开启龙头并拿起原喷头，普通模式准星对准已放盘杯的褐色残渣按住左键；或同持餐具与喷头后F进入沉浸，移动光标到残渣并按住左键，翻面检查盘背和杯内。残渣整体渐淡至消失，清洁度同步增加；松键、关水或离面停止，重新满足条件才继续。暖色油渍不被喷水清除，仅清残渣通常不能达到95%，这不属于本步失败。海绵尚不去污。
+
+用户于2026-12-01明确确认“验证通过，更新文档，并上传至GitHub”，第26步正式记为已验收。以上为AI实施阶段实际执行记录；用户确认本步整体体验，未另附逐项日志，不将其表述为AI在当前编辑器手动F5或完整MVP清洗通过。原有project.godot配置项排序改动保留在本地，不纳入本步提交。
+
+验收后同步五份memory-bank、文档导航、玩法入口、盘杯资产接入说明及AGENTS.md；设计文档0.26、技术栈0.22。归档[普通盘面](../scenes/kitchen-game/step26-world-plate-clean.png)、[普通杯内](../scenes/kitchen-game/step26-world-mug-clean.png)、[盘面半量](../scenes/kitchen-game/step26-plate-half.png)、[盘面清除](../scenes/kitchen-game/step26-plate-clean.png)、[盘背清除](../scenes/kitchen-game/step26-plate-back-clean.png)和[杯底清除](../scenes/kitchen-game/step26-mug-clean.png)，六张与原捕获哈希一致。图中进度来自真实喷水，未注入剩余量；保留62步编号、既有状态及资源边界，不提前实施湿海绵、施液或油渍清除。
+
+提交前文档检查通过：10份变更Markdown的596个本地链接均存在，62个GDScript UID与3个着色器UID分别唯一，27份验证脚本，git diff --check无空白错误。文档归档沿用实施阶段已通过的无头／图形及12项相关回归，未修改运行代码或重复运行无关测试。
+
 ## 后续衔接
 
-第25步已验收。下一项为第26步喷水清残渣，尚未开始。之后第27步接湿海绵清残渣，再接施液、擦油渍和冲泡沫。它们须按region_id消费同一权威DishState，不能将可变进度写回共享配置，不能以整数显示值授权入架。
+第26步已验收。下一项为第27步湿海绵清残渣，尚未开始，再接施液、擦油渍和冲泡沫。它们须按region_id消费同一权威DishState，不能将可变进度写回共享配置，不能以整数显示值授权入架。
 
 保留第 19 步的完整前景遮挡与公共接触数据，后续清洗层须消费同一次有效命中并检查供水／湿润／施液条件。订单须协调唯一占用并清理独立 motion_body；新的持续更新服从暂停，评分、保存及完整性能目标继续按后续步骤验证。

@@ -82,3 +82,9 @@ STAIN_REGIONS_OK无头／图形、14种盘杯区域命中和像素、9项相关�
 每件原餐盘按自身stain_config独立初始化DishState；两件共享布局的盘子不共享区域剩余量。dish_stains按region_id读取同一权威状态，remaining_fraction使该区整体渐淡，原曲面、网格、材质身份及物理边界保留；HUD和实际95%架位门槛读取同一状态。翻面、F、暂停、G下落与再拿取保留进度。
 
 STAIN_FADING_OK无头／图形及14项相关无头回归通过；对照[满量](../../scenes/kitchen-game/step25-plate-full.png)、[半量](../../scenes/kitchen-game/step25-plate-half.png)、[清零](../../scenes/kitchen-game/step25-plate-zero.png)。单区示例中的半量指该区剩余量，整件清洁度按所有区域初始量加权。正常F5仍从0%清洁度开始，当前喷水／擦动不去污，已知剩余量仅由验证脚本演示；实际喷水清残渣为第26步。
+
+## 实际喷水清残渣（第26步，2026-12-01已验收）
+
+正常F5已能在普通／沉浸模式用原喷头喷水清除盘正背的4个残渣区域；4个油渍区域不因喷水减少。DishWashing在本帧供水与真实区域验证后按delta减少原DishState的remaining_amount，初始速率1.0量／秒；原污渍材质与整件清洁度同步读取该状态。关水、离面、遮挡、超距或中断停止，F／旋转／暂停／G和再拿取保留已清进度，不改原GLB、几何、配置初始量或占用。
+
+SPRAY_CLEANING_OK无头／图形及12项相关回归通过；对照[实际半量](../../scenes/kitchen-game/step26-plate-half.png)、[盘面清除](../../scenes/kitchen-game/step26-plate-clean.png)、[盘背清除](../../scenes/kitchen-game/step26-plate-back-clean.png)与[普通模式](../../scenes/kitchen-game/step26-world-plate-clean.png)。这些进度来自真实喷水；仅清残渣仍保留油渍，湿海绵去污为第27步。

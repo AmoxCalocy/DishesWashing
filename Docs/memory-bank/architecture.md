@@ -1,6 +1,6 @@
 # 项目架构与文件职责
 
-> 更新日期：2026-12-01｜第 1～25 步及 G 物理松手、无预览等追加需求已由用户验收
+> 更新日期：2026-12-01｜第 1～26 步及 G 物理松手、无预览等追加需求已由用户验收
 
 ## 当前实现边界
 
@@ -8,13 +8,19 @@
 
 单独打开 kitchen-demo.tscn 按 F6，仍由 [kitchen_viewer.gd](../../Scripts/kitchen_viewer.gd)控制展示。两个入口分别实例化节点，原展示场景与浏览脚本未改；场景不在运行时打开 Blender 总场景或执行建模脚本。
 
-第3～13步建立数据、清洁度、输入、双持与放置基础，第14步验收G松手及无预览，第15～17步验收F、旋转／滚轮及模糊。第18～24步暂停、接触、开关、供水、润湿和污渍区域已验收。第25步于2026-12-01接入独立生产DishState、区域渐淡和清洁度显示，已通过用户验收；正式去污与OrderState尚未接入。FaucetSwitch仍拥有同一ToolState，未知清洁度不能入架。
+第3～13步建立数据、清洁度、输入、双持与放置基础，第14步验收G松手及无预览，第15～17步验收F、旋转／滚轮及模糊。第18～24步暂停、接触、开关、供水、润湿和污渍区域已验收。第25步于2026-12-01接入独立生产DishState、区域渐淡和清洁度显示，已通过用户验收；第26步喷水清残渣已于2026-12-01通过用户验收，湿海绵去污与OrderState尚未接入。FaucetSwitch仍拥有同一ToolState，未知清洁度不能入架。
+
+### 喷水清残渣（第26步，已验收）
+
+手工玩法入口新增DishWashing，使用匿名[dish_washing.gd](../../Scripts/Dishes/dish_washing.gd)，通过导出路径引用既有DishCarry与FaucetWater。物理优先级顺序为搬运0、软管1、供水2、清洗3、原污渍显示4；清洗在本帧水路／软管及真实接触验证后只消费同一次区域，材质在清洗后更新。组件继承玩法暂停，不在信号或ALWAYS回调中去污。
+
+只允许HELD供水、原喷头主动使用、有效接触、匹配实例／类型的DishState与残渣区域；按可调spray_residue_per_second乘delta减少该区剩余量并停在0。油渍、泡沫、施液、占用与其他区域不修改，DOCKED水流及海绵不授权本步清洗。原模型、碰撞、查询、物品姿态所有权和F6不变；专项见[verify_spray_cleaning.gd](../../Tools/verify_spray_cleaning.gd)。
 
 ### 区域渐淡与清洁度显示（第25步，已通过用户验收）
 
 DishCarry._ready按原餐具stain_config初始化dish_states，绑定同一字典引用到原dish_stains；get_dish_state验证实例ID与类型供HUD读取。污渍组件按region_id读取各自StainRegionState的剩余／初始比例，只在比例变化时更新原独立材质的remaining_fraction，不修改配置、进度或几何。物理更新继承玩法暂停。缺失或身份／类型错配保留完整污渍，零初始量透明。
 
-GameHUD/Cleanliness为不消费输入的独立Label，显示当前餐具及不同的世界目标；实时读取同一状态的整数百分比和实际达标结果，菜单隐藏。架位沿用现有实际95%规则，未新增清洁度副本或第二套槽位占用。新verify_stain_fading.gd以已知状态检查渐淡、原生像素、阈值、选择和生命周期；喷水与擦动尚不改变污渍。
+GameHUD/Cleanliness为不消费输入的独立Label，显示当前餐具及不同的世界目标；实时读取同一状态的整数百分比和实际达标结果，菜单隐藏。架位沿用现有实际95%规则，未新增清洁度副本或第二套槽位占用。新verify_stain_fading.gd以已知状态检查渐淡、原生像素、阈值、选择和生命周期；以上为第25步范围；第26步已通过DishWashing接入实际喷水清残渣，湿海绵去污仍待第27步。
 
 ### 污渍布局、表面映射与碰撞边界（第24步）
 
@@ -31,7 +37,7 @@ HandItem._physical_visual仅对餐具读取Model，避免污渍进入搬运包�
 | 文件 | 当前作用 |
 | --- | --- |
 | [project.godot](../../project.godot) | 项目配置，F5 默认启动 kitchen-game.tscn；保存 18 个 game_ 前缀输入映射，game_rotate_close 保留名称并负责两态中键旋转，game_rotate 为右键观察放大，game_drop 为 G 松手；关闭 .blend 自动导入，沿用 Compatibility、1600 × 900 视口和 1280 × 720 窗口覆盖。 |
-| [Scenes/kitchen-game.tscn](../../Scenes/kitchen-game.tscn) | 手工维护的可玩入口，组装输入、HUD、玩家、步行碰撞、PlayableDishes、SurfaceCollision、WorldCleaningTools、FaucetSwitch、KitchenSlots、DishTargeting、DishCarry、FaucetWater、ImmersionFocus 与 GamePause；PlacementPreview 已移除。隐藏原展示餐具，由注册器读取模型定位点摆放初始两盘一杯；保持相机与展示输入隔离。 |
+| [Scenes/kitchen-game.tscn](../../Scenes/kitchen-game.tscn) | 手工维护的可玩入口，组装输入、HUD、玩家、步行碰撞、PlayableDishes、SurfaceCollision、WorldCleaningTools、FaucetSwitch、KitchenSlots、DishTargeting、DishCarry、FaucetWater、DishWashing、ImmersionFocus 与 GamePause；PlacementPreview 已移除。隐藏原展示餐具，由注册器读取模型定位点摆放初始两盘一杯；保持相机与展示输入隔离。 |
 | [Scenes/player.tscn](../../Scenes/player.tscn) | 手工维护的 CharacterBody3D 玩家，包含胶囊、眼高 1.62 m 的 ViewCamera，以及其下 CarryAnchor、RightCarryAnchor、CleanAnchor 三个锚点，挂载 PlayerController。 |
 | [Scenes/kitchen-walk-collision.tscn](../../Scenes/kitchen-walk-collision.tscn) | 手工维护的 StaticBody3D，六个碰撞形状限制地面、柜体与台面、后墙及边界；仅供玩家行走阻挡，不是交互表面。 |
 | [Scripts/Player/player_controller.gd](../../Scripts/Player/player_controller.gd) | 处理 GameInput 的观察和临时放大意图：玩家水平转向、相机俯仰限制、捕获恢复防突跳及 FOV 缓存/复原；原物理回调继续处理水平行走、重力和滑动碰撞。 |
@@ -229,7 +235,7 @@ ImmersionFocus 的 CanvasLayer 为 1，低于 HUD 的 10；背景 ColorRect 与�
 | [verify_placement_rules.gd](../../Tools/verify_placement_rules.gd) | 注册完整姿态、实际 95%／泡沫／未知状态、兼容／占用／空间／遮挡、只读与选中手位；PLACEMENT_RULES_OK |
 | [verify_dish_carry.gd](../../Tools/verify_dish_carry.gd)、[verify_dual_wield.gd](../../Tools/verify_dual_wield.gd)、[verify_world_tool_use.gd](../../Tools/verify_world_tool_use.gd) | 原实例、双手、安全搬运、普通接触、F、旋转、自由工具、软管及中断；DISH_CARRY_OK／DUAL_WIELD_OK／WORLD_TOOL_USE_OK |
 
-现有25份验证脚本、59个唯一GDScript UID及3个着色器UID，仍为18个输入映射。第24步STAIN_REGIONS_OK无头／图形、9项相关回归、导入和默认启动通过；实际编辑器F5加载成功，整数索引提示整理后完整无头专项再次通过。来源、画面与历史性能记录见[progress.md](progress.md)。
+当前27份验证脚本、62个唯一GDScript UID及3个着色器UID，仍为18个输入映射。第26步喷水清残渣专项无头／图形及12项相关回归通过；第24步STAIN_REGIONS_OK无头／图形、9项相关回归、导入和默认启动通过；实际编辑器F5加载成功，整数索引提示整理后完整无头专项再次通过。来源、画面与历史性能记录见[progress.md](progress.md)。
 
 ## 配置资源与独立运行状态
 
@@ -350,7 +356,7 @@ Assets/Tools/Textures 中 sponge-foam、sponge-pad 各自的 basecolor、normal�
 | --- | --- |
 | [game-design-document.md](game-design-document.md) | 当前目标玩法与验收规则，包括 WASD、两种持有状态、清洗、泡沫评分与 MVP 边界；不能据此推断功能已完成。 |
 | [tech-stack.md](tech-stack.md) | 固定工具链、运行状态与配置分离、交互、存档和验证方案。 |
-| [implementation-plan.md](implementation-plan.md) | 62个实施步骤与验证条件，第1～25步及追加需求已通过；下一项第26步喷水清残渣，尚未开始。 |
+| [implementation-plan.md](implementation-plan.md) | 62个实施步骤与验证条件，第1～26步及追加需求已通过；下一项第27步湿海绵清残渣，尚未开始。 |
 | [progress.md](progress.md) | 实际完成记录、测试执行者及来源、当前状态与后续衔接。 |
 | [architecture.md](architecture.md) | 当前文件职责、依赖和重建边界；新增或改变职责时更新。 |
 | [Docs/README.md](../README.md) | 文档导航，连接 memory-bank、资产说明、场景说明与参考图。 |

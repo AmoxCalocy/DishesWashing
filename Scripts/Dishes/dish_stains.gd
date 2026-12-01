@@ -36,6 +36,7 @@ func _refresh_amounts() -> void:
 			_shown_amounts[region.region_id] = amount
 
 func _ready() -> void:
+	process_physics_priority = 4
 	_read_model(get_parent().get_node("Model") as Node3D)
 	for region: StainRegionConfig in config.stain_regions:
 		assert(not region.region_id.is_empty() and not region.surface_id.is_empty() and not region.surface_mesh.is_empty() and region.surface_normal.length_squared() > 0.0 and region.surface_radius.x > 0.0 and region.surface_radius.y > 0.0, "A production stain needs an ID, source surface and positive dimensions.")
