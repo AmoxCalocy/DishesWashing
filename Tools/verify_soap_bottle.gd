@@ -1,5 +1,5 @@
 extends "res://Tools/verify_game_pause.gd"
-## Step 28: real exclusive bottle pickup/return, without pumping detergent.
+## Step 28: real exclusive bottle pickup/return; pumping is checked separately.
 ## godot --headless --path . --script Tools/verify_soap_bottle.gd
 ## godot --path . --script Tools/verify_soap_bottle.gd -- --capture
 
@@ -185,14 +185,15 @@ func verify_exclusive() -> void:
 	var unchanged: Array = snapshot()
 	for node: Node3D in [game.get_node("PlayableDishes/TrayPlate01"), game.find_child("SpongeTool", true, false), game.find_child("SprayerTool", true, false)]:
 		await aim(node)
-		click()
+		if not node is DishBody:
+			click()
 		for command: StringName in [&"pickup_dish", &"pickup_tool", &"pickup_soap", &"toggle_close", &"drop_dish", &"return_tool"]:
 			router.command_requested.emit(command, true)
 		for input: StringName in [&"game_toggle_close", &"game_tool_none", &"game_tool_sponge", &"game_tool_sprayer", &"game_drop", &"game_return"]:
 			tap(input)
 		check(carry.held_soap() == original and carry.held_count() == 1 and carry.hands[1] == null and router.hand_mode == GameInput.HandMode.SOAP_BOTTLE, "Held bottle must block other pickup, tools, F, G and ordinary Q.")
-	check(snapshot() == unchanged, "Left click on a dish in step 28 must not pump, grant detergent or change cleaning state.")
-	check(not (original.find_child("AnimationPlayer", true, false) as AnimationPlayer).is_playing(), "Step 28 must retain the original pump animation idle.")
+	check(snapshot() == unchanged, "Exclusive pickup/tool-selection checks must not change cleaning state; dish pumping is verified separately in step 29.")
+	check(not (original.find_child("AnimationPlayer", true, false) as AnimationPlayer).is_playing(), "Non-dish clicks and tool-selection checks must leave the pump idle.")
 	print("SOAP_EXCLUSIVE_OK")
 
 func verify_return_guards() -> void:

@@ -32,6 +32,7 @@ func _ready() -> void:
 	soap_bottle.global_transform = soap_bottle.home_pose
 	bottle.reparent(soap_bottle)
 	MeshSurfaceCollision.add_shapes(soap_bottle, bottle)
+	soap_bottle.configure_pump()
 	var sponge := kitchen.get_node("Models/Sponge") as Node3D
 	sponge.get_node("SurfaceCollision").free()
 	_wrap(sponge, ToolState.Tool.SPONGE, "海绵")

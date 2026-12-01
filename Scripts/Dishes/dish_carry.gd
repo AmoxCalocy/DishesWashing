@@ -331,13 +331,50 @@ func _return_soap() -> void:
 	# The original bottle rests directly on the counter; allow its support contact.
 	var space_pose: Transform3D = bottle.home_pose
 	space_pose.origin.y += 0.0002
-	if not PlacementRules._has_space(hands[0], space_pose, camera):
+	# A pump must fit at its full rest height even while its head is depressed.
+	# Use the original pickup envelope, not cached triangles of an animated head
+	# or sub-millimetre imported cap/tube faces that Jolt cannot convexify safely.
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = hands[0].clearance_shape
+	query.transform = space_pose * Transform3D(Basis.IDENTITY, hands[0].bounds.get_center())
+	query.collision_mask = MeshSurfaceCollision.QUERY_MASK
+	query.exclude = [bottle.get_rid()]
+	query.margin = 0.0
+	if not camera.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
 		message_requested.emit("泵瓶原位被挡住，请先移开物品")
 		return
 	bottle.reparent(bottle.home_parent)
 	bottle.global_transform = bottle.home_pose
 	hands[0] = null
 	_sync_inventory()
+
+func position_soap_for_pump(point: Vector3, normal: Vector3) -> bool:
+	var bottle: SoapBottle = held_soap()
+	if bottle == null or game_input.interface_open or game_input.hand_mode != GameInput.HandMode.SOAP_BOTTLE:
+		return false
+	var up: Vector3 = normal.normalized()
+	var wall: bool = absf(up.dot(Vector3.UP)) < 0.7
+	if wall:
+		# Approach a wall from above as well as outward, keeping the real jet
+		# visible below the bottle rather than hiding it along the view axis.
+		up = (up + Vector3.UP * 1.5).normalized()
+	var front: Vector3 = (camera.global_position - point).slide(up).normalized()
+	if wall:
+		# On a cup wall, point the nozzle arm down so the bottle stays above
+		# the aimed point instead of dipping its side through the countertop.
+		front = Vector3.DOWN.slide(up).normalized()
+	if front.is_zero_approx():
+		front = camera.global_basis.y.slide(up).normalized()
+	var right: Vector3 = up.cross(front).normalized()
+	var basis := Basis(right, up, right.cross(up).normalized())
+	# The base stays above a mug rim; the original moving nozzle aims at the
+	# actual target, with no independent or camera-origin liquid emitter.
+	var pose := Transform3D(basis, point + up * 0.36 - basis * bottle.rest_nozzle_pose.origin)
+	# Unlike a contacting sponge, the bottle must also clear the recipient dish.
+	if not _world_tool_pose_is_safe(hands[0], null, pose, up):
+		return false
+	bottle.global_transform = pose
+	return true
 
 func _sync_inventory() -> void:
 	if get_selected_dish_item() == null:

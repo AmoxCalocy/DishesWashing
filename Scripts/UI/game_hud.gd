@@ -44,6 +44,8 @@ func _show_target(dish: DishBody) -> void:
 	target_name.text = dish.display_name if dish != null else ""
 	if dish != null and carry != null and carry.held_tool() != null:
 		target_name.text += " · 按住左键操作" + (" · E 拿取" if carry.free_hand() >= 0 else "")
+	elif dish != null and game_input.hand_mode == GameInput.HandMode.SOAP_BOTTLE:
+		target_name.text += " · 左键单次施液"
 
 func _show_slot(slot: KitchenSlot) -> void:
 	if slot != null:
@@ -144,7 +146,7 @@ func _dish_cleanliness(dish: DishBody, role: String) -> String:
 	var prefix: String = "%s（%s） · 清洁度 " % [dish.display_name, role]
 	if state == null:
 		return prefix + "未知 · 无法确认达标"
-	return prefix + "%d%% · %s（入架要求 95%%）" % [state.get_cleanliness_percent(), "已达标" if state.meets_cleanliness_requirement() else "未达标"]
+	return prefix + "%d%% · %s（入架要求 95%%）" % [state.get_cleanliness_percent(), "已达标" if state.meets_cleanliness_requirement() else "未达标"] + (" · 已施液" if state.detergent_applied else " · 未施液")
 
 func _on_inventory_changed() -> void:
 	_message_time_left = 0.0
@@ -170,7 +172,7 @@ func _refresh_inventory() -> void:
 	if _message_time_left > 0.0:
 		return
 	if game_input.hand_mode == GameInput.HandMode.SOAP_BOTTLE:
-		hand_hint.text = "独占持瓶 · WASD 移动 / 鼠标环顾 · 右键放大 · 原瓶位在画面内且 1.5 米内无遮挡时 E 归位"
+		hand_hint.text = "左键单次施液 · WASD 移动 / 鼠标环顾 · 右键放大 · 原瓶位在画面内且 1.5 米内无遮挡时 E 归位"
 	elif game_input.hand_mode == GameInput.HandMode.CLOSE_UP:
 		hand_hint.text = ("左键按住操作喷头" if game_input.selected_tool == ToolState.Tool.SPRAYER else "左键按住并移动擦洗") + " · 中键拖动或 Q / E 旋转 · 滚轮调距 · F 返回搬运"
 	elif game_input.hand_mode == GameInput.HandMode.TRANSITION:
@@ -196,6 +198,8 @@ func _refresh() -> void:
 		var targeting := get_node(targeting_path) as DishTargeting
 		if targeting.current_soap != null and game_input.hand_mode != GameInput.HandMode.SOAP_BOTTLE:
 			_show_soap(targeting.current_soap)
+		else:
+			_show_water(targeting.current_water)
 	if menu.visible:
 		resume_button.grab_focus()
 	else:

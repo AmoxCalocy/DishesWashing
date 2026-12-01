@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="PackedScene" path="res://Scenes/kitchen-demo.tscn" id="1_kitchen"]
 [ext_resource type="Script" path="res://Scripts/Input/game_input.gd" id="2_input"]
@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://Scripts/Interaction/faucet_switch.gd" id="15_faucet"]
 [ext_resource type="Script" path="res://Scripts/Tools/faucet_water.gd" id="16_water"]
 [ext_resource type="Script" path="res://Scripts/Dishes/dish_washing.gd" id="17_washing"]
+[ext_resource type="Script" path="res://Scripts/Tools/soap_application.gd" id="18_soap"]
 
 [node name="KitchenGame" instance=ExtResource("1_kitchen")]
 process_mode = 1
@@ -127,6 +128,12 @@ carry_path = NodePath("../DishCarry")
 script = ExtResource("17_washing")
 carry_path = NodePath("../DishCarry")
 water_path = NodePath("../FaucetWater")
+
+[node name="SoapApplication" type="Node3D" parent="."]
+script = ExtResource("18_soap")
+carry_path = NodePath("../DishCarry")
+tools_path = NodePath("../WorldCleaningTools")
+targeting_path = NodePath("../DishTargeting")
 
 [node name="ImmersionFocus" type="CanvasLayer" parent="."]
 script = ExtResource("13_focus")

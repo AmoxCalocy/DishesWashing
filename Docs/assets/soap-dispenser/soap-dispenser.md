@@ -104,6 +104,14 @@ Soap_Dispenser
 
 `01_Soap_Dispenser_Asset` 为正式资产集合；`90_Preview_Studio` 中的相机、灯光和地面不进入 GLB。操作区预览临时加载正式水槽、水龙头、餐盘和海绵，其余背景使用灰盒；这些模型不会并入泵瓶导出文件。原灰盒与其他资产源文件未被覆盖，正式操作区整体组装仍待进行。
 
+## 单次泵压施液（第29步，2026-12-01已验收）
+
+手工玩法入口中的[soap_application.gd](../../../Scripts/Tools/soap_application.gd)复用同一原Pump_Press、活动Pump_Actuator和Soap_Nozzle_Point，未改GLB、Blender源文件、原网格／材质、动画或生成器。SoapBottle手动推进动画，每物理帧同步原活动部件的真实查询碰撞；独立绿色短流不进入HandItem几何，也不是泡沫。出液起点始终为当前原喷嘴，终点须是该方向最近的同次目标餐具表面。
+
+左键一次完整0.7秒泵压，约7／30～13／30秒实际出液时只给予该件权威施液资格，不直接去污。杯壁采用斜向安全姿态以免瓶身遮住喷流，保留真实碰撞和近裁剪检查。长按及动画中连点不重复，暂停冻结，明确继续取消旧动作并保留已有资格。SOAP_APPLICATION_OK无头／图形及16项相关回归通过，18张图留在Temp；油渍清洗仍为第30步，F6不接入玩法。
+
+验收原生画面见[餐盘出液](../../scenes/kitchen-game/step29-plate-dose.png)、[杯壁出液](../../scenes/kitchen-game/step29-mug-dose.png)、[餐盘已施液](../../scenes/kitchen-game/step29-plate-applied.png)及[出液中失焦暂停](../../scenes/kitchen-game/step29-paused.png)。用户于2026-12-01确认第29步验证通过，原泵瓶资产和F6保持原样。
+
 ## 重建
 
 在项目根目录运行，会覆盖本泵瓶的 `.blend`、`.glb` 和五张预览。脚本依赖已交付的灰盒、水槽、水龙头、餐盘和海绵源文件。手动编辑后，应先保存编辑版本再重建。
@@ -116,4 +124,4 @@ Soap_Dispenser
 
 玩法将同一SoapDispenser移入匿名[soap_bottle.gd](../../../Scripts/Tools/soap_bottle.gd)包装，不复制瓶身、液体、泵头或动画；移除旧环境碰撞，以原模型三角面在物理工具层8查询。空手2米内瞄准E拿到左手，右手保持空，HandItem与原近裁剪／空间求解保证持有可见；不能同持餐具或清洗工具。右键放大、WASD行走和鼠标环顾继续可用。
 
-持瓶E归位要求原位中心在画面内、1.5米内无遮挡且瓶身体积空间未被占用，成功恢复原父节点及完整姿态，失败保持持瓶并提示。同一FaucetSwitch.state记录持瓶资格，暂停保留、新玩法恢复归位。SOAP_BOTTLE_OK无头／图形及14项相关回归通过；6张图留在Temp并归档，见[原位](../../scenes/kitchen-game/step28-home.png)、[持瓶](../../scenes/kitchen-game/step28-held.png)、[归位](../../scenes/kitchen-game/step28-returned.png)及[超距拒绝](../../scenes/kitchen-game/step28-out-of-range.png)；原资产、生成器和F6未改。泵压动画仍闲置，出液节点供第29步施液使用，详见[进度记录](../../memory-bank/progress.md)。
+持瓶E归位要求原位中心在画面内、1.5米内无遮挡且瓶身体积空间未被占用，成功恢复原父节点及完整姿态，失败保持持瓶并提示。同一FaucetSwitch.state记录持瓶资格，暂停保留、新玩法恢复归位。SOAP_BOTTLE_OK无头／图形及14项相关回归通过；6张图留在Temp并归档，见[原位](../../scenes/kitchen-game/step28-home.png)、[持瓶](../../scenes/kitchen-game/step28-held.png)、[归位](../../scenes/kitchen-game/step28-returned.png)及[超距拒绝](../../scenes/kitchen-game/step28-out-of-range.png)；原资产、生成器和F6未改。以上第28步当时泵压动画仍闲置；第29步本地已使用同一动画及喷嘴施液，已通过用户验收，详见[进度记录](../../memory-bank/progress.md)。
