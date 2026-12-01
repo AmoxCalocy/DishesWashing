@@ -1,6 +1,6 @@
 # 项目架构与文件职责
 
-> 更新日期：2026-12-01｜第 1～27 步及 G 物理松手、无预览等追加需求已由用户验收
+> 更新日期：2026-12-01｜第 1～28 步及 G 物理松手、无预览等追加需求已由用户验收
 
 ## 当前实现边界
 
@@ -8,7 +8,15 @@
 
 单独打开 kitchen-demo.tscn 按 F6，仍由 [kitchen_viewer.gd](../../Scripts/kitchen_viewer.gd)控制展示。两个入口分别实例化节点，原展示场景与浏览脚本未改；场景不在运行时打开 Blender 总场景或执行建模脚本。
 
-第3～13步建立数据、清洁度、输入、双持与放置基础，第14步验收G松手及无预览，第15～17步验收F、旋转／滚轮及模糊。第18～24步暂停、接触、开关、供水、润湿和污渍区域已验收。第25步于2026-12-01接入独立生产DishState、区域渐淡和清洁度显示，已通过用户验收；第26步喷水清残渣已于2026-12-01通过用户验收，第27步湿海绵清残渣已于2026-12-01通过用户验收；施液、油渍、泡沫及OrderState仍待后续。FaucetSwitch仍拥有同一ToolState，未知清洁度不能入架。
+第3～13步建立数据、清洁度、输入、双持与放置基础，第14步验收G松手及无预览，第15～17步验收F、旋转／滚轮及模糊。第18～24步暂停、接触、开关、供水、润湿和污渍区域已验收。第25步于2026-12-01接入独立生产DishState、区域渐淡和清洁度显示，已通过用户验收；第26步喷水清残渣已于2026-12-01通过用户验收，第27步湿海绵清残渣及第28步独占拿瓶／E归位已于2026-12-01通过用户验收；施液、油渍、泡沫及OrderState仍待后续。FaucetSwitch仍拥有同一ToolState，未知清洁度不能入架。
+
+### 独占拿取泵瓶（第28步，已通过用户验收）
+
+WorldCleaningTools在环境表面组装后，删除原SoapDispenser的旧SurfaceCollision并将同一视觉节点包装为匿名[soap_bottle.gd](../../Scripts/Tools/soap_bottle.gd)的StaticBody3D，保留原9个网格、材质、按压动画和出液节点，使用工具层8／掩码0。DishTargeting增加SOAP_BOTTLE路由和query_soap，新输入意图执行前重查2米内首个真实表面；持有原RID排除自身。
+
+DishCarry只在EMPTY且双手为空时用HandItem创建左手安全姿态，瓶身使用单位局部朝向。实际hands派生SOAP_BOTTLE模式，并更新同一FaucetSwitch.state.soap_bottle_is_held。持瓶E始终为return_soap，不能切换龙头或拿其他物品；归位同时验证原位中心的1.5米范围／画面可见／无遮挡和真实瓶身体积空间，给台面支撑0.2 mm容差，成功后恢复原父节点及完整姿态。持瓶可走动、环顾、右键放大，Q/G/F/数字键不交换或丢瓶。暂停继承原场景所有权，新实例恢复独立未持状态。
+
+[verify_soap_bottle.gd](../../Tools/verify_soap_bottle.gd)覆盖原件往返、环境碰撞移除、手边空间、独占组合、真实输入及E优先级、距离／遮挡／原位占用、原生可见像素、30／120 Hz与暂停／失焦／真实继续按钮、重开和F6隔离。泵压施液仍为第29步；没有另一套ToolState、物品副本或污渍状态写入。
 
 ### 湿海绵清残渣（第27步，已通过用户验收）
 
@@ -105,7 +113,7 @@ PlayerController 每个物理帧读取过滤后的输入，将玩家相机的前
 | 身体与相机 | 胶囊半径 0.22 m、高 1.75 m，根节点代表脚底；相机局部眼高 1.62 m，初始俯角约 26.37°。 |
 | 玩家碰撞 | Player 位于物理层 2，掩码为 16；WalkCollision 位于物理层 5（位值 16），掩码为 0。 |
 | 步行代理 | 地面 5×5 m，顶部为世界 Y=0；柜体与台面合用箱体，后墙及侧面、前方边界限制行走范围。尺寸对应当前房间布局，资产变化后需重新核对。 |
-| 输入限制 | 菜单／失焦冻结场景和重力；未暂停的近距离及过渡只限制玩家水平输入。双手持物和沉浸已在第 10 步接入；独占持瓶仍由验证脚本构造。 |
+| 输入限制 | 菜单／失焦冻结场景和重力；未暂停的近距离及过渡只限制玩家水平输入。双手持物和沉浸已在第 10 步接入；独占持瓶已由第28步真实拿取接入并通过用户验收。 |
 
 步行代理与交互碰撞分别维护。整柜箱体阻止身体进入操作台下方，但不描述水槽内腔或盘杯表面；第 8 步真实目标射线已排除玩家层 2 和步行代理层 5，另检测餐具层 1 与环境表面层 3。新增表面均不进入玩家的行走掩码。
 
@@ -117,7 +125,7 @@ _look_enabled 依据界面和持有模式控制观察。菜单、近距离或过
 
 zoom_view 按下时缓存当前相机 FOV 并收窄视野，默认从 53.7° 变为 35°；重复按下不覆盖缓存。松开或收到取消意图时恢复缓存原值。放大期间继续允许观察和行走，不修改玩家或相机位置。它与 F 拉近餐具及第 16 步已接入的沉浸滚轮距离分开，后两者均不修改 FOV。
 
-实际运行默认空手，准星识别距离内餐具和清洗工具；普通持餐具时另可识别固定架位，其他表面供 G 物理释放查询，不显示落位预览。双手持物与沉浸由真实交互进入，持瓶仍是测试构造的上下文。后续持物状态必须使用 set_context 同步，确保旧旋转、放大和按住输入被正确结束。
+实际运行默认空手，准星识别距离内餐具和清洗工具；普通持餐具时另可识别固定架位，其他表面供 G 物理释放查询，不显示落位预览。双手持物与沉浸由真实交互进入，持瓶已通过第28步真实交互进入并验收。后续持物状态必须使用 set_context 同步，确保旧旋转、放大和按住输入被正确结束。
 
 ## 盘杯、真实表面与持物操作（第 8～19 步）
 
@@ -224,6 +232,7 @@ ImmersionFocus 的 CanvasLayer 为 1，低于 HUD 的 10；背景 ColorRect 与�
 
 | 脚本 | 当前范围与成功标识 |
 | --- | --- |
+| [verify_soap_bottle.gd](../../Tools/verify_soap_bottle.gd) | 原泵瓶真实E拿取／归位、节点与RID／网格、原位碰撞移除、双手独占、旧目标／范围／遮挡／空间拒绝、E优先级、原生持瓶像素、30／120 Hz、Esc／失焦／真实继续按钮、重开与F6隔离；SOAP_BOTTLE_OK |
 | [verify_sponge_cleaning.gd](../../Tools/verify_sponge_cleaning.gd) | 实际水流润湿、7残渣／7油渍隔离、普通持续擦动／沉浸实际位移、干燥／静止／旧位移反例、两态／左右手、30／120 Hz、原生渐淡、范围／遮挡及暂停／F／G保留；SPONGE_CLEANING_OK |
 | [verify_stain_regions.gd](../../Tools/verify_stain_regions.gd) | 原三角面支持、盘正背及杯内14种区域实际命中／像素、普通遮挡／范围、不穿盘面／杯壁、实例隔离、F清晰层、旋转／暂停／G及F6隔离；STAIN_REGIONS_OK |
 | [verify_held_sprayer.gd](../../Tools/verify_held_sprayer.gd) | 盘杯／左右手／两态、同次真实水路、双持、关水／范围／遮挡、软管长度及餐具避让、原生像素、F／旋转／暂停恢复与归位；HELD_SPRAYER_OK |
@@ -242,7 +251,7 @@ ImmersionFocus 的 CanvasLayer 为 1，低于 HUD 的 10；背景 ColorRect 与�
 | [verify_placement_rules.gd](../../Tools/verify_placement_rules.gd) | 注册完整姿态、实际 95%／泡沫／未知状态、兼容／占用／空间／遮挡、只读与选中手位；PLACEMENT_RULES_OK |
 | [verify_dish_carry.gd](../../Tools/verify_dish_carry.gd)、[verify_dual_wield.gd](../../Tools/verify_dual_wield.gd)、[verify_world_tool_use.gd](../../Tools/verify_world_tool_use.gd) | 原实例、双手、安全搬运、普通接触、F、旋转、自由工具、软管及中断；DISH_CARRY_OK／DUAL_WIELD_OK／WORLD_TOOL_USE_OK |
 
-当前28份验证脚本、63个唯一GDScript UID及3个着色器UID，仍为18个输入映射。第27步SPONGE_CLEANING_OK无头／图形及12项相关无头回归、导入和默认启动通过；14张捕获留在Temp，6张归档。第26步喷水清残渣专项无头／图形及12项相关回归通过；第24步STAIN_REGIONS_OK无头／图形、9项相关回归、导入和默认启动通过；实际编辑器F5加载成功，整数索引提示整理后完整无头专项再次通过。来源、画面与历史性能记录见[progress.md](progress.md)。
+当前29份验证脚本、65个唯一GDScript UID及3个着色器UID，仍为18个输入映射。第28步SOAP_BOTTLE_OK无头／图形、14项相关无头回归、导入与默认启动通过，6张捕获留在Temp并归档，用户于2026-12-01确认第28步验证通过。第27步SPONGE_CLEANING_OK无头／图形及12项相关无头回归、导入和默认启动通过；14张捕获留在Temp，6张归档。第26步喷水清残渣专项无头／图形及12项相关回归通过；第24步STAIN_REGIONS_OK无头／图形、9项相关回归、导入和默认启动通过；实际编辑器F5加载成功，整数索引提示整理后完整无头专项再次通过。来源、画面与历史性能记录见[progress.md](progress.md)。
 
 ## 配置资源与独立运行状态
 
@@ -348,7 +357,7 @@ OrderState 创建的是内存数据，尚未绑定餐具节点或重开按钮。
 | [mug-standard.blend](../../Assets/Dishes/mug-standard.blend)、[mug-standard.glb](../../Assets/Dishes/mug-standard.glb) | 标准马克杯源模型和运行导入资产，由展示器与可玩杯子场景共享，保留杯内与杯柄形状；第 8 步未改模型。 |
 | [sink-countertop.blend](../../Assets/Kitchen/sink-countertop.blend)、[sink-countertop.glb](../../Assets/Kitchen/sink-countertop.glb) | 水槽、开孔台面和安装定位。 |
 | [faucet-pullout.blend](../../Assets/Kitchen/faucet-pullout.blend)、[faucet-pullout.glb](../../Assets/Kitchen/faucet-pullout.glb) | 原龙头、喷头、把手与软管资源；运行时已接入动态跟随、开关、归位／手持出水及2米软管限制／餐具避让，完整环境软管物理仍待实现。 |
-| [soap-dispenser.blend](../../Assets/Tools/soap-dispenser.blend)、[soap-dispenser.glb](../../Assets/Tools/soap-dispenser.glb) | 泵瓶模型、按压动画及出液节点；尚无拿瓶和施液判定。 |
+| [soap-dispenser.blend](../../Assets/Tools/soap-dispenser.blend)、[soap-dispenser.glb](../../Assets/Tools/soap-dispenser.glb) | 泵瓶模型、按压动画及出液节点；第28步原瓶独占拿取与归位已验收；施液仍待第29步。 |
 | [sponge-standard.blend](../../Assets/Tools/sponge-standard.blend)、[sponge-standard.glb](../../Assets/Tools/sponge-standard.glb) | 海绵模型、材质及形态资源；尚无湿润或擦洗状态。 |
 | [dish-rack-and-tray.blend](../../Assets/Kitchen/dish-rack-and-tray.blend) | 沥水架和托盘共用的编辑源文件。 |
 | [dish-rack.glb](../../Assets/Kitchen/dish-rack.glb) | 沥水架独立导出，含 Rack_Slot_01～06 和 Rack_Cup_Slot_01～02 定位节点。 |
@@ -363,7 +372,7 @@ Assets/Tools/Textures 中 sponge-foam、sponge-pad 各自的 basecolor、normal�
 | --- | --- |
 | [game-design-document.md](game-design-document.md) | 当前目标玩法与验收规则，包括 WASD、两种持有状态、清洗、泡沫评分与 MVP 边界；不能据此推断功能已完成。 |
 | [tech-stack.md](tech-stack.md) | 固定工具链、运行状态与配置分离、交互、存档和验证方案。 |
-| [implementation-plan.md](implementation-plan.md) | 62个实施步骤与验证条件，第1～27步及追加需求已通过；下一项第28步单独拿取泵瓶，尚未开始。 |
+| [implementation-plan.md](implementation-plan.md) | 62个实施步骤与验证条件，第1～28步及追加需求已通过；下一项第29步单次泵压施液。 |
 | [progress.md](progress.md) | 实际完成记录、测试执行者及来源、当前状态与后续衔接。 |
 | [architecture.md](architecture.md) | 当前文件职责、依赖和重建边界；新增或改变职责时更新。 |
 | [Docs/README.md](../README.md) | 文档导航，连接 memory-bank、资产说明、场景说明与参考图。 |

@@ -1,12 +1,12 @@
 # 开发进度
 
-> 更新日期：2026-12-01（Asia/Shanghai）｜已验收：第 1～27 步及追加需求｜下一项：第28步单独拿取泵瓶
+> 更新日期：2026-12-01（Asia/Shanghai）｜已验收：第 1～28 步及追加需求｜下一项：第29步单次泵压施液
 
 ## 当前状态
 
-第1～27步及G物理松手、无预览等追加需求已由用户验证通过。第25、26步已接入独立生产清洁状态、区域渐淡／清洁度显示及实际喷水清残渣。第27步湿海绵清残渣已于2026-12-01通过用户验收：普通模式持续擦动、沉浸模式按住左键且实际移动鼠标时有效，初始速度为喷水的一半。油渍、施液、泡沫及订单仍按后续步骤实施；此前记录保留当时验收范围。
+第1～28步及G物理松手、无预览等追加需求已由用户验证通过。第25、26步已接入独立生产清洁状态、区域渐淡／清洁度显示及实际喷水清残渣。第27步湿海绵清残渣已于2026-12-01通过用户验收：普通模式持续擦动、沉浸模式按住左键且实际移动鼠标时有效，初始速度为喷水的一半。第28步独占拿瓶与E归位已于2026-12-01通过用户验收。油渍、施液、泡沫及订单仍按后续步骤实施；此前记录保留当时验收范围。
 
-执行依据为 [实施计划](implementation-plan.md)、[游戏设计文档 0.27](game-design-document.md)和[技术栈 0.23](tech-stack.md)。[architecture.md](architecture.md)描述当前职责。历史记录保留当时范围：旧水槽位／预览由第 14 步覆盖，普通右键旋转由第 16 步中键覆盖，模糊与完整暂停由第 17、18 步接入；第 19 步将沉浸接触改为完整前景遮挡，第 20 步增加普通 E 的龙头优先级。第 21～23 步接入归位水流、真实海绵润湿与手持喷水；接触、出水或湿润均不代表餐具已洗净。
+执行依据为 [实施计划](implementation-plan.md)、[游戏设计文档 0.28](game-design-document.md)和[技术栈 0.24](tech-stack.md)。[architecture.md](architecture.md)描述当前职责。历史记录保留当时范围：旧水槽位／预览由第 14 步覆盖，普通右键旋转由第 16 步中键覆盖，模糊与完整暂停由第 17、18 步接入；第 19 步将沉浸接触改为完整前景遮挡，第 20 步增加普通 E 的龙头优先级。第 21～23 步接入归位水流、真实海绵润湿与手持喷水；接触、出水或湿润均不代表餐具已洗净。
 
 ## 第 1 步：确认现有基线
 
@@ -1200,8 +1200,32 @@ F5：E开水，拿起海绵，瞄准归位水流按住左键直至HUD显示湿�
 
 本次发布复核10份改动Markdown文档的627个本地链接，均存在；脚本／UID／输入映射数量与以上记录一致，Git空白检查通过。截图归档与文档更新未改动已验证的运行时代码。
 
+## 第28步：单独拿取泵瓶（2026-12-01，已验收）
+
+2026-12-01复用原SoapDispenser，而非生成新瓶。WorldCleaningTools在环境表面组装后移除其SurfaceCollision，将原视觉包装为匿名[soap_bottle.gd](../../Scripts/Tools/soap_bottle.gd)的StaticBody3D，物理工具层8、掩码0；9个网格、透明瓶壳、液体、按压动画、出液节点及原资产不变。DishTargeting增加SOAP_BOTTLE及query_soap，执行前重查2米内首个真实表面；持瓶RID从世界查询排除，原位不留幽灵碰撞。
+
+空手瞄准瓶身按E拿到左手，右手保持空；HandItem使用单位局部朝向及既有手边空间／近裁剪求解，拒绝空间不足。实际hands决定SOAP_BOTTLE，更新既有FaucetSwitch.state.soap_bottle_is_held。持瓶E专用于归位，原瓶位中心必须在画面内、距相机1.5米内且无遮挡，真实瓶身体积也须有空间；允许台面支撑接触0.2 mm容差，成功恢复同一节点及完整home_pose，失败保持持瓶并解释原因。持瓶E瞄准龙头也不会切换供水；Q、G、F和数字键不归位、不丢瓶或换工具。
+
+持瓶仍可WASD移动、鼠标环顾和右键临时放大。Esc／失焦沿用真实场景暂停，保留瓶身与所有场景姿态，明确继续后旧输入不重放；归位及模式切换恢复FOV。新玩法实例使用独立ToolState并将原瓶恢复归位。未实施泵压、施液、油渍或泡沫，不改变餐具状态与占用，F6仍为原固定展示。
+
+新增[verify_soap_bottle.gd](../../Tools/verify_soap_bottle.gd)及UID，最终无头／Compatibility图形均输出SOAP_BOTTLE_OK。覆盖真实E／回声、原节点与RID／9网格、原生持瓶像素、旧位置碰撞移除、盘／杯／双盘杯／海绵／喷头／组合独占、按下前旧目标及超距／前景／手边空间拒绝、归位画面可见／遮挡／占用、先归工具再新按E拿瓶、持瓶E优先于龙头、30／120 Hz行走与观察／缩放、真实Esc／失焦／继续按钮、持瓶重开及F6隔离。14项相关无头回归通过：GAME_INPUT_OK、DISH_TARGETING_OK、DUAL_WIELD_OK、WORLD_TOOL_USE_OK、MOUSE_LOOK_OK、GAME_PAUSE_OK、IMMERSION_FOCUS_OK、FAUCET_SWITCH_OK、FAUCET_WATER_OK、SPONGE_WETTING_OK、HELD_SPRAYER_OK、SPONGE_CLEANING_OK、SPRAY_CLEANING_OK、RUNTIME_STATE_OK。
+
+最终导入与默认入口启动通过；当前29份验证脚本、65个唯一GDScript UID、3个着色器UID、18个输入映射。实施阶段已检查9份改动Markdown的600个本地链接，均存在，UID唯一性及Git空白检查通过。6张原生图保存在忽略的Temp，包含home、held、returned、out-of-range与两种暂停。已查看拿取前、手持及超距代表图；未在当前编辑器手动按F5，未重测完整性能。用户于2026-12-01明确确认第28步“验证通过，更新文档，并上传至GitHub”，未另附逐项原始日志。以上为AI在实施阶段实际执行的检查，用户验收来源与AI自动／图形验证分别记录；保留原有project.godot排序改动且不纳入本步提交。
+
+```powershell
+$godotExe = 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'
+& $godotExe --headless --path . --script Tools/verify_soap_bottle.gd
+& $godotExe --path . --script Tools/verify_soap_bottle.gd -- --capture
+```
+
+F5：先放下餐具并归回工具，空手走近水槽右侧泵瓶，瞄准瓶身按E。检查持瓶行走、环顾与右键放大，F／G／Q／1／2／3不会丢瓶或换工具。走远或让原位被遮挡时E保持持瓶并提示；原瓶位中心在画面内、1.5米内无遮挡且有空间后E归位。再检查Esc／失焦和继续后的持瓶保留。左键施液仍待第29步。
+
+验收后同步五份memory-bank、文档导航、玩法入口、泵瓶资产接入说明及AGENTS.md；设计文档0.28、技术栈0.24，保留原62步编号。归档[原位](../scenes/kitchen-game/step28-home.png)、[持瓶](../scenes/kitchen-game/step28-held.png)、[归位](../scenes/kitchen-game/step28-returned.png)、[超距拒绝](../scenes/kitchen-game/step28-out-of-range.png)、[Esc暂停](../scenes/kitchen-game/step28-paused-30.png)及[失焦暂停](../scenes/kitchen-game/step28-paused-120.png)，6张与最终原捕获的SHA256一致。本次验收文档与截图归档未修改已验证的运行时代码，泵压施液仍留在第29步。
+
+本次验收发布复核9份改动Markdown文档的623个本地链接，均存在；脚本／UID／输入映射数量与记录一致，Git空白检查通过。
+
 ## 后续衔接
 
-第27步已通过用户验收。下一项为第28步单独拿取泵瓶，再接施液、擦油渍和冲泡沫。它们须按region_id消费同一权威DishState，不能将可变进度写回共享配置，不能以整数显示值授权入架。
+第28步已通过用户验收。下一项为第29步单次泵压施液，再接擦油渍和冲泡沫。它们须按region_id消费同一权威DishState，不能将可变进度写回共享配置，不能以整数显示值授权入架。
 
 保留第 19 步的完整前景遮挡与公共接触数据，后续清洗层须消费同一次有效命中并检查供水／湿润／施液条件。订单须协调唯一占用并清理独立 motion_body；新的持续更新服从暂停，评分、保存及完整性能目标继续按后续步骤验证。

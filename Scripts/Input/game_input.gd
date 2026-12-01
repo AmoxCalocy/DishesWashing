@@ -145,7 +145,10 @@ func _dispatch(action: StringName, pressed: bool) -> void:
 			if hand_mode in [HandMode.CARRYING, HandMode.CLOSE_UP]:
 				command_requested.emit(&"toggle_close", true)
 		&"game_interact":
-			if hand_mode in [HandMode.EMPTY, HandMode.CARRYING] and target == Target.FAUCET:
+			if hand_mode == HandMode.SOAP_BOTTLE:
+				_release_primary()
+				command_requested.emit(&"return_soap", true)
+			elif hand_mode in [HandMode.EMPTY, HandMode.CARRYING] and target == Target.FAUCET:
 				_release_primary()
 				command_requested.emit(&"toggle_faucet", true)
 			elif hand_mode == HandMode.CARRYING and selected_tool != ToolState.Tool.NONE and target == Target.DISH and not carrying_dish:

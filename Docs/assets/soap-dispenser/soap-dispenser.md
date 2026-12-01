@@ -89,7 +89,7 @@ Soap_Dispenser
 
 接液预览使用已交付的 [110 × 70 × 32 mm 标准海绵](../sponge-standard/sponge-standard.md)。将海绵根节点的世界变换设为 `Sponge_Dose_Pose` 的世界变换，保持黄色层朝上、绿色擦洗层朝下；海绵顶面高度为瓶底以上 195 mm。完全压下时，出液点距黄色顶面约 17 mm，向下射线命中黄色层。海绵放在瓶子前方，其后缘与瓶身留有间距。
 
-按现有[游戏设计](../../game-design-document.md)，补充洗洁精在未拿起或普通拿起状态进行；近距离清洁时需先返回普通拿起。当前只交付模型、定位与按压动画，尚未实现 E 键交互、海绵补液状态、水滴、泡沫、声音或碰撞。
+上述海绵接液图属于历史资产预览；现行[游戏设计](../../memory-bank/game-design-document.md)要求先放下餐具并归回工具，单独拿瓶向餐具施液。第28步原瓶E拿取及归位已于2026-12-01通过用户验收；泵压施液、泡沫与声音仍待后续，模型原有动画与定位点继续保留。
 
 ## 验证与范围
 
@@ -111,3 +111,9 @@ Soap_Dispenser
 ```powershell
 & 'D:\Blender\blender.exe' --background --factory-startup --python-exit-code 1 --python 'Tools/build_soap_dispenser.py'
 ```
+
+## 独占拿取与归位（第28步，2026-12-01已验收）
+
+玩法将同一SoapDispenser移入匿名[soap_bottle.gd](../../../Scripts/Tools/soap_bottle.gd)包装，不复制瓶身、液体、泵头或动画；移除旧环境碰撞，以原模型三角面在物理工具层8查询。空手2米内瞄准E拿到左手，右手保持空，HandItem与原近裁剪／空间求解保证持有可见；不能同持餐具或清洗工具。右键放大、WASD行走和鼠标环顾继续可用。
+
+持瓶E归位要求原位中心在画面内、1.5米内无遮挡且瓶身体积空间未被占用，成功恢复原父节点及完整姿态，失败保持持瓶并提示。同一FaucetSwitch.state记录持瓶资格，暂停保留、新玩法恢复归位。SOAP_BOTTLE_OK无头／图形及14项相关回归通过；6张图留在Temp并归档，见[原位](../../scenes/kitchen-game/step28-home.png)、[持瓶](../../scenes/kitchen-game/step28-held.png)、[归位](../../scenes/kitchen-game/step28-returned.png)及[超距拒绝](../../scenes/kitchen-game/step28-out-of-range.png)；原资产、生成器和F6未改。泵压动画仍闲置，出液节点供第29步施液使用，详见[进度记录](../../memory-bank/progress.md)。

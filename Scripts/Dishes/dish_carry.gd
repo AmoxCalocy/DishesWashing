@@ -13,6 +13,7 @@ const DISTANCE_STEP: float = 0.02
 const ROTATION_STEP: float = PI / 60.0
 const MAX_SCRUB_INTERVAL: float = 0.05
 const WorldTools = preload("res://Scripts/Tools/world_cleaning_tools.gd")
+const SoapBottle = preload("res://Scripts/Tools/soap_bottle.gd")
 
 @export var input_path: NodePath
 @export var targeting_path: NodePath
@@ -102,6 +103,9 @@ func held_tool() -> CleaningTool:
 		if item != null and item.node is CleaningTool:
 			return item.node as CleaningTool
 	return null
+
+func held_soap() -> SoapBottle:
+	return hands[0].node as SoapBottle if hands[0] != null else null
 
 func is_using_tool() -> bool:
 	return _using and not game_input.interface_open and game_input.hand_mode in [GameInput.HandMode.CARRYING, GameInput.HandMode.CLOSE_UP]
@@ -234,6 +238,10 @@ func _on_command_requested(command: StringName, pressed: bool) -> void:
 	if not pressed or game_input.interface_open or game_input.hand_mode == GameInput.HandMode.TRANSITION:
 		return
 	match command:
+		&"pickup_soap":
+			_pickup_soap()
+		&"return_soap":
+			_return_soap()
 		&"pickup_dish", &"pickup_tool":
 			_pickup(command)
 		&"drop_dish":
@@ -295,6 +303,42 @@ func _pickup(command: StringName) -> void:
 func _anchor(side: int) -> Marker3D:
 	return anchor if side == 0 else right_anchor
 
+func _pickup_soap() -> void:
+	if game_input.hand_mode != GameInput.HandMode.EMPTY or held_count() != 0:
+		return
+	var bottle: SoapBottle = targeting.query_soap()
+	if bottle == null:
+		return
+	var item := HandItem.new(bottle)
+	item.rotation = Basis.IDENTITY
+	if not _solve_pose(item, 0):
+		message_requested.emit("手边空间不足，请稍微后退")
+		return
+	hands[0] = item
+	bottle.reparent(anchor)
+	bottle.global_transform = item.safe_pose
+	_sync_inventory()
+
+func _return_soap() -> void:
+	if game_input.hand_mode != GameInput.HandMode.SOAP_BOTTLE:
+		return
+	var bottle: SoapBottle = held_soap()
+	if bottle == null:
+		return
+	if not bottle.can_return(camera, targeting.excluded_bodies):
+		message_requested.emit("请靠近并让泵瓶原位出现在画面内，保持无遮挡")
+		return
+	# The original bottle rests directly on the counter; allow its support contact.
+	var space_pose: Transform3D = bottle.home_pose
+	space_pose.origin.y += 0.0002
+	if not PlacementRules._has_space(hands[0], space_pose, camera):
+		message_requested.emit("泵瓶原位被挡住，请先移开物品")
+		return
+	bottle.reparent(bottle.home_parent)
+	bottle.global_transform = bottle.home_pose
+	hands[0] = null
+	_sync_inventory()
+
 func _sync_inventory() -> void:
 	if get_selected_dish_item() == null:
 		selected_dish_hand = -1
@@ -308,7 +352,10 @@ func _sync_inventory() -> void:
 			targeting.excluded_bodies.append((item.node as CollisionObject3D).get_rid())
 	game_input.carrying_dish = held_dish != null
 	var tool: CleaningTool = held_tool()
-	game_input.set_context(GameInput.HandMode.CARRYING if held_count() > 0 else GameInput.HandMode.EMPTY, GameInput.Target.NONE, tool.tool_kind if tool != null else ToolState.Tool.NONE)
+	var mode: GameInput.HandMode = GameInput.HandMode.SOAP_BOTTLE if held_soap() != null else (GameInput.HandMode.CARRYING if held_count() > 0 else GameInput.HandMode.EMPTY)
+	if water != null:
+		water.faucet.state.soap_bottle_is_held = held_soap() != null
+	game_input.set_context(mode, GameInput.Target.NONE, tool.tool_kind if tool != null else ToolState.Tool.NONE)
 	inventory_changed.emit()
 
 func _physics_process(delta: float) -> void:
@@ -471,6 +518,8 @@ func _solve_pose(item: HandItem, side: int) -> bool:
 	return true
 
 func _enter_close() -> void:
+	if game_input.hand_mode != GameInput.HandMode.CARRYING:
+		return
 	var item: HandItem = _dish_item()
 	var tool: CleaningTool = held_tool()
 	if item == null or tool == null:

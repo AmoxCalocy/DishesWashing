@@ -215,6 +215,13 @@ func verify() -> void:
 	tap_key(KEY_2)
 	tap_key(KEY_3)
 	check(commands.is_empty(), "Holding soap must block close-up and other tools.")
+	for target in [GameInput.Target.NONE, GameInput.Target.DISH, GameInput.Target.FAUCET, GameInput.Target.CLEANING_TOOL, GameInput.Target.SOAP_BOTTLE]:
+		router.set_context(GameInput.HandMode.SOAP_BOTTLE, target)
+		commands.clear()
+		send_key(KEY_E, true)
+		send_key(KEY_E, true, true)
+		send_key(KEY_E, false)
+		check(commands == [&"return_soap"], "Held-bottle E requests only one return, regardless of the aimed target; it cannot toggle or pick up.")
 	router.set_context(GameInput.HandMode.CARRYING, GameInput.Target.NONE)
 	commands.clear()
 	for code in [KEY_1, KEY_2, KEY_3, KEY_F, KEY_TAB, KEY_4, KEY_R]:

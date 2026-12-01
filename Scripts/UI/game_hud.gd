@@ -1,5 +1,6 @@
 extends CanvasLayer
 
+const SoapBottle = preload("res://Scripts/Tools/soap_bottle.gd")
 @export var input_path: NodePath
 @export var targeting_path: NodePath
 @export var carry_path: NodePath
@@ -29,6 +30,7 @@ func _ready() -> void:
 		targeting.tool_changed.connect(_show_tool)
 		targeting.faucet_changed.connect(_show_faucet)
 		targeting.water_changed.connect(_show_water)
+		targeting.soap_changed.connect(_show_soap)
 	if not faucet_path.is_empty():
 		(get_node(faucet_path) as FaucetSwitch).state_changed.connect(_on_faucet_state_changed)
 
@@ -55,6 +57,8 @@ func _show_tool(tool: CleaningTool) -> void:
 	if tool != null:
 		target_name.visible = true
 		target_name.text = _tool_name(tool) + " · E 归回手中工具" if carry != null and carry.held_tool() != null else "左键 / E 拿取" + _tool_name(tool)
+		if game_input.hand_mode == GameInput.HandMode.SOAP_BOTTLE:
+			target_name.text = _tool_name(tool) + " · 请先归位泵瓶"
 	else:
 		var targeting := get_node(targeting_path) as DishTargeting
 		_show_target(targeting.current_dish)
@@ -69,6 +73,8 @@ func _show_faucet(faucet: FaucetSwitch) -> void:
 	if faucet != null:
 		target_name.visible = true
 		target_name.text = faucet.get_interaction_text()
+		if game_input.hand_mode == GameInput.HandMode.SOAP_BOTTLE:
+			target_name.text = "水龙头 · 请先归位泵瓶"
 	else:
 		var targeting := get_node(targeting_path) as DishTargeting
 		_show_tool(targeting.current_tool)
@@ -99,6 +105,16 @@ func _show_water(source: FaucetWater) -> void:
 		target_name.text = "水流 · 海绵已湿润" if source.faucet.state.sponge_is_wet else "水流 · 按住左键润湿海绵"
 	else:
 		target_name.text = "水流 · 拿起海绵后按住左键润湿"
+	if game_input.hand_mode == GameInput.HandMode.SOAP_BOTTLE:
+		target_name.text = "水流 · 请先归位泵瓶"
+
+func _show_soap(bottle: SoapBottle) -> void:
+	if bottle == null:
+		var targeting := get_node(targeting_path) as DishTargeting
+		_show_water(targeting.current_water)
+		return
+	target_name.visible = true
+	target_name.text = bottle.display_name + (" · E 拿取" if game_input.hand_mode == GameInput.HandMode.EMPTY else " · 请先放下餐具并归回工具")
 
 func _process(delta: float) -> void:
 	if not get_tree().paused:
@@ -153,7 +169,9 @@ func _refresh_inventory() -> void:
 	hand_status.text = "左手：%s    右手：%s" % names
 	if _message_time_left > 0.0:
 		return
-	if game_input.hand_mode == GameInput.HandMode.CLOSE_UP:
+	if game_input.hand_mode == GameInput.HandMode.SOAP_BOTTLE:
+		hand_hint.text = "独占持瓶 · WASD 移动 / 鼠标环顾 · 右键放大 · 原瓶位在画面内且 1.5 米内无遮挡时 E 归位"
+	elif game_input.hand_mode == GameInput.HandMode.CLOSE_UP:
 		hand_hint.text = ("左键按住操作喷头" if game_input.selected_tool == ToolState.Tool.SPRAYER else "左键按住并移动擦洗") + " · 中键拖动或 Q / E 旋转 · 滚轮调距 · F 返回搬运"
 	elif game_input.hand_mode == GameInput.HandMode.TRANSITION:
 		hand_hint.text = "正在切换视角"
@@ -166,7 +184,7 @@ func _refresh_inventory() -> void:
 	elif carry.selected_dish != null:
 		hand_hint.text = "G 松手放下餐具 · 中键拖动旋转 · 左键 / E 拿取 · 1 / 2 选择餐具"
 	else:
-		hand_hint.text = "瞄准餐具或清洗工具，左键拿取" + (" · E 归回工具" if carry.held_tool() != null else "")
+		hand_hint.text = "瞄准餐具或清洗工具，左键 / E 拿取 · 泵瓶用 E 单独拿取"
 
 func _refresh() -> void:
 	if game_input.interface_open or game_input.hand_mode in [GameInput.HandMode.CLOSE_UP, GameInput.HandMode.TRANSITION]:
@@ -174,6 +192,10 @@ func _refresh() -> void:
 	crosshair.visible = not game_input.interface_open and game_input.hand_mode not in [GameInput.HandMode.CLOSE_UP, GameInput.HandMode.TRANSITION]
 	menu.visible = game_input.interface_open
 	_refresh_inventory()
+	if not targeting_path.is_empty():
+		var targeting := get_node(targeting_path) as DishTargeting
+		if targeting.current_soap != null and game_input.hand_mode != GameInput.HandMode.SOAP_BOTTLE:
+			_show_soap(targeting.current_soap)
 	if menu.visible:
 		resume_button.grab_focus()
 	else:

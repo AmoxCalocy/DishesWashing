@@ -2,9 +2,11 @@ extends Node3D
 ## Wrap existing visuals after environment collision assembly, before targeting starts.
 
 @export var kitchen_path: NodePath
+const SoapBottle = preload("res://Scripts/Tools/soap_bottle.gd")
 const MAX_HOSE_LENGTH: float = 2.0
 const HOSE_RADIUS: float = 0.0045
 var sprayer: CleaningTool
+var soap_bottle: SoapBottle
 var hose: MeshInstance3D
 var hose_shape: CollisionShape3D
 var hose_exit: Node3D
@@ -18,6 +20,18 @@ var _hose_probe: SphereShape3D
 func _ready() -> void:
 	process_physics_priority = 1
 	var kitchen: Node = get_node(kitchen_path)
+	var bottle := kitchen.get_node("Models/SoapDispenser") as Node3D
+	bottle.get_node("SurfaceCollision").free()
+	soap_bottle = SoapBottle.new()
+	soap_bottle.name = "SoapBottle"
+	soap_bottle.home_parent = bottle.get_parent() as Node3D
+	soap_bottle.home_pose = bottle.global_transform
+	soap_bottle.collision_layer = MeshSurfaceCollision.TOOL_LAYER
+	soap_bottle.collision_mask = 0
+	soap_bottle.home_parent.add_child(soap_bottle)
+	soap_bottle.global_transform = soap_bottle.home_pose
+	bottle.reparent(soap_bottle)
+	MeshSurfaceCollision.add_shapes(soap_bottle, bottle)
 	var sponge := kitchen.get_node("Models/Sponge") as Node3D
 	sponge.get_node("SurfaceCollision").free()
 	_wrap(sponge, ToolState.Tool.SPONGE, "海绵")
