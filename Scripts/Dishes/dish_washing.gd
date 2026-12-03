@@ -10,7 +10,7 @@ const RegionState = preload("res://Scripts/State/stain_region_state.gd")
 @export_range(0.01, 10.0, 0.01) var soapy_sponge_residue_per_second: float = 0.75
 @export_range(0.01, 10.0, 0.01) var sponge_oil_per_second: float = 0.5
 @export_range(0.01, 10.0, 0.01) var sponge_foam_per_second: float = 1.0
-@export_range(0.01, 10.0, 0.01) var spray_foam_per_second: float = 1.0
+@export_range(0.01, 10.0, 0.01) var spray_foam_per_second: float = 2.0
 
 var _last_sponge_reason: StringName
 

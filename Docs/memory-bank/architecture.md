@@ -1,6 +1,6 @@
 # 项目架构与文件职责
 
-> 更新日期：2026-12-03｜第1～33步及追加需求已验收｜下一步：第34步清洁节奏与时间一致性检查
+> 更新日期：2026-12-03｜第1～34步及追加需求已验收｜下一步：第35步配置两种基础订单
 
 ## 当前实现边界
 
@@ -8,7 +8,13 @@
 
 单独打开 kitchen-demo.tscn 按 F6，仍由 [kitchen_viewer.gd](../../Scripts/kitchen_viewer.gd)控制展示。两个入口分别实例化节点，原展示场景与浏览脚本未改；场景不在运行时打开 Blender 总场景或执行建模脚本。
 
-第1～33步及追加需求已验收，当前已有行走、双持、G物理松手、F沉浸、暂停、真实接触、供水、润湿、区域污渍、施液、残渣／油渍去除、附着泡沫与定点冲净，完整清洁中断链路已通过整体专项及用户验收。FaucetSwitch拥有同一ToolState，DishCarry提供同一权威餐具状态，未知清洁度不能入架。OrderState、评分和结算尚未接入；具体实施与验收来源见[progress.md](progress.md)。
+第1～34步及追加需求已验收，当前已有行走、双持、G物理松手、F沉浸、暂停、真实接触、供水、润湿、区域污渍、施液、残渣／油渍去除、附着泡沫与定点冲净，完整清洁中断和时间一致性已通过专项及用户验收。冲泡沫按用户体验反馈提高为2.0量／秒。FaucetSwitch拥有同一ToolState，DishCarry提供同一权威餐具状态，未知清洁度不能入架。下一步为第35步基础订单配置；OrderState、评分和结算尚未接入，具体实施与验收来源见[progress.md](progress.md)。
+
+### 清洁节奏与独立计时（第34步，已验收）
+
+新增[verify_cleaning_timing.gd](../../Tools/verify_cleaning_timing.gd)及UID，继承原冲泡沫专项，以真实泵压、润湿、两态接触和换工具完成盘杯清洗。独立观察节点在清洗更新后累计物理delta、记录原区域进度和实际画面帧率；鼠标驱动支持10／60 Hz，在30／120 Hz物理更新及30／120画面上限的5种组合中测量50个速率窗口，再对盘正背8区与杯底／内壁6区完整清零。完整流程区分有效接触、自动操作物理时间和墙钟时间，结果及测量边界见progress.md。
+
+计时夹具仅在自身进程临时关闭垂直同步并恢复，隔离系统鼠标／回位事件对确定性回放的干扰；回放仍经原GameInput、DishCarry、FaucetWater和DishWashing，不注入生产进度，不改变游戏输入或增加运行时组件。[DishWashing](../../Scripts/Dishes/dish_washing.gd)本次唯一运行时调整为spray_foam_per_second=2.0，固定容量1的区域约0.5秒冲净；sponge_foam_per_second仍为1.0，污渍速率与清洁／入架判定保持。原[冲泡沫专项](../../Tools/verify_foam_rinsing.gd)同步2.0独立预期及短计时窗口；最终数据和4张完成态原图归档于Docs/scenes/kitchen-game。
 
 ### 完整清洁中断验证（第33步，已验收）
 
@@ -16,11 +22,11 @@
 
 停止与冻结仍由原组件分别负责：GameInput结束旧使用、旋转和模式输入；DishCarry清空接触、润湿意图及当帧擦洗时间；GamePause冻结场景树及绑定过渡；FaucetWater冻结可见水流并在继续后重验供水；SoapApplication保留暂停瞬间泵头／喷流，继续后取消旧泵压而不撤销已提交资格。模式、工具、旋转、暂停和失焦后须新按键；普通工具／沉浸海绵的既定离面重入规则保持。固定归位水流可按开关恢复，不能等同于恢复手持使用或被动清洗。
 
-当前36份验证脚本、73个唯一GDScript UID、4个着色器UID与18个输入映射；实际自动／图形检查与用户验收记录在progress.md中分别保存。
+当前37份验证脚本、74个唯一GDScript UID、4个着色器UID与18个输入映射；实际自动／图形检查与用户验收记录在progress.md中分别保存。
 
 ### 定点冲泡沫（第32步，已验收）
 
-原[DishWashing](../../Scripts/Dishes/dish_washing.gd)在物理优先级3新增spray_foam_per_second=1.0。原喷头主动使用、同帧FaucetWater为HELD且flowing、有效接触及同件权威餐具／区域ID和类型匹配后，按delta减少当前区域foam_amount，夹在0与同一RegionState.FOAM_CAPACITY之间。区域认证移到污渍类型分支前，冲泡沫先于喷水不除油的返回，所以油区可冲泡沫而油渍量保持；残渣仍独立按0.30量／秒去除。
+原[DishWashing](../../Scripts/Dishes/dish_washing.gd)在物理优先级3新增spray_foam_per_second，第32步初始为1.0，第34步按用户反馈调整为当前2.0。原喷头主动使用、同帧FaucetWater为HELD且flowing、有效接触及同件权威餐具／区域ID和类型匹配后，按delta减少当前区域foam_amount，夹在0与同一RegionState.FOAM_CAPACITY之间。区域认证移到污渍类型分支前，冲泡沫先于喷水不除油的返回，所以油区可冲泡沫而油渍量保持；残渣仍独立按0.30量／秒去除。
 
 泡沫减少不改变清洁度、实际95%门槛、施液资格、初始量、权重或占用；不要求海绵湿润／施液资格，DOCKED水流不授权被动冲净。实际喷嘴水路、距离、软管、前景与暂停验证继续由原组件负责，不新增射线或状态副本。DishStains与GameHUD读取同一余量，零量隐藏原泡沫网格，切换／旋转／F／暂停／G及再拿取保留部分余量和身份。
 
@@ -28,7 +34,7 @@
 
 ### 附着泡沫（第31步，已验收）
 
-当前清洗平衡已按用户新要求调整：[DishWashing](../../Scripts/Dishes/dish_washing.gd)保留sponge_residue_per_second=0.5和sponge_oil_per_second=0.5，将spray_residue_per_second改为0.3，新增soapy_sponge_residue_per_second=0.75。只在同帧原湿海绵、FOOD_RESIDUE及当前匹配DishState.detergent_applied成立时使用0.75；仍经原region／progress身份与类型认证后才写剩余量。水不获得施液加速，另一件未施液餐具仍为0.5；泡沫按独立1.0量／秒和固定上限1处理，湿润／运动／首表面／暂停与95%门槛不变。已有[擦油专项](../../Tools/verify_oil_cleaning.gd)追加两态／两手／30与120 Hz的真实施液残渣速率、油渍对照及邻件隔离；喷水专项等待预算按配置速率估算，实际速率断言使用新0.3预期。
+当前清洗平衡已按用户新要求调整：[DishWashing](../../Scripts/Dishes/dish_washing.gd)保留sponge_residue_per_second=0.5和sponge_oil_per_second=0.5，将spray_residue_per_second改为0.3，新增soapy_sponge_residue_per_second=0.75。只在同帧原湿海绵、FOOD_RESIDUE及当前匹配DishState.detergent_applied成立时使用0.75；仍经原region／progress身份与类型认证后才写剩余量。水不获得施液加速，另一件未施液餐具仍为0.5；泡沫起泡独立按1.0量／秒、冲净按2.0量／秒和固定上限1处理，湿润／运动／首表面／暂停与95%门槛不变。已有[擦油专项](../../Tools/verify_oil_cleaning.gd)追加两态／两手／30与120 Hz的真实施液残渣速率、油渍对照及邻件隔离；喷水专项等待预算按配置速率估算，实际速率断言使用新0.3预期。
 
 [StainRegionState](../../Scripts/State/stain_region_state.gd)的foam_amount使用固定FOAM_CAPACITY=1，get_foam_fraction只读夹取而不修写异常输入。[DishState](../../Scripts/State/dish_state.gd)新增get_foam_fraction／get_foam_percent，以区域foam_weight汇总0～1比例，零权重返回0；与初始污渍量、施液次数及清洁度解耦。GameHUD的同一Cleanliness标签追加“泡沫残留”，未知状态显示未知，仍使用原实际95%门槛。
 
@@ -292,6 +298,7 @@ ImmersionFocus 的 CanvasLayer 为 1，低于 HUD 的 10；背景 ColorRect 与�
 
 | 脚本 | 当前范围与成功标识 |
 | --- | --- |
+| [verify_cleaning_timing.gd](../../Tools/verify_cleaning_timing.gd) | 实际物理／画面／鼠标频率独立对照、两态50个速率窗口、原盘杯全部污渍与泡沫清零、有效接触及自动流程计时、原生截图和JSON数据；CLEANING_TIMING_OK |
 | [verify_cleaning_interruptions.gd](../../Tools/verify_cleaning_interruptions.gd) | 真实清洁链路52项中断、润湿／施液生效边界、F过渡暂停、原工具往返、全局清洁状态及水流／泵压时钟冻结、原输入例外与新按键恢复；CLEANING_INTERRUPTION_OK |
 | [verify_foam_rinsing.gd](../../Tools/verify_foam_rinsing.gd) | 真实起泡后逐区手持冲净、14区域原生像素、加权余量、两态／左右手／30及120 Hz、污渍与资格独立、实例隔离、供水／水路／前景／状态拒绝、暂停／F／G保留与新实例；FOAM_RINSING_OK |
 | [verify_soap_application.gd](../../Tools/verify_soap_application.gd) | 原泵压动画／动态头部查询／实际喷嘴首命中及原生喷流像素、单件资格与数据隔离、长按／连点／重复、距离／遮挡／失配／路径、中断及E／F／G保留、重开与F6隔离；SOAP_APPLICATION_OK |

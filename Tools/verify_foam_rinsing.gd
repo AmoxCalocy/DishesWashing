@@ -3,6 +3,8 @@ extends "res://Tools/verify_attached_foam.gd"
 ## godot --headless --path . --script Tools/verify_foam_rinsing.gd
 ## godot --path . --script Tools/verify_foam_rinsing.gd -- --capture
 
+const EXPECTED_RINSE_PER_SECOND: float = 2.0
+
 func capture_rinsing(name: String) -> void:
 	if DisplayServer.get_name() == "headless" or not OS.get_cmdline_user_args().has("--capture"):
 		return
@@ -168,9 +170,10 @@ func verify_rinse_time() -> void:
 				var progress: StainRegionState = carry.get_dish_state(dish).stain_regions[region.region_id]
 				var start: float = progress.foam_amount
 				var frame: int = Engine.get_physics_frames()
-				await ticks(hz / 4)
+				while Engine.get_physics_frames() - frame < maxi(1, hz / 10):
+					await ticks(1)
 				var seconds: float = float(Engine.get_physics_frames() - frame) / float(hz)
-				check(is_equal_approx(start - progress.foam_amount, seconds), "Foam rinsing must remove 1 unit per actual second at 30/120 Hz in both modes/hands.")
+				check(is_equal_approx(start - progress.foam_amount, EXPECTED_RINSE_PER_SECOND * seconds), "Foam rinsing must remove 2 units per actual second at 30/120 Hz in both modes/hands.")
 				await stop_spray()
 				foam_unchanged(before, dish, region.region_id)
 				unchanged(dirt)
@@ -195,7 +198,7 @@ func verify_rinse_time() -> void:
 	var frame: int = Engine.get_physics_frames()
 	await ticks(12)
 	var seconds: float = float(Engine.get_physics_frames() - frame) / float(Engine.physics_ticks_per_second)
-	check(is_equal_approx(dirt_start - progress.remaining_amount, 0.3 * seconds) and is_equal_approx(foam_start - progress.foam_amount, seconds), "Foam rinsing must preserve the existing independent 0.3 residue-removal rate on a still-dirty region.")
+	check(is_equal_approx(dirt_start - progress.remaining_amount, 0.3 * seconds) and is_equal_approx(foam_start - progress.foam_amount, EXPECTED_RINSE_PER_SECOND * seconds), "Faster foam rinsing must preserve the existing independent 0.3 residue-removal rate on a still-dirty region.")
 	await stop_spray()
 
 func verify_rinse_refusals() -> void:
