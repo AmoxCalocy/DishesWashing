@@ -1,6 +1,6 @@
 # 项目架构与文件职责
 
-> 更新日期：2026-12-03｜第1～32步及追加需求已验收｜下一步：第33步完整清洁中断验证
+> 更新日期：2026-12-03｜第1～33步及追加需求已验收｜下一步：第34步清洁节奏与时间一致性检查
 
 ## 当前实现边界
 
@@ -8,7 +8,15 @@
 
 单独打开 kitchen-demo.tscn 按 F6，仍由 [kitchen_viewer.gd](../../Scripts/kitchen_viewer.gd)控制展示。两个入口分别实例化节点，原展示场景与浏览脚本未改；场景不在运行时打开 Blender 总场景或执行建模脚本。
 
-第1～32步及追加需求已验收，当前已有行走、双持、G物理松手、F沉浸、暂停、真实接触、供水、润湿、区域污渍、施液、残渣／油渍去除、附着泡沫与定点冲净。FaucetSwitch拥有同一ToolState，DishCarry提供同一权威餐具状态，未知清洁度不能入架。OrderState、评分和结算尚未接入；具体实施与验收来源见[progress.md](progress.md)。
+第1～33步及追加需求已验收，当前已有行走、双持、G物理松手、F沉浸、暂停、真实接触、供水、润湿、区域污渍、施液、残渣／油渍去除、附着泡沫与定点冲净，完整清洁中断链路已通过整体专项及用户验收。FaucetSwitch拥有同一ToolState，DishCarry提供同一权威餐具状态，未知清洁度不能入架。OrderState、评分和结算尚未接入；具体实施与验收来源见[progress.md](progress.md)。
+
+### 完整清洁中断验证（第33步，已验收）
+
+新增[verify_cleaning_interruptions.gd](../../Tools/verify_cleaning_interruptions.gd)及UID，继承冲泡沫专项的真实施液、润湿、擦洗和冲洗准备。对整套权威清洁数据作只读快照，覆盖8组盘杯／两态／左右手／30与120 Hz中的52项中断及新按键恢复；另检查润湿、施液生效边界与归位供水，核对原物品身份、稳定手位和场景／水流／泵压时钟。结果见progress.md；本步只增加验证入口，没有新增运行时组件或状态。
+
+停止与冻结仍由原组件分别负责：GameInput结束旧使用、旋转和模式输入；DishCarry清空接触、润湿意图及当帧擦洗时间；GamePause冻结场景树及绑定过渡；FaucetWater冻结可见水流并在继续后重验供水；SoapApplication保留暂停瞬间泵头／喷流，继续后取消旧泵压而不撤销已提交资格。模式、工具、旋转、暂停和失焦后须新按键；普通工具／沉浸海绵的既定离面重入规则保持。固定归位水流可按开关恢复，不能等同于恢复手持使用或被动清洗。
+
+当前36份验证脚本、73个唯一GDScript UID、4个着色器UID与18个输入映射；实际自动／图形检查与用户验收记录在progress.md中分别保存。
 
 ### 定点冲泡沫（第32步，已验收）
 
@@ -16,7 +24,7 @@
 
 泡沫减少不改变清洁度、实际95%门槛、施液资格、初始量、权重或占用；不要求海绵湿润／施液资格，DOCKED水流不授权被动冲净。实际喷嘴水路、距离、软管、前景与暂停验证继续由原组件负责，不新增射线或状态副本。DishStains与GameHUD读取同一余量，零量隐藏原泡沫网格，切换／旋转／F／暂停／G及再拿取保留部分余量和身份。
 
-新增[verify_foam_rinsing.gd](../../Tools/verify_foam_rinsing.gd)及UID，以实际施液、润湿、擦动和工具归回／拿取产生并冲洗泡沫，覆盖14区域、两态／两手／30与120 Hz、像素、状态隔离、拒绝与中断。旧泡沫专项只更新历史喷水保持断言。当前35份验证脚本、72个唯一GDScript UID、4个着色器UID、18个输入映射；实际结果与归档图见progress.md。以下旧步骤的独立接入范围不替代本节现行冲洗行为。
+新增[verify_foam_rinsing.gd](../../Tools/verify_foam_rinsing.gd)及UID，以实际施液、润湿、擦动和工具归回／拿取产生并冲洗泡沫，覆盖14区域、两态／两手／30与120 Hz、像素、状态隔离、拒绝与中断。旧泡沫专项只更新历史喷水保持断言；实际结果与归档图见progress.md。以下旧步骤的独立接入范围不替代本节现行冲洗行为。
 
 ### 附着泡沫（第31步，已验收）
 
@@ -284,6 +292,7 @@ ImmersionFocus 的 CanvasLayer 为 1，低于 HUD 的 10；背景 ColorRect 与�
 
 | 脚本 | 当前范围与成功标识 |
 | --- | --- |
+| [verify_cleaning_interruptions.gd](../../Tools/verify_cleaning_interruptions.gd) | 真实清洁链路52项中断、润湿／施液生效边界、F过渡暂停、原工具往返、全局清洁状态及水流／泵压时钟冻结、原输入例外与新按键恢复；CLEANING_INTERRUPTION_OK |
 | [verify_foam_rinsing.gd](../../Tools/verify_foam_rinsing.gd) | 真实起泡后逐区手持冲净、14区域原生像素、加权余量、两态／左右手／30及120 Hz、污渍与资格独立、实例隔离、供水／水路／前景／状态拒绝、暂停／F／G保留与新实例；FOAM_RINSING_OK |
 | [verify_soap_application.gd](../../Tools/verify_soap_application.gd) | 原泵压动画／动态头部查询／实际喷嘴首命中及原生喷流像素、单件资格与数据隔离、长按／连点／重复、距离／遮挡／失配／路径、中断及E／F／G保留、重开与F6隔离；SOAP_APPLICATION_OK |
 | [verify_soap_bottle.gd](../../Tools/verify_soap_bottle.gd) | 原泵瓶真实E拿取／归位、节点与RID／网格、原位碰撞移除、双手独占、旧目标／范围／遮挡／空间拒绝、E优先级、原生持瓶像素、30／120 Hz、Esc／失焦／真实继续按钮、重开与F6隔离；SOAP_BOTTLE_OK |

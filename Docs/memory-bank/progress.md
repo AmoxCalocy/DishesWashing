@@ -1,10 +1,10 @@
 # 开发进度
 
-> 更新日期：2026-12-03（Asia/Shanghai）｜已验收：第1～32步及追加需求｜下一步：第33步完整清洁中断验证
+> 更新日期：2026-12-03（Asia/Shanghai）｜已验收：第1～33步及追加需求｜下一步：第34步清洁节奏与时间一致性检查
 
 ## 当前状态
 
-第1～32步及G物理松手、无预览等追加需求已由用户验证通过。现有独立生产清洁状态、区域渐淡／清洁度、喷水及湿海绵去残渣、原泵瓶施液、湿海绵擦油渍、附着泡沫与定点冲净。第32步于2026-12-03通过用户验收：有效手持喷水仅减少命中区域泡沫，原材质与HUD同步；油渍及施液资格不受冲泡沫影响，仍脏残渣按原0.30量／秒同时清除。下一步为第33步完整清洁中断验证，订单和评分尚未接入；以下旧步骤保留各自当时验收范围。
+第1～33步及G物理松手、无预览等追加需求已由用户验证通过。现有独立生产清洁状态、区域渐淡／清洁度、喷水及湿海绵去残渣、原泵瓶施液、湿海绵擦油渍、附着泡沫与定点冲净。第33步于2026-12-03通过用户验收：新增整体专项验证清洁链路在过渡、旋转、暂停、失焦和实体工具切换时停止旧输入并保留进度；现有运行时代码无需修改。下一步为第34步清洁节奏与时间一致性检查，订单和评分尚未接入；以下旧步骤保留各自当时验收范围。
 
 第30步湿海绵擦油渍已于2026-12-03通过用户验收：实际施液餐具的命中油渍可由湿海绵擦除，同件资格覆盖各面并持续保留。冲泡沫及订单仍未接入；上述第29步及更早记录保留各自当时范围。
 
@@ -1427,8 +1427,34 @@ $godotExe = 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'
 
 归档[盘面满泡沫](../scenes/kitchen-game/step32-plate-foam-full.png)、[盘面半泡沫](../scenes/kitchen-game/step32-plate-foam-half.png)、[该区冲净](../scenes/kitchen-game/step32-plate-foam-zero.png)、[盘背冲净](../scenes/kitchen-game/step32-plate-back-rinsed.png)、[杯底冲净](../scenes/kitchen-game/step32-mug-bottom-rinsed.png)及[冲洗中暂停](../scenes/kitchen-game/step32-rinsing-paused.png)，6张与最终原生捕获SHA256一致；该区冲净不代表其他区域泡沫或整件污渍已清零。当前35份验证脚本、72个唯一GDScript UID、4个着色器UID及18个输入映射。
 
+## 第33步：完整清洁中断验证（2026-12-03，已验收）
+
+### 验证内容与实际结果
+
+新增[verify_cleaning_interruptions.gd](../../Tools/verify_cleaning_interruptions.gd)及UID，复用既有真实泵压、润湿、擦洗、起泡和手持冲洗夹具。每次先取得实际有效进度，再以真实输入触发中断，比较整套权威污渍／泡沫、施液、干湿、配置、占用和原实例／手位；不注入生产进度。现有GameInput、DishCarry、FaucetWater、SoapApplication和GamePause均满足停止规则，本步未修改运行时代码、清洗速度、输入映射或玩法。
+
+8组盘杯／普通与沉浸／左右手／30与120 Hz组合覆盖52项擦洗和冲洗中断：Esc、失焦、中键、沉浸Q/E和滚轮、F往返与过渡中暂停、原工具归回并换用另一工具后再取回。中断后鼠标移动不重启使用，须新按左键才重新取得进度；模式、工具、物品身份和已有污渍／泡沫保持，普通目标餐具仍留在原位置和占用中。普通工具与沉浸海绵的既定离面重入例外不变。
+
+另覆盖润湿真实接触前／后的暂停边界、施液出液前／后的暂停与失焦、泵瓶E归回及长按不重发。未生效资格不会在恢复后补发，已生效干湿／施液资格不撤销；泵头、喷流、动画时间、水流时钟与场景姿态冻结，明确继续后丢弃旧操作。归位水流按原开关恢复供水，但不被动润湿或清洗。
+
+最终无头和单窗口Compatibility图形均输出CLEANING_INTERRUPTION_OK、退出0，两次各52项矩阵检查及全部生效边界通过。8项相关无头回归通过：GAME_INPUT_OK、GAME_PAUSE_OK、CLOSE_TRANSITION_OK、DISH_MANIPULATION_OK、SPONGE_WETTING_OK、SOAP_APPLICATION_OK、HELD_SPRAYER_OK、SPONGE_AIM_OK。最终导入与默认入口启动退出0，12份最终日志无错误或警告。
+
+首轮专项辅助函数与父类重名、普通杯壁换工具后未恢复原观察站位的问题已修正；最终完整重跑通过，未放宽真实接触或资格判定，也未将失败轮次作为通过依据。本轮未在当前编辑器人工F5试玩、未重测完整性能；上述自动／图形检查与用户验收分别记录。
+
+```powershell
+$godotExe = 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'
+& $godotExe --headless --path . --script Tools/verify_cleaning_interruptions.gd
+& $godotExe --path . --script Tools/verify_cleaning_interruptions.gd -- --capture
+```
+
+### 用户验收与文档整理
+
+用户于2026-12-03在第33步完成后明确确认“验证通过，更新文档，并上传至GitHub”。据此记录本步已验收，未另收到逐项原始日志；第34步尚未开始。本次仅更新progress.md和architecture.md，并纳入新专项及UID；三份规格文档不作例行更新，原有project.godot排序改动保留在本地。
+
+32张最终原生图和完整日志保存在忽略的Temp，已查看代表画面。归档[普通喷水暂停](../scenes/kitchen-game/step33-world-spray-paused.png)、[沉浸海绵暂停](../scenes/kitchen-game/step33-close-sponge-paused.png)、[F过渡暂停](../scenes/kitchen-game/step33-transition-paused.png)、[润湿暂停](../scenes/kitchen-game/step33-wetting-paused.png)、[出液前暂停](../scenes/kitchen-game/step33-pump-before-dose-paused.png)及[出液中暂停](../scenes/kitchen-game/step33-pump-dispensing-paused.png)，6张与原捕获SHA256一致。当前36份验证脚本、73个唯一GDScript UID、4个着色器UID及18个输入映射。本次验收整理未修改或重跑已验证的专项及运行时代码。
+
 ## 后续衔接
 
-第32步定点冲泡沫已通过用户验收；下一步为第33步完整清洁中断验证，尚未开始。后续须按region_id消费同一权威DishState，不能将可变进度写回共享配置，不能以整数显示值授权入架。
+第33步完整清洁中断验证已通过用户验收；下一步为第34步清洁节奏与时间一致性检查，尚未开始。后续须按region_id消费同一权威DishState，不能将可变进度写回共享配置，不能以整数显示值授权入架。
 
 保留第 19 步的完整前景遮挡与公共接触数据，后续清洗层须消费同一次有效命中并检查供水／湿润／施液条件。订单须协调唯一占用并清理独立 motion_body；新的持续更新服从暂停，评分、保存及完整性能目标继续按后续步骤验证。
