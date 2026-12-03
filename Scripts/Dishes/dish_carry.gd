@@ -741,7 +741,7 @@ func _update_close(delta: float) -> void:
 	var valid: bool = hit.get("collider") == _close_item.node
 	var target: GameInput.Target = GameInput.Target.DISH if valid else GameInput.Target.NONE
 	if not valid and _using and tool.tool_kind == ToolState.Tool.SPONGE:
-		message_requested.emit("请对准餐具表面的残渣")
+		message_requested.emit("请对准餐具表面的污渍")
 	if game_input.target != target:
 		game_input.set_context(GameInput.HandMode.CLOSE_UP, target, tool.tool_kind)
 	if not valid or not _using:

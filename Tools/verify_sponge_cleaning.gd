@@ -28,8 +28,9 @@ class StrokeDriver extends Node:
 var stroke: StrokeDriver
 var feedback: Array[String] = []
 
-func prepare_wiping(name: String, close: bool, right: bool = false, wet: bool = true) -> DishBody:
-	await load_game()
+func prepare_wiping(name: String, close: bool, right: bool = false, wet: bool = true, reload: bool = true) -> DishBody:
+	if reload:
+		await load_game()
 	stroke = null
 	feedback.clear()
 	carry.message_requested.connect(func(message: String) -> void: feedback.append(message))
@@ -194,7 +195,7 @@ func verify_dry_and_stationary() -> void:
 	before = amounts()
 	await ticks(8)
 	unchanged(before)
-	check(not carry.contact_active and feedback.has("请对准餐具表面的残渣"), "Off-surface movement must not clean and must explain the missing target.")
+	check(not carry.contact_active and feedback.has("请对准餐具表面的污渍"), "Off-surface movement must not clean and must explain the missing target.")
 	await stop_wiping()
 
 func verify_wipe_time_and_hands() -> void:

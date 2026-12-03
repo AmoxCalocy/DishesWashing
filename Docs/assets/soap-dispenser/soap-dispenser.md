@@ -108,9 +108,15 @@ Soap_Dispenser
 
 手工玩法入口中的[soap_application.gd](../../../Scripts/Tools/soap_application.gd)复用同一原Pump_Press、活动Pump_Actuator和Soap_Nozzle_Point，未改GLB、Blender源文件、原网格／材质、动画或生成器。SoapBottle手动推进动画，每物理帧同步原活动部件的真实查询碰撞；独立绿色短流不进入HandItem几何，也不是泡沫。出液起点始终为当前原喷嘴，终点须是该方向最近的同次目标餐具表面。
 
-左键一次完整0.7秒泵压，约7／30～13／30秒实际出液时只给予该件权威施液资格，不直接去污。杯壁采用斜向安全姿态以免瓶身遮住喷流，保留真实碰撞和近裁剪检查。长按及动画中连点不重复，暂停冻结，明确继续取消旧动作并保留已有资格。SOAP_APPLICATION_OK无头／图形及16项相关回归通过，18张图留在Temp；油渍清洗仍为第30步，F6不接入玩法。
+左键一次完整0.7秒泵压，约7／30～13／30秒实际出液时只给予该件权威施液资格，不直接去污。杯壁采用斜向安全姿态以免瓶身遮住喷流，保留真实碰撞和近裁剪检查。长按及动画中连点不重复，暂停冻结，明确继续取消旧动作并保留已有资格。SOAP_APPLICATION_OK无头／图形及16项相关回归通过，18张图留在Temp；第30步湿海绵擦油渍也已通过用户验收，F6不接入玩法。
 
 验收原生画面见[餐盘出液](../../scenes/kitchen-game/step29-plate-dose.png)、[杯壁出液](../../scenes/kitchen-game/step29-mug-dose.png)、[餐盘已施液](../../scenes/kitchen-game/step29-plate-applied.png)及[出液中失焦暂停](../../scenes/kitchen-game/step29-paused.png)。用户于2026-12-01确认第29步验证通过，原泵瓶资产和F6保持原样。
+
+## 施液资格用于擦油（第30步，2026-12-03已验收）
+
+第30步由同一[DishWashing](../../../Scripts/Dishes/dish_washing.gd)读取该餐具的权威detergent_applied；湿海绵有效擦动后只减少首命中油区剩余量，默认0.5量／秒。同件资格覆盖正反面与杯内、不耗尽，另一餐具未施液仍不能除油，喷水不替代。未改本泵瓶资产、生成器或F6。
+
+用户于2026-12-03确认第30步验证通过；OIL_CLEANING_OK无头／Compatibility图形及12项相关无头回归、导入和启动通过。6张代表图归档于[可玩入口说明](../../scenes/kitchen-game/kitchen-game.md)，来源及用户验收见[开发进度](../../memory-bank/progress.md)。下一项为第31步附着泡沫。
 
 ## 重建
 

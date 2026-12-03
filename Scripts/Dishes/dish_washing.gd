@@ -5,6 +5,7 @@ extends Node
 @export var water_path: NodePath
 @export_range(0.01, 10.0, 0.01) var spray_residue_per_second: float = 1.0
 @export_range(0.01, 10.0, 0.01) var sponge_residue_per_second: float = 0.5
+@export_range(0.01, 10.0, 0.01) var sponge_oil_per_second: float = 0.5
 
 var _last_sponge_reason: StringName
 
@@ -32,7 +33,7 @@ func _physics_process(delta: float) -> void:
 			return
 		if not carry.contact_active:
 			if carry.contact_dish == null:
-				_sponge_feedback(&"请对准餐具表面的残渣")
+				_sponge_feedback(&"请对准餐具表面的污渍")
 			elif carry.needs_sponge_motion():
 				_sponge_feedback(&"按住左键并移动海绵擦洗")
 			return
@@ -43,16 +44,28 @@ func _physics_process(delta: float) -> void:
 	if not carry.contact_active or contact_delta <= 0.0:
 		return
 	var region: StainRegionConfig = carry.contact_region
-	if region == null or region.stain_type != StainRegionConfig.Kind.FOOD_RESIDUE:
+	if region == null:
 		if tool.tool_kind == ToolState.Tool.SPONGE:
-			_sponge_feedback(&"油渍需要洗洁精" if region != null else &"请对准餐具表面的残渣")
+			_sponge_feedback(&"请对准餐具表面的污渍")
 		return
-	_last_sponge_reason = &""
 	var state: DishState = carry.get_dish_state(carry.contact_dish)
 	if state == null:
 		return
+	match region.stain_type:
+		StainRegionConfig.Kind.OIL:
+			if tool == water.sprayer:
+				return
+			if not state.detergent_applied:
+				_sponge_feedback(&"油渍需要洗洁精")
+				return
+			rate = sponge_oil_per_second
+		StainRegionConfig.Kind.FOOD_RESIDUE:
+			pass
+		_:
+			return
+	_last_sponge_reason = &""
 	var progress: StainRegionState = state.stain_regions.get(region.region_id)
-	if progress == null or progress.region_id != region.region_id or progress.stain_type != StainRegionConfig.Kind.FOOD_RESIDUE or progress.remaining_amount <= 0.0:
+	if progress == null or progress.region_id != region.region_id or progress.stain_type != region.stain_type or progress.remaining_amount <= 0.0:
 		return
 	progress.remaining_amount = maxf(0.0, progress.remaining_amount - rate * contact_delta)
 
