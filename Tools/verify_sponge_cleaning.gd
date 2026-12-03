@@ -216,7 +216,7 @@ func verify_wipe_time_and_hands() -> void:
 				await ticks(rate / 2)
 				var seconds: float = float(Engine.get_physics_frames() - frame) / float(rate)
 				var removed: float = start - progress.remaining_amount
-				check(absf(removed - 0.5 * seconds) <= 0.5 / 30.0 + 1e-6, "A 60 Hz mouse must wipe at the same time-based rate under 30/120 Hz physics, slower than spray.")
+				check(absf(removed - 0.5 * seconds) <= 0.5 / 30.0 + 1e-6, "An undosed wet sponge must remove 0.5 residue units per actual second under 30/120 Hz physics, faster than spray.")
 				check(carry.hands[1 if right else 0] == hand and (slot == null or slot.state.occupant_id == dish.instance_id), "Wiping must retain original hand, target location and slot occupancy.")
 				check(not feedback.has("按住左键并移动海绵擦洗"), "Continuous real movement must not produce stationary hints between mouse packets.")
 				await stop_wiping()

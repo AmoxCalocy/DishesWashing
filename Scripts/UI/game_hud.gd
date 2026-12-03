@@ -16,12 +16,17 @@ const SoapBottle = preload("res://Scripts/Tools/soap_bottle.gd")
 @onready var hand_status: Label = $HandStatus
 @onready var hand_hint: Label = $HandHint
 @onready var cleanliness: Label = $Cleanliness
+@onready var contact_status: Label = $ContactStatus
+@onready var tool_aim: Control = $ToolAim
 @onready var water: FaucetWater = get_node(water_path) as FaucetWater if not water_path.is_empty() else null
 
 var _message_time_left: float = 0.0
+var _tool_cursor: Vector2
+var _previous_mode: int = -1
 
 func _ready() -> void:
 	game_input.mode_changed.connect(_refresh)
+	game_input.tool_cursor_moved.connect(func(position: Vector2) -> void: _tool_cursor = position)
 	resume_button.pressed.connect(_resume)
 	if not targeting_path.is_empty():
 		var targeting := get_node(targeting_path) as DishTargeting
@@ -121,6 +126,8 @@ func _show_soap(bottle: SoapBottle) -> void:
 func _process(delta: float) -> void:
 	if not get_tree().paused:
 		_refresh_cleanliness()
+		_refresh_contact_status()
+		_refresh_tool_aim()
 	if _message_time_left > 0.0:
 		_message_time_left = maxf(_message_time_left - delta, 0.0)
 		if _message_time_left == 0.0:
@@ -145,8 +152,68 @@ func _dish_cleanliness(dish: DishBody, role: String) -> String:
 	var state: DishState = carry.get_dish_state(dish)
 	var prefix: String = "%s（%s） · 清洁度 " % [dish.display_name, role]
 	if state == null:
-		return prefix + "未知 · 无法确认达标"
-	return prefix + "%d%% · %s（入架要求 95%%）" % [state.get_cleanliness_percent(), "已达标" if state.meets_cleanliness_requirement() else "未达标"] + (" · 已施液" if state.detergent_applied else " · 未施液")
+		return prefix + "未知 · 无法确认达标 · 泡沫残留未知"
+	return prefix + "%d%% · %s（入架要求 95%%）" % [state.get_cleanliness_percent(), "已达标" if state.meets_cleanliness_requirement() else "未达标"] + (" · 已施液" if state.detergent_applied else " · 未施液") + " · 泡沫残留 %d%%" % state.get_foam_percent()
+
+func _refresh_contact_status() -> void:
+	contact_status.hide()
+	contact_status.text = ""
+	if carry == null or game_input.interface_open or not carry.is_using_tool() or carry.contact_dish == null:
+		return
+	# Read this frame's same first hit, including a stationary immersive sponge.
+	# This read-only feedback never grants contact or cleaning credit.
+	var dish: DishBody = carry.contact_dish
+	var region: StainRegionConfig = dish.get_stain_region(carry.contact_point, carry.contact_normal)
+	if region == null or not carry.camera.is_position_in_frustum(carry.contact_point):
+		return
+	var state: DishState = carry.get_dish_state(dish)
+	var progress: StainRegionState = state.stain_regions.get(region.region_id) if state != null else null
+	var clean: bool = false
+	if progress == null or progress.region_id != region.region_id or progress.stain_type != region.stain_type:
+		contact_status.text = "该处状态未知"
+	else:
+		clean = progress.remaining_amount <= 0.0
+		contact_status.text = "该区域已洗净" if clean else ("该处仍有油渍" if region.stain_type == StainRegionConfig.Kind.OIL else "该处仍有残渣")
+	contact_status.add_theme_color_override("font_color", Color(0.72, 0.96, 0.78) if clean else Color(0.98, 0.91, 0.73))
+	contact_status.size = contact_status.get_combined_minimum_size()
+	var point: Vector2 = carry.camera.unproject_position(carry.contact_point)
+	point += Vector2(26.0, 26.0 if game_input.hand_mode == GameInput.HandMode.CLOSE_UP else 74.0)
+	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
+	var excluded: Rect2 = _held_feedback_rect().grow(12.0)
+	if Rect2(point, contact_status.size).intersects(excluded):
+		point.x = excluded.end.x + 16.0
+		if point.x + contact_status.size.x > viewport_size.x - 12.0:
+			point.x = excluded.position.x - contact_status.size.x - 16.0
+		if point.x < 12.0:
+			point = Vector2(carry.camera.unproject_position(carry.contact_point).x, excluded.end.y + 16.0)
+			if point.y + contact_status.size.y > viewport_size.y - 100.0:
+				point.y = excluded.position.y - contact_status.size.y - 16.0
+	contact_status.position = Vector2(clampf(point.x, 12.0, maxf(12.0, viewport_size.x - contact_status.size.x - 12.0)), clampf(point.y, 12.0, maxf(12.0, viewport_size.y - contact_status.size.y - 12.0)))
+	contact_status.show()
+
+func _held_feedback_rect() -> Rect2:
+	var rect := Rect2()
+	var first: bool = true
+	for item: HandItem in carry.hands:
+		if item == null or (item.node is DishBody and game_input.hand_mode != GameInput.HandMode.CLOSE_UP):
+			continue
+		for index in 8:
+			var point: Vector2 = carry.camera.unproject_position(item.node.global_transform * item.bounds.get_endpoint(index))
+			rect = Rect2(point, Vector2.ZERO) if first else rect.expand(point)
+			first = false
+	return rect
+
+func _refresh_tool_aim() -> void:
+	tool_aim.hide()
+	if carry == null or game_input.interface_open or game_input.hand_mode != GameInput.HandMode.CLOSE_UP:
+		return
+	var tool: CleaningTool = carry.held_tool()
+	if tool == null or tool.tool_kind != ToolState.Tool.SPONGE:
+		return
+	var point: Vector2 = carry.camera.unproject_position(carry.contact_point) if carry.contact_dish != null else _tool_cursor
+	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
+	tool_aim.position = Vector2(clampf(point.x, 4.0, viewport_size.x - 4.0), clampf(point.y, 4.0, viewport_size.y - 4.0)) - Vector2(4.0, 4.0)
+	tool_aim.show()
 
 func _on_inventory_changed() -> void:
 	_message_time_left = 0.0
@@ -189,11 +256,16 @@ func _refresh_inventory() -> void:
 		hand_hint.text = "瞄准餐具或清洗工具，左键 / E 拿取 · 泵瓶用 E 单独拿取"
 
 func _refresh() -> void:
+	if game_input.hand_mode == GameInput.HandMode.CLOSE_UP and _previous_mode != GameInput.HandMode.CLOSE_UP:
+		_tool_cursor = get_viewport().get_visible_rect().size * 0.5
+	_previous_mode = game_input.hand_mode
 	if game_input.interface_open or game_input.hand_mode in [GameInput.HandMode.CLOSE_UP, GameInput.HandMode.TRANSITION]:
 		_message_time_left = 0.0
 	crosshair.visible = not game_input.interface_open and game_input.hand_mode not in [GameInput.HandMode.CLOSE_UP, GameInput.HandMode.TRANSITION]
 	menu.visible = game_input.interface_open
 	_refresh_inventory()
+	_refresh_contact_status()
+	_refresh_tool_aim()
 	if not targeting_path.is_empty():
 		var targeting := get_node(targeting_path) as DishTargeting
 		if targeting.current_soap != null and game_input.hand_mode != GameInput.HandMode.SOAP_BOTTLE:

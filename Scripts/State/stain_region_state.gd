@@ -1,6 +1,8 @@
 class_name StainRegionState
 extends RefCounted
 
+const FOAM_CAPACITY: float = 1.0
+
 var region_id: StringName
 var stain_type: StainRegionConfig.Kind
 var initial_amount: float
@@ -16,3 +18,6 @@ func _init(config: StainRegionConfig) -> void:
 	initial_amount = config.initial_amount
 	remaining_amount = config.initial_amount
 	foam_weight = config.foam_weight
+
+func get_foam_fraction() -> float:
+	return clampf(foam_amount / FOAM_CAPACITY, 0.0, 1.0)

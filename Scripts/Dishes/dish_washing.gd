@@ -1,11 +1,15 @@
 extends Node
 ## Consume validated original tool contact and the shared authoritative state.
 
+const RegionState = preload("res://Scripts/State/stain_region_state.gd")
+
 @export var carry_path: NodePath
 @export var water_path: NodePath
-@export_range(0.01, 10.0, 0.01) var spray_residue_per_second: float = 1.0
+@export_range(0.01, 10.0, 0.01) var spray_residue_per_second: float = 0.3
 @export_range(0.01, 10.0, 0.01) var sponge_residue_per_second: float = 0.5
+@export_range(0.01, 10.0, 0.01) var soapy_sponge_residue_per_second: float = 0.75
 @export_range(0.01, 10.0, 0.01) var sponge_oil_per_second: float = 0.5
+@export_range(0.01, 10.0, 0.01) var sponge_foam_per_second: float = 1.0
 
 var _last_sponge_reason: StringName
 
@@ -60,13 +64,17 @@ func _physics_process(delta: float) -> void:
 				return
 			rate = sponge_oil_per_second
 		StainRegionConfig.Kind.FOOD_RESIDUE:
-			pass
+			if tool.tool_kind == ToolState.Tool.SPONGE and state.detergent_applied:
+				rate = soapy_sponge_residue_per_second
 		_:
 			return
 	_last_sponge_reason = &""
 	var progress: StainRegionState = state.stain_regions.get(region.region_id)
-	if progress == null or progress.region_id != region.region_id or progress.stain_type != region.stain_type or progress.remaining_amount <= 0.0:
+	if progress == null or progress.region_id != region.region_id or progress.stain_type != region.stain_type:
 		return
+	# Valid wiping can lather an already clean region; dirt and foam are independent.
+	if tool.tool_kind == ToolState.Tool.SPONGE and state.detergent_applied:
+		progress.foam_amount = clampf(progress.foam_amount + sponge_foam_per_second * contact_delta, 0.0, RegionState.FOAM_CAPACITY)
 	progress.remaining_amount = maxf(0.0, progress.remaining_amount - rate * contact_delta)
 
 func _sponge_feedback(reason: StringName) -> void:

@@ -99,6 +99,12 @@ func check_contact(dish: DishBody, cursor: Vector2) -> void:
 	check(not expected.is_empty() and carry.contact_active and carry.contact_dish == dish, "Public contact data must identify the actual first visible dish surface.")
 	if expected.is_empty() or not carry.contact_active:
 		return
+	if carry.contact_assisted:
+		check(carry.held_tool().tool_kind == ToolState.Tool.SPONGE and carry.contact_point.distance_to(expected.position) <= 0.0085, "Only the immersive sponge may assist within its small visible-surface footprint.")
+		expected = mesh_hit(dish, camera.unproject_position(carry.contact_point))
+		check(not expected.is_empty(), "An assisted point must still independently reach an actual original model triangle.")
+		if expected.is_empty():
+			return
 	check(carry.contact_point.distance_to(expected.position) < 0.0006, "Contact must match the nearest model triangle, never a hidden back surface.")
 	check(carry.contact_normal.dot(expected.normal) > 0.99, "Contact normal must agree with the visible model triangle.")
 	var tool: CleaningTool = carry.held_tool()

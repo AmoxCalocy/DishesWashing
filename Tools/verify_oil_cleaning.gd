@@ -48,7 +48,8 @@ func invariants() -> Array:
 		values.append([dish.get_instance_id(), dish.get_rid(), state, state.detergent_applied])
 		for region: StainRegionConfig in dish.stain_config.stain_regions:
 			var progress: StainRegionState = state.stain_regions[region.region_id]
-			values.append([region.initial_amount, region.foam_weight, region.stain_type, region.surface_position, region.surface_normal, region.surface_radius, progress.initial_amount, progress.foam_amount, progress.stain_type])
+			# Step 31 adds legitimate foam while this fixture still guards oil/dirt isolation.
+			values.append([region.initial_amount, region.foam_weight, region.stain_type, region.surface_position, region.surface_normal, region.surface_radius, progress.initial_amount, progress.stain_type])
 	return values
 
 func capture_oil(name: String) -> void:
@@ -56,6 +57,16 @@ func capture_oil(name: String) -> void:
 		return
 	await RenderingServer.frame_post_draw
 	check(root.get_texture().get_image().save_png("res://Temp/step30-" + name + ".png") == OK, "An actual oil-cleaning preview must save.")
+
+func dirt_pixels(dish: DishBody, region: StainRegionConfig) -> PackedColorArray:
+	# Step 31's persistent foam can cover dirt. Isolate the original fading layer
+	# for this comparison; production state and attached foam are left intact.
+	var foam: MeshInstance3D = dish.stains.foam_patches[region.region_id]
+	var shown: bool = foam.visible
+	foam.hide()
+	var pixels: PackedColorArray = await local_pixels(dish, region)
+	foam.visible = shown
+	return pixels
 
 func verify_oil_regions() -> void:
 	for name in ["TrayPlate01", "TrayMug01"]:
@@ -73,14 +84,14 @@ func verify_oil_regions() -> void:
 			motion(Vector2(50, 50))
 			await ticks()
 			var before: Dictionary = amounts()
-			var full_pixels: PackedColorArray = await local_pixels(dish, region)
+			var full_pixels: PackedColorArray = await dirt_pixels(dish, region)
 			if oil:
 				await capture_oil(str(region.region_id) + "-before")
 			await start_wiping(dish, region)
 			await wait_wiped_amount(dish, region, region.initial_amount * 0.5)
 			await stop_wiping()
 			check_visual(dish, region)
-			var half_pixels: PackedColorArray = await local_pixels(dish, region)
+			var half_pixels: PackedColorArray = await dirt_pixels(dish, region)
 			if oil:
 				await capture_oil(str(region.region_id) + "-half")
 			await start_wiping(dish, region)
@@ -88,9 +99,9 @@ func verify_oil_regions() -> void:
 			await ticks(5)
 			await stop_wiping()
 			unchanged(before, dish, region.region_id)
-			check(invariants() == fixed, "Oil wiping must preserve original identities, eligibility, wetness, supply, occupancy, foam and shared configuration.")
+			check(invariants() == fixed, "Oil wiping must preserve original identities, eligibility, wetness, supply, occupancy and shared configuration.")
 			check_visual(dish, region)
-			var clean_pixels: PackedColorArray = await local_pixels(dish, region)
+			var clean_pixels: PackedColorArray = await dirt_pixels(dish, region)
 			if oil and not full_pixels.is_empty():
 				var full: float = rgb_difference(full_pixels, clean_pixels)
 				var half: float = rgb_difference(half_pixels, clean_pixels)
@@ -113,6 +124,11 @@ func verify_oil_qualifications() -> void:
 				unchanged(before)
 				check(feedback.count("油渍需要洗洁精" if wet else "海绵需要先在水流中润湿") == 1, "Dry-but-dosed and wet-but-undosed attempts must each explain their missing prerequisite once.")
 				await stop_wiping()
+				if not wet:
+					await start_wiping(dish, dish.stain_config.stain_regions[0])
+					await ticks(10)
+					unchanged(before)
+					await stop_wiping()
 		var dish: DishBody = await prepare_oil("TrayPlate01", true, close)
 		var region: StainRegionConfig = oil_region(dish)
 		var before: Dictionary = amounts()
@@ -189,6 +205,39 @@ func verify_oil_time() -> void:
 				print("OIL_TIME_OK: hz=", rate, " close=", close, " right=", right, " seconds=", seconds, " removed=", removed)
 	Engine.physics_ticks_per_second = original_rate
 
+func measure_wipe_rate(dish: DishBody, region: StainRegionConfig, expected: float) -> float:
+	var before: Dictionary = amounts()
+	var fixed: Array = invariants()
+	await start_wiping(dish, region)
+	var progress: StainRegionState = carry.get_dish_state(dish).stain_regions[region.region_id]
+	var start: float = progress.remaining_amount
+	var frame: int = Engine.get_physics_frames()
+	await ticks(Engine.physics_ticks_per_second / 2)
+	var seconds: float = float(Engine.get_physics_frames() - frame) / float(Engine.physics_ticks_per_second)
+	var removed: float = start - progress.remaining_amount
+	check(absf(removed - expected * seconds) <= expected / 30.0 + 1e-6, "Actual wiping must follow the residue/oil balance at either physics rate: " + str(region.region_id))
+	await stop_wiping()
+	unchanged(before, dish, region.region_id)
+	check(invariants() == fixed, "A detergent speed bonus must preserve all eligibility, initial amounts, configuration, tool state and occupancy.")
+	return removed / seconds
+
+func verify_dosed_residue_time() -> void:
+	var original_rate: int = Engine.physics_ticks_per_second
+	for rate in [30, 120]:
+		Engine.physics_ticks_per_second = rate
+		for close: bool in [false, true]:
+			for right: bool in [false, true]:
+				var dish: DishBody = await prepare_oil("TrayPlate01", close, right)
+				var residue_rate: float = await measure_wipe_rate(dish, dish.stain_config.stain_regions[0], 0.75)
+				var oil_rate: float = await measure_wipe_rate(dish, oil_region(dish), 0.5)
+				check(residue_rate > oil_rate, "Dosed wet-sponge residue must be easier to remove than oil at equal dirt amounts.")
+				if not close and not right:
+					var other := game.get_node("PlayableDishes/TrayPlate02") as DishBody
+					var plain_rate: float = await measure_wipe_rate(other, other.stain_config.stain_regions[0], 0.5)
+					check(not carry.get_dish_state(other).detergent_applied and residue_rate > plain_rate, "Dosing one original plate must not give another plate the residue speed bonus.")
+				print("DOSED_RESIDUE_TIME_OK: hz=", rate, " close=", close, " right=", right, " residue=", residue_rate, " oil=", oil_rate)
+	Engine.physics_ticks_per_second = original_rate
+
 func verify_oil_spray() -> void:
 	for close: bool in [false, true]:
 		await load_game()
@@ -211,6 +260,16 @@ func verify_oil_spray() -> void:
 		unchanged(before)
 		await capture_oil("spray-refused-" + str(close))
 		await stop_spray()
+		var region: StainRegionConfig = dish.stain_config.stain_regions[0]
+		await start_spray(dish, region)
+		var progress: StainRegionState = carry.get_dish_state(dish).stain_regions[region.region_id]
+		var start: float = progress.remaining_amount
+		var frame: int = Engine.get_physics_frames()
+		await ticks(Engine.physics_ticks_per_second / 2)
+		var seconds: float = float(Engine.get_physics_frames() - frame) / float(Engine.physics_ticks_per_second)
+		check(is_equal_approx(start - progress.remaining_amount, 0.3 * seconds) and progress.foam_amount == 0.0, "Actual detergent eligibility must neither accelerate residue spraying nor generate foam from water.")
+		await stop_spray()
+		unchanged(before, dish, region.region_id)
 	print("OIL_SPRAY_UNCHANGED_OK")
 
 func verify_oil_world_mug() -> void:
@@ -303,6 +362,7 @@ func verify() -> void:
 	await verify_oil_regions()
 	await verify_oil_qualifications()
 	await verify_oil_time()
+	await verify_dosed_residue_time()
 	await verify_oil_spray()
 	await verify_oil_world_mug()
 	await verify_oil_interruptions()

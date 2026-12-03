@@ -11,7 +11,8 @@ const KEY_ROTATION_SPEED: float = PI * 0.5
 const FREE_TOOL_DEPTH: float = 0.32
 const DISTANCE_STEP: float = 0.02
 const ROTATION_STEP: float = PI / 60.0
-const MAX_SCRUB_INTERVAL: float = 0.05
+const MAX_SCRUB_INTERVAL: float = 0.12
+const SPONGE_AIM_RADIUS: float = 0.008
 const WorldTools = preload("res://Scripts/Tools/world_cleaning_tools.gd")
 const SoapBottle = preload("res://Scripts/Tools/soap_bottle.gd")
 
@@ -47,6 +48,7 @@ var contact_active: bool = false
 var contact_point: Vector3
 var contact_normal: Vector3
 var contact_dish: DishBody
+var contact_assisted: bool = false
 var contact_region: StainRegionConfig:
 	get:
 		return contact_dish.get_stain_region(contact_point, contact_normal) if contact_active and contact_dish != null else null
@@ -716,6 +718,7 @@ func _on_mode_changed() -> void:
 		# Keep the current visual pose (and its hose) while scene physics is frozen.
 
 func _update_close(delta: float) -> void:
+	contact_assisted = false
 	if _rotating or _rotation_axis != 0.0 or game_input.interface_open:
 		_stop_contact()
 		_position_idle_tool()
@@ -739,6 +742,10 @@ func _update_close(delta: float) -> void:
 		if not sample.is_empty() and (hit.is_empty() or from.distance_squared_to(sample.position) < from.distance_squared_to(hit.position)):
 			hit = sample
 	var valid: bool = hit.get("collider") == _close_item.node
+	if valid and _using and tool.tool_kind == ToolState.Tool.SPONGE:
+		var assisted: Dictionary = _sponge_surface_hit(hit, from, exclusions)
+		contact_assisted = (assisted.position as Vector3).distance_to(hit.position) > 0.00001
+		hit = assisted
 	var target: GameInput.Target = GameInput.Target.DISH if valid else GameInput.Target.NONE
 	if not valid and _using and tool.tool_kind == ToolState.Tool.SPONGE:
 		message_requested.emit("请对准餐具表面的污渍")
@@ -767,6 +774,36 @@ func _update_close(delta: float) -> void:
 	tool.global_transform = pose
 	_set_compression(contact_active)
 	contact_changed.emit()
+
+func _sponge_surface_hit(center: Dictionary, from: Vector3, exclusions: Array[RID]) -> Dictionary:
+	var dish := center.collider as DishBody
+	if dish.get_stain_region(center.position, center.normal) != null:
+		return center
+	# Only assist after the central ray reached this dish. Every footprint sample
+	# must independently reach the same first visible surface, never through a wall.
+	var normal: Vector3 = center.normal
+	var tangent: Vector3 = camera.global_basis.x.slide(normal).normalized()
+	if tangent.length_squared() < 0.01:
+		tangent = camera.global_basis.y.slide(normal).normalized()
+	var bitangent: Vector3 = normal.cross(tangent).normalized()
+	var best: Dictionary = center
+	var nearest: float = SPONGE_AIM_RADIUS + 0.0001
+	var query := PhysicsRayQueryParameters3D.create(from, from, MeshSurfaceCollision.QUERY_MASK, exclusions)
+	query.hit_back_faces = false
+	var space: PhysicsDirectSpaceState3D = camera.get_world_3d().direct_space_state
+	for index in 12:
+		var radius: float = SPONGE_AIM_RADIUS * (0.5 if index < 4 else 1.0)
+		var angle: float = TAU * (float(index) / 4.0 if index < 4 else float(index - 4) / 8.0)
+		var point: Vector3 = (center.position as Vector3) + (tangent * cos(angle) + bitangent * sin(angle)) * radius
+		query.to = from + (point - from).normalized() * 1.5
+		var sample: Dictionary = space.intersect_ray(query)
+		if sample.get("collider") != dish or (sample.normal as Vector3).dot(normal) < 0.85:
+			continue
+		var distance: float = (sample.position as Vector3).distance_to(center.position)
+		if distance < nearest and dish.get_stain_region(sample.position, sample.normal) != null:
+			best = sample
+			nearest = distance
+	return best
 
 func _surface_tool_pose(tool: CleaningTool, point: Vector3, normal: Vector3, dish: DishBody = null) -> Transform3D:
 	var offset: Vector3 = normal * 0.001
@@ -813,6 +850,7 @@ func _stop_contact() -> void:
 	contact_active = false
 	wetting_contact_active = false
 	contact_dish = null
+	contact_assisted = false
 	_stroke_distance = 0.0
 	_stroke_interval = 0.0
 	sponge_scrub_delta = 0.0

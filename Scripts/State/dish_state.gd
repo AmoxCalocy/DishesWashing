@@ -37,3 +37,16 @@ func get_cleanliness_percent() -> int:
 ## Only the cleanliness requirement, not a complete slot-placement check.
 func meets_cleanliness_requirement() -> bool:
 	return get_cleanliness() >= REQUIRED_CLEANLINESS
+
+## Fixed regional capacities, weighted independently of initial dirt or doses.
+func get_foam_fraction() -> float:
+	var weight_total: float = 0.0
+	var foam_total: float = 0.0
+	for region: StainRegionState in stain_regions.values():
+		var weight: float = maxf(0.0, region.foam_weight)
+		weight_total += weight
+		foam_total += weight * region.get_foam_fraction()
+	return clampf(foam_total / weight_total, 0.0, 1.0) if weight_total > 0.0 else 0.0
+
+func get_foam_percent() -> int:
+	return roundi(get_foam_fraction() * 100.0)

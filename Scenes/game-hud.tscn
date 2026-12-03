@@ -77,6 +77,29 @@ theme_override_font_sizes/font_size = 22
 theme_override_colors/font_outline_color = Color(0.04, 0.07, 0.06, 1)
 theme_override_constants/outline_size = 6
 
+[node name="ContactStatus" type="Label" parent="."]
+visible = false
+mouse_filter = 2
+theme = SubResource("Theme_ui")
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_outline_color = Color(0.04, 0.07, 0.06, 1)
+theme_override_constants/outline_size = 5
+
+[node name="ToolAim" type="ColorRect" parent="."]
+visible = false
+offset_right = 8.0
+offset_bottom = 8.0
+mouse_filter = 2
+color = Color(0.04, 0.07, 0.06, 0.95)
+
+[node name="Dot" type="ColorRect" parent="ToolAim"]
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 6.0
+offset_bottom = 6.0
+mouse_filter = 2
+color = Color(0.98, 0.98, 0.91, 1)
+
 [node name="HandStatus" type="Label" parent="."]
 anchors_preset = 12
 anchor_left = 0.5

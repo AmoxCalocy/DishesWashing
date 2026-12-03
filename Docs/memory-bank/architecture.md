@@ -1,6 +1,6 @@
 # 项目架构与文件职责
 
-> 更新日期：2026-12-03｜第 1～30 步及追加需求已验收；下一项为第31步附着泡沫
+> 更新日期：2026-12-03｜第 1～31 步及追加需求已验收；第31步附着泡沫已于2026-12-03通过用户验收
 
 ## 当前实现边界
 
@@ -8,7 +8,29 @@
 
 单独打开 kitchen-demo.tscn 按 F6，仍由 [kitchen_viewer.gd](../../Scripts/kitchen_viewer.gd)控制展示。两个入口分别实例化节点，原展示场景与浏览脚本未改；场景不在运行时打开 Blender 总场景或执行建模脚本。
 
-第3～13步建立数据、清洁度、输入、双持与放置基础，第14步验收G松手及无预览，第15～17步验收F、旋转／滚轮及模糊。第18～24步暂停、接触、开关、供水、润湿和污渍区域已验收。第25步于2026-12-01接入独立生产DishState、区域渐淡和清洁度显示，已通过用户验收；第26步喷水清残渣已于2026-12-01通过用户验收，第27步湿海绵清残渣及第28步独占拿瓶／E归位已于2026-12-01通过用户验收；第29步单次泵压施液已验收。第30步湿海绵擦油渍已于2026-12-03通过用户验收；泡沫及OrderState仍待后续。FaucetSwitch仍拥有同一ToolState，未知清洁度不能入架。
+第3～13步建立数据、清洁度、输入、双持与放置基础，第14步验收G松手及无预览，第15～17步验收F、旋转／滚轮及模糊。第18～24步暂停、接触、开关、供水、润湿和污渍区域已验收。第25步于2026-12-01接入独立生产DishState、区域渐淡和清洁度显示，已通过用户验收；第26步喷水清残渣已于2026-12-01通过用户验收，第27步湿海绵清残渣及第28步独占拿瓶／E归位已于2026-12-01通过用户验收；第29步单次泵压施液已验收。第30步湿海绵擦油渍已于2026-12-03通过用户验收；第31步附着泡沫已于2026-12-03通过用户验收；冲净及OrderState仍待后续。FaucetSwitch仍拥有同一ToolState，未知清洁度不能入架。
+
+### 附着泡沫（第31步，已验收）
+
+当前清洗平衡已按用户新要求调整：[DishWashing](../../Scripts/Dishes/dish_washing.gd)保留sponge_residue_per_second=0.5和sponge_oil_per_second=0.5，将spray_residue_per_second改为0.3，新增soapy_sponge_residue_per_second=0.75。只在同帧原湿海绵、FOOD_RESIDUE及当前匹配DishState.detergent_applied成立时使用0.75；仍经原region／progress身份与类型认证后才写剩余量。水不获得施液加速，另一件未施液餐具仍为0.5；泡沫按独立1.0量／秒和固定上限1处理，湿润／运动／首表面／暂停与95%门槛不变。已有[擦油专项](../../Tools/verify_oil_cleaning.gd)追加两态／两手／30与120 Hz的真实施液残渣速率、油渍对照及邻件隔离；喷水专项等待预算按配置速率估算，实际速率断言使用新0.3预期。
+
+[StainRegionState](../../Scripts/State/stain_region_state.gd)的foam_amount使用固定FOAM_CAPACITY=1，get_foam_fraction只读夹取而不修写异常输入。[DishState](../../Scripts/State/dish_state.gd)新增get_foam_fraction／get_foam_percent，以区域foam_weight汇总0～1比例，零权重返回0；与初始污渍量、施液次数及清洁度解耦。GameHUD的同一Cleanliness标签追加“泡沫残留”，未知状态显示未知，仍使用原实际95%门槛。
+
+[DishWashing](../../Scripts/Dishes/dish_washing.gd)继续消费同帧原工具接触与有效擦动。湿海绵且同一匹配DishState已施液时，当前区域foam_amount按默认1.0量／秒累积并夹在固定上限；remaining_amount为0不阻止起泡。其他区域／餐具、配置、权重和资格不变，喷水不改泡沫。原擦油专项不再断言有效擦油时“泡沫恒不变”，仍检查初始量／配置／资格／占用及污渍隔离，泡沫由新专项独立覆盖。
+
+[dish_stains.gd](../../Scripts/Dishes/dish_stains.gd)保留原patches与surface_faces，新增foam_patches。泡沫网格复用本区域原裁剪ArrayMesh，独立材质读取该区域同一权威状态；[dish_foam.gdshader](../../Shaders/dish_foam.gdshader)只作法线额外0.1 mm抬高及静态气泡绘制，材质优先级1、无阴影、零量隐藏。与原污渍合计抬高0.18 mm，贴合原正背／杯内三角面，无碰撞、不进入HandItem的Model物理几何。所有网格在ready即创建，F进入时已被原ImmersionFocus遍历纳入清晰层；显隐不另改层，退出恢复。
+
+[verify_attached_foam.gd](../../Tools/verify_attached_foam.gd)通过真实施液、润湿、擦动检查区域附着、原生像素及独立状态，另用明确不等权重数据检查聚合。默认入口、原盘杯／工具／RID、F6及生成器不改，冲泡沫留在第32步。AI检查及用户验收状态见progress.md。
+
+已打开编辑器可能缓存旧的StainRegionState全局类型定义，导致新常量FOAM_CAPACITY解析失败；清洗组件与新专项显式preload原stain_region_state.gd为RegionState后读取该常量，保持唯一容量来源。该问题不能由新启动的独立检查替代验证；用户报告后已在当前编辑器实际F5启动并确认停止后红色错误为0。
+
+可读性调整继续复用原泡沫网格与状态：shader增加不对称簇状透明遮罩、两尺度气泡、由原曲面UV导数构建的切线方向及轻微法线起伏／高光；满量仍留观察空隙，不按污渍剩余量偷偷减泡沫。局部提示为手工[game-hud.tscn](../../Scenes/game-hud.tscn)的ContactStatus，在Crosshair之外以支持沉浸；[GameHUD](../../Scripts/UI/game_hud.gd)只读carry本帧contact_dish／point／normal及匹配的区域状态，未另发穿透射线。有效静止沉浸命中可读状态，但不获得清洗时间。用原HandItem投影边界将提示放在餐具／工具旁，丢失接触、松键、模式／界面变化清除，未知状态不显示已净。
+
+新[verify_foam_readability.gd](../../Tools/verify_foam_readability.gd)验证满量下14区域的原生空隙／污渍对比及两态局部反馈；旧泡沫像素采样改为分布在原区域三角面，避免中心透明空隙被误判为“泡沫没显示”。各图形专项串行执行，避免桌面鼠标捕获争用。最新34份验证脚本、71个唯一GDScript UID、4个着色器UID及18个输入映射，初始第31步数量保留为历史记录。
+
+沉浸海绵的中央鼠标射线仍先查实体首表面；只有命中当前持有餐具且主动使用原海绵时，[DishCarry](../../Scripts/Dishes/dish_carry.gd)才调用_sponge_surface_hit。中心已在污渍内时直接保留，否则在该点切平面4／8毫米两圈采样12条射线，分别要求同一餐具首命中、法线点积至少0.85、距中心不超过约8毫米及原污渍三角足迹，选最近实际命中。中央射线被挡或离开餐具则不辅助，喷头不参与。最终实际点／法线仍唯一决定contact_region，海绵姿态、局部反馈和清洗共用；不把整块海绵AABB或泡沫外观当污渍命中。
+
+手工HUD增加ToolAim白点，GameHUD订阅同一tool_cursor_moved：空闲／离面显示光标，主动接触显示最终contact_point投影，F退出和菜单隐藏。[GameInput](../../Scripts/Input/game_input.gd)允许沉浸海绵在表面外按住左键，并仅为海绵跨目标变化保留use_tool意图；回到首表面且有新移动可继续，离面仍_stop_contact并清空旧时间，旋转／滚轮／模式／工具／界面中断仍取消。仅新位移帧输出sponge_scrub_delta，上限由0.05改为0.12秒，解决10 Hz小幅移动少算一半时间；静止不持续去污，之后单个事件最多补0.12秒，基础0.5量／秒速率不改。[verify_sponge_aim.gd](../../Tools/verify_sponge_aim.gd)覆盖真实输入与独立物理首命中；旧[接触专项](../../Tools/verify_tool_contact.gd)对辅助点另查真实三角面、法线与范围，未放宽非辅助点和喷头精度。
 
 ### 湿海绵擦油渍（第30步，2026-12-03已验收）
 
@@ -395,7 +417,7 @@ Assets/Tools/Textures 中 sponge-foam、sponge-pad 各自的 basecolor、normal�
 | --- | --- |
 | [game-design-document.md](game-design-document.md) | 当前目标玩法与验收规则，包括 WASD、两种持有状态、清洗、泡沫评分与 MVP 边界；不能据此推断功能已完成。 |
 | [tech-stack.md](tech-stack.md) | 固定工具链、运行状态与配置分离、交互、存档和验证方案。 |
-| [implementation-plan.md](implementation-plan.md) | 62个实施步骤与验证条件，第1～30步及追加需求已通过；第30步湿海绵擦油渍已于2026-12-03通过用户验收；下一项第31步附着泡沫。 |
+| [implementation-plan.md](implementation-plan.md) | 62个实施步骤与验证条件，第1～31步及追加需求已通过；第30步湿海绵擦油渍已于2026-12-03通过用户验收；第31步附着泡沫现已验收，下一项为第32步定点冲泡沫。 |
 | [progress.md](progress.md) | 实际完成记录、测试执行者及来源、当前状态与后续衔接。 |
 | [architecture.md](architecture.md) | 当前文件职责、依赖和重建边界；新增或改变职责时更新。 |
 | [Docs/README.md](../README.md) | 文档导航，连接 memory-bank、资产说明、场景说明与参考图。 |

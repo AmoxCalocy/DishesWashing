@@ -97,7 +97,7 @@ func check_visual(dish: DishBody, region: StainRegionConfig) -> void:
 
 func wait_amount(dish: DishBody, region: StainRegionConfig, limit: float) -> void:
 	var progress: StainRegionState = carry.get_dish_state(dish).stain_regions[region.region_id]
-	var budget: int = ceili(region.initial_amount * Engine.physics_ticks_per_second) + 120
+	var budget: int = ceili(region.initial_amount / float(game.get_node("DishWashing").get("spray_residue_per_second")) * Engine.physics_ticks_per_second) + 120
 	while progress.remaining_amount > limit and budget > 0:
 		await ticks(1)
 		budget -= 1
@@ -196,7 +196,7 @@ func verify_modes_hands_and_time() -> void:
 				await ticks(rate / 2)
 				var seconds: float = float(Engine.get_physics_frames() - frame) / float(rate)
 				var removed: float = start - progress.remaining_amount
-				check(is_equal_approx(removed, seconds), "Equal actual contact time must remove equal amounts at 30/120 Hz, in either mode and hand.")
+				check(is_equal_approx(removed, 0.3 * seconds), "Spray must remove 0.3 residue units per actual second at 30/120 Hz, in either mode and hand.")
 				check(carry.hands[1 if right else 0] == hand and (source == null or source.state.occupant_id == dish.instance_id), "Washing must not pick up its target, change slot occupancy or exchange hands.")
 				if rate == 30 and not close and not right:
 					await wait_amount(dish, region, 0.0)

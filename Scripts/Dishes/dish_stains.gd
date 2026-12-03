@@ -2,17 +2,20 @@ extends Node3D
 ## Original-surface footprints; visuals read authoritative state, never write it.
 
 const STAIN_SHADER: Shader = preload("res://Shaders/dish_stain.gdshader")
+const FOAM_SHADER: Shader = preload("res://Shaders/dish_foam.gdshader")
 const SURFACE_OFFSET: float = 0.00008
 const SURFACE_TOLERANCE: float = 0.0003
 
 var config: DishConfig
 var patches: Dictionary[StringName, MeshInstance3D] = {}
+var foam_patches: Dictionary[StringName, MeshInstance3D] = {}
 var surface_faces: Dictionary[StringName, PackedVector3Array] = {}
 var _source_faces: PackedVector3Array
 var _source_normals: PackedVector3Array
 var _source_meshes: Array[StringName] = []
 var _dish_states: Dictionary[StringName, DishState] = {}
 var _shown_amounts: Dictionary[StringName, float] = {}
+var _shown_foam: Dictionary[StringName, float] = {}
 
 func bind_states(states: Dictionary[StringName, DishState]) -> void:
 	_dish_states = states
@@ -28,12 +31,19 @@ func _refresh_amounts() -> void:
 		state = null
 	for region: StainRegionConfig in config.stain_regions:
 		var amount: float = 1.0
+		var foam: float = 0.0
 		var progress: StainRegionState = state.stain_regions.get(region.region_id) if state != null else null
-		if progress != null:
+		if progress != null and progress.region_id == region.region_id and progress.stain_type == region.stain_type:
 			amount = clampf(progress.remaining_amount / progress.initial_amount, 0.0, 1.0) if progress.initial_amount > 0.0 else 0.0
+			foam = progress.get_foam_fraction()
 		if _shown_amounts.get(region.region_id, -1.0) != amount:
 			(patches[region.region_id].material_override as ShaderMaterial).set_shader_parameter("remaining_fraction", amount)
 			_shown_amounts[region.region_id] = amount
+		if _shown_foam.get(region.region_id, -1.0) != foam:
+			var patch: MeshInstance3D = foam_patches[region.region_id]
+			(patch.material_override as ShaderMaterial).set_shader_parameter("foam_fraction", foam)
+			patch.visible = foam > 0.0
+			_shown_foam[region.region_id] = foam
 
 func _ready() -> void:
 	process_physics_priority = 4
@@ -144,6 +154,19 @@ func _build_patch(region: StainRegionConfig) -> void:
 	add_child(patch)
 	patches[region.region_id] = patch
 	surface_faces[region.region_id] = faces
+	# Reuse this exact clipped surface; the shader lifts foam another 0.1 mm.
+	var foam_material := ShaderMaterial.new()
+	foam_material.shader = FOAM_SHADER
+	foam_material.render_priority = 1
+	foam_material.set_shader_parameter("pattern_seed", seed_value)
+	var foam_patch := MeshInstance3D.new()
+	foam_patch.name = str(region.region_id) + "_Foam"
+	foam_patch.mesh = mesh
+	foam_patch.material_override = foam_material
+	foam_patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	foam_patch.visible = false
+	add_child(foam_patch)
+	foam_patches[region.region_id] = foam_patch
 
 func _clip(points: PackedVector3Array, normal: Vector3, limit: float) -> PackedVector3Array:
 	var result := PackedVector3Array()

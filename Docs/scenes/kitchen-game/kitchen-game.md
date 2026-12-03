@@ -1,8 +1,36 @@
 # 厨房可玩入口
 
-> 第 1～30 步及 G 物理松手、无预览、普通中键等追加需求｜2026-12-03｜用户已确认验证通过
+> 第 1～31 步及 G 物理松手、无预览、普通中键等追加需求｜2026-12-03｜用户已确认验证通过
 
 打开 [project.godot](../../../project.godot)，导入后按 F5 运行 [kitchen-game.tscn](../../../Scenes/kitchen-game.tscn)。独立展示器仍可打开 [kitchen-demo.tscn](../../../Scenes/kitchen-demo.tscn) 按 F6，使用 1～4、R、右键拖动和失焦释放。
+
+## 第31步：附着泡沫（2026-12-03，已验收）
+
+F5先按第29、30步流程向餐具实际施液，归瓶后拿海绵并在归位水流中润湿。普通模式瞄准区域按住左键；同持餐具F进入沉浸后，按住左键并实际移动光标。命中区域会出现附着泡沫，左上显示整件“泡沫残留”；每区固定上限，反复擦洗或施液不抬高分母，也不会传给另一件餐具。
+
+本步已按反馈逐项调整：泡沫改为稀疏小簇并留下透明空隙，加入大小气泡和轻微的受光起伏，满量也不会整片盖白。擦洗时餐具／工具旁会显示该处仍有残渣／油渍、该区域已洗净或状态未知；局部已净不等于整件达标。松键、前景遮挡、暂停或离面后旧提示消失。验收时同时观察实际污渍和局部提示，再查看整件清洁度。
+
+沉浸海绵现有小白点显示真实命中：按住左键，在污渍附近小幅来回移动，不需要快速甩动。中心落在可见餐具上时，污渍边缘8毫米内会辅助落到邻近真实表面；仍只清洗所命中区域。可在餐具外按住左键移入，也可暂时移出再移回继续；静止、前景挡住或未接触均无进度。旋转、滚轮调整距离、F与暂停后需重新按下。白点用于识别实际接触，黄色海绵的整块视觉范围不等于清洗范围。
+
+最新清洗平衡按同等污渍量比较：洗洁精＋湿海绵清残渣最快（0.75量／秒），未施液湿海绵其次（0.50），喷头最慢（0.30）；已施液湿海绵清油渍为0.50。因此施液后残渣比同等量油渍约少三分之一擦洗时间。只对实际施液的该件生效；干海绵仍无效，喷水不因施液变快。不同区域初始量不同，实际整块耗时也不同。该调整覆盖下文旧步骤的初始速度关系。
+
+旋转检查盘背和杯内，F往返、换工具、G放下再拿及Esc／失焦后仍保留原表面泡沫。干海绵、未施液餐具、沉浸静止和无有效首表面不产生泡沫。已被喷水洗净的残渣区域，之后施液并用湿海绵擦动仍可起泡；泡沫不算污渍，不改变实际95%入架门槛。
+
+本步尚不冲泡沫，喷水后残留保持是第31步的预期行为；第32步再接定点冲净。暂无评分与订单结算。
+
+```powershell
+& 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --headless --path . --script Tools/verify_attached_foam.gd
+& 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --path . --script Tools/verify_attached_foam.gd -- --capture
+& 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --path . --script Tools/verify_foam_readability.gd -- --capture
+& 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --headless --path . --script Tools/verify_sponge_aim.gd
+& 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --path . --script Tools/verify_sponge_aim.gd -- --capture
+```
+
+所有图形命令按顺序运行，避免桌面鼠标捕获互扰。FOAM_READABILITY_OK覆盖满量泡沫下14区域的实际画面与局部反馈；本轮12张可读性截图留在忽略的Temp，代表图已归档。SPONGE_AIM_OK覆盖海绵命中和低频移动的真实输入；最新结果见进度记录。
+
+ATTACHED_FOAM_OK无头／Compatibility图形、相关无头回归、擦油图形回归、最终导入及默认启动通过；泡沫可读性、海绵命中和最终清洗平衡的实际结果见[progress.md](../../memory-bank/progress.md)。用户已于2026-12-03确认第31步及相关调整验收通过，下一步为第32步定点冲泡沫。以下保留历史范围，以本节及最新进度为准。
+
+验收归档：[餐盘泡沫](step31-plate-foam.png)、[杯内泡沫](step31-mug-foam.png)、[局部仍脏](step31-local-dirty.png)、[局部已净](step31-local-clean.png)、[餐盘命中白点](step31-plate-aim.png)及[杯内命中白点](step31-mug-aim.png)，与最终原生捕获SHA256一致，全量原图／日志仍保存在忽略的Temp。
 
 ## 第30步：湿海绵擦油渍（2026-12-03，已验收）
 
@@ -17,7 +45,7 @@ F5先空手E拿泵瓶，瞄准已放置餐具点击左键，等HUD显示该件�
 & 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --path . --script Tools/verify_oil_cleaning.gd -- --capture
 ```
 
-用户于2026-12-03确认第30步验证通过。OIL_CLEANING_OK无头／Compatibility图形、12项相关无头回归、最终导入及默认启动通过；30张最终截图在忽略的Temp，归档[盘面半量](step30-plate-half.png)、[盘背清除](step30-plate-back-clean.png)、[杯底清除](step30-mug-bottom-clean.png)、[普通杯壁](step30-world-mug-wall.png)、[沉浸静止](step30-stationary.png)及[失焦暂停](step30-paused.png)，与原捕获SHA256一致。结果及验收来源见[progress.md](../../memory-bank/progress.md)，下一项为第31步附着泡沫。以下保留历史范围，以本节及最新进度为准。
+用户于2026-12-03确认第30步验证通过。OIL_CLEANING_OK无头／Compatibility图形、12项相关无头回归、最终导入及默认启动通过；30张最终截图在忽略的Temp，归档[盘面半量](step30-plate-half.png)、[盘背清除](step30-plate-back-clean.png)、[杯底清除](step30-mug-bottom-clean.png)、[普通杯壁](step30-world-mug-wall.png)、[沉浸静止](step30-stationary.png)及[失焦暂停](step30-paused.png)，与原捕获SHA256一致。结果及验收来源见[progress.md](../../memory-bank/progress.md)，第31步附着泡沫现已验收，下一项为第32步定点冲泡沫。以下保留历史范围，以本节及最新进度为准。
 
 ## 第29步：单次泵压施液（2026-12-01，已验收）
 
@@ -30,7 +58,7 @@ F5先放下餐具、归回工具，再空手瞄准泵瓶按E。持瓶瞄准已�
 & 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --path . --script Tools/verify_soap_application.gd -- --capture
 ```
 
-用户于2026-12-01确认第29步验证通过。SOAP_APPLICATION_OK无头／Compatibility图形、16项相关无头回归、导入及默认启动通过，18张原生图留在Temp，归档[餐盘出液](step29-plate-dose.png)、[杯壁出液](step29-mug-dose.png)、[餐盘已施液](step29-plate-applied.png)、[马克杯已施液](step29-mug-applied.png)、[喷嘴路径阻挡](step29-blocked-nozzle.png)及[出液中失焦暂停](step29-paused.png)。下一项为第31步附着泡沫。以下保留各步历史范围；当前施液以本节和最新progress.md为准。
+用户于2026-12-01确认第29步验证通过。SOAP_APPLICATION_OK无头／Compatibility图形、16项相关无头回归、导入及默认启动通过，18张原生图留在Temp，归档[餐盘出液](step29-plate-dose.png)、[杯壁出液](step29-mug-dose.png)、[餐盘已施液](step29-plate-applied.png)、[马克杯已施液](step29-mug-applied.png)、[喷嘴路径阻挡](step29-blocked-nozzle.png)及[出液中失焦暂停](step29-paused.png)。第31步附着泡沫现已验收，下一项为第32步定点冲泡沫。以下保留各步历史范围；当前施液以本节和最新progress.md为准。
 
 ## 第28步：单独拿取泵瓶（2026-12-01，已验收）
 
@@ -43,7 +71,7 @@ F5空手走近水槽右侧原泵瓶，瞄准瓶身按E拿起；两手原先必�
 & 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --path . --script Tools/verify_soap_bottle.gd -- --capture
 ```
 
-用户于2026-12-01确认第28步验证通过。SOAP_BOTTLE_OK无头／Compatibility图形、14项相关无头回归、导入与默认启动通过；6张原生画面留在Temp并归档：[原位](step28-home.png)、[持瓶](step28-held.png)、[归位](step28-returned.png)、[超距拒绝](step28-out-of-range.png)、[Esc暂停](step28-paused-30.png)及[失焦暂停](step28-paused-120.png)。第29步单次泵压施液已验收，下一项为第31步附着泡沫；验收来源见最新progress.md，以下保留历史步骤范围。
+用户于2026-12-01确认第28步验证通过。SOAP_BOTTLE_OK无头／Compatibility图形、14项相关无头回归、导入与默认启动通过；6张原生画面留在Temp并归档：[原位](step28-home.png)、[持瓶](step28-held.png)、[归位](step28-returned.png)、[超距拒绝](step28-out-of-range.png)、[Esc暂停](step28-paused-30.png)及[失焦暂停](step28-paused-120.png)。第29步单次泵压施液已验收，第31步附着泡沫现已验收，下一项为第32步定点冲泡沫；验收来源见最新progress.md，以下保留历史步骤范围。
 
 ## 第27步：湿海绵清残渣（2026-12-01，已验收）
 
@@ -55,13 +83,13 @@ F5空手走近水槽右侧原泵瓶，瞄准瓶身按E拿起；两手原先必�
 & 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --path . --script Tools/verify_sponge_cleaning.gd -- --capture
 ```
 
-用户于2026-12-01确认验证通过。SPONGE_CLEANING_OK无头／Compatibility图形、12项相关无头回归、导入和默认启动均通过；14张实际擦洗截图保存在忽略的Temp，归档[盘面半量](step27-plate-half.png)、[盘面清除](step27-plate-clean.png)、[盘背清除](step27-plate-back-clean.png)、[杯底清除](step27-mug-clean.png)、[普通杯内](step27-world-mug-clean.png)与[沉浸静止](step27-stationary.png)。第28步独占拿瓶／E归位也已验收，第29步单次泵压施液已验收，下一项为第31步附着泡沫。以下历史步骤保留当时范围，当前湿海绵行为以本节和最新进度记录为准。
+用户于2026-12-01确认验证通过。SPONGE_CLEANING_OK无头／Compatibility图形、12项相关无头回归、导入和默认启动均通过；14张实际擦洗截图保存在忽略的Temp，归档[盘面半量](step27-plate-half.png)、[盘面清除](step27-plate-clean.png)、[盘背清除](step27-plate-back-clean.png)、[杯底清除](step27-mug-clean.png)、[普通杯内](step27-world-mug-clean.png)与[沉浸静止](step27-stationary.png)。第28步独占拿瓶／E归位也已验收，第29步单次泵压施液已验收，第31步附着泡沫现已验收，下一项为第32步定点冲泡沫。以下历史步骤保留当时范围，当前湿海绵行为以本节和最新进度记录为准。
 
 ## 第26步：喷水清残渣（2026-12-01，已验收）
 
 当前F5已可实际清除残渣：E开水后拿起喷头，普通模式按住左键操作准星所指已放盘杯的褐色残渣；或同时拿餐具与喷头、F进入沉浸，光标指向残渣按住左键。残渣按有效接触时间整体渐淡，清洁度同步增加；中键／Q/E翻面检查盘背和杯内。第26步当时海绵尚不去污，喷水不能清除暖色油渍，仅清完残渣通常达不到95%。
 
-松键、关水、离面、超距、水路或软管受阻均停止进度；暂停／失焦保留进度并冻结，明确继续后需新按左键，旋转及F同样停止旧使用。普通离面后持续按住可重新命中继续。工具、餐具、状态和槽位占用保持原所有权。用户于2026-12-01确认第26步验证通过。第27步已接入湿海绵清残渣并验收，第28步独占拿瓶／E归位也已验收，第29步单次泵压施液已验收，下一项为第31步附着泡沫。
+松键、关水、离面、超距、水路或软管受阻均停止进度；暂停／失焦保留进度并冻结，明确继续后需新按左键，旋转及F同样停止旧使用。普通离面后持续按住可重新命中继续。工具、餐具、状态和槽位占用保持原所有权。用户于2026-12-01确认第26步验证通过。第27步已接入湿海绵清残渣并验收，第28步独占拿瓶／E归位也已验收，第29步单次泵压施液已验收，第31步附着泡沫现已验收，下一项为第32步定点冲泡沫。
 
 ```powershell
 & 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --path . --script Tools/verify_spray_cleaning.gd -- --capture
@@ -81,7 +109,7 @@ F5默认玩法中三件餐具各有独立的初始脏状态，清洁度为0%；�
 & 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --path . --script Tools/verify_stain_fading.gd -- --capture
 ```
 
-用户于2026-12-01确认第25步验证通过；第26步现已接入实际喷水清残渣并验收，第27步湿海绵清残渣也已验收，第28步独占拿瓶／E归位也已验收，第29步单次泵压施液已验收，下一项为第31步附着泡沫。
+用户于2026-12-01确认第25步验证通过；第26步现已接入实际喷水清残渣并验收，第27步湿海绵清残渣也已验收，第28步独占拿瓶／E归位也已验收，第29步单次泵压施液已验收，第31步附着泡沫现已验收，下一项为第32步定点冲泡沫。
 
 无头／图形STAIN_FADING_OK及14项相关无头回归、导入／默认启动通过。普通目标、选中手位及沉浸均读取同一状态；整数显示与实际门槛分开，缺失／错配显示未知。六张验收归档：[普通半量](step25-world-half.png)、[单区满量](step25-plate-full.png)、[单区半量](step25-plate-half.png)、[单区清零](step25-plate-zero.png)、[杯内半量](step25-mug-half.png)与[94.9%拒绝](step25-rounded95-rejected.png)。单区示例中的50%是该区剩余比例，HUD显示的是按初始量加权的整件清洁度。
 

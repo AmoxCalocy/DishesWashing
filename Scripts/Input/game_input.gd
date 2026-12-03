@@ -50,9 +50,16 @@ func set_interface_open(value: bool) -> void:
 	mode_changed.emit()
 
 func set_context(mode: HandMode, new_target: Target, tool: ToolState.Tool = ToolState.Tool.NONE) -> void:
+	# Losing a surface stops contact, but a held sponge stroke may re-enter it.
+	# Mode/tool changes, rotation and UI still require a fresh press.
+	var retain_use: bool = _primary_command == &"use_tool" and (
+		hand_mode == HandMode.CARRYING or (
+			hand_mode == HandMode.CLOSE_UP and selected_tool == ToolState.Tool.SPONGE
+		)
+	)
 	if hand_mode != mode:
 		_clear_held()
-	elif selected_tool != tool or (target != new_target and not (hand_mode == HandMode.CARRYING and _primary_command == &"use_tool")):
+	elif selected_tool != tool or (target != new_target and not retain_use):
 		_release_primary()
 	hand_mode = mode
 	target = new_target
@@ -205,7 +212,7 @@ func _resolve_primary() -> StringName:
 			if target == Target.CLEANING_TOOL:
 				return &"pickup_tool"
 		HandMode.CLOSE_UP:
-			if target == Target.DISH and selected_tool != ToolState.Tool.NONE:
+			if selected_tool == ToolState.Tool.SPONGE or (target == Target.DISH and selected_tool != ToolState.Tool.NONE):
 				return &"use_tool"
 		HandMode.SOAP_BOTTLE:
 			if target == Target.DISH:
