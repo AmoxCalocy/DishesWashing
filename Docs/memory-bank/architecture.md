@@ -1,6 +1,6 @@
 # 项目架构与文件职责
 
-> 更新日期：2026-12-03｜第 1～31 步及追加需求已验收；第31步附着泡沫已于2026-12-03通过用户验收
+> 更新日期：2026-12-03｜第1～32步及追加需求已验收｜下一步：第33步完整清洁中断验证
 
 ## 当前实现边界
 
@@ -8,7 +8,15 @@
 
 单独打开 kitchen-demo.tscn 按 F6，仍由 [kitchen_viewer.gd](../../Scripts/kitchen_viewer.gd)控制展示。两个入口分别实例化节点，原展示场景与浏览脚本未改；场景不在运行时打开 Blender 总场景或执行建模脚本。
 
-第3～13步建立数据、清洁度、输入、双持与放置基础，第14步验收G松手及无预览，第15～17步验收F、旋转／滚轮及模糊。第18～24步暂停、接触、开关、供水、润湿和污渍区域已验收。第25步于2026-12-01接入独立生产DishState、区域渐淡和清洁度显示，已通过用户验收；第26步喷水清残渣已于2026-12-01通过用户验收，第27步湿海绵清残渣及第28步独占拿瓶／E归位已于2026-12-01通过用户验收；第29步单次泵压施液已验收。第30步湿海绵擦油渍已于2026-12-03通过用户验收；第31步附着泡沫已于2026-12-03通过用户验收；冲净及OrderState仍待后续。FaucetSwitch仍拥有同一ToolState，未知清洁度不能入架。
+第1～32步及追加需求已验收，当前已有行走、双持、G物理松手、F沉浸、暂停、真实接触、供水、润湿、区域污渍、施液、残渣／油渍去除、附着泡沫与定点冲净。FaucetSwitch拥有同一ToolState，DishCarry提供同一权威餐具状态，未知清洁度不能入架。OrderState、评分和结算尚未接入；具体实施与验收来源见[progress.md](progress.md)。
+
+### 定点冲泡沫（第32步，已验收）
+
+原[DishWashing](../../Scripts/Dishes/dish_washing.gd)在物理优先级3新增spray_foam_per_second=1.0。原喷头主动使用、同帧FaucetWater为HELD且flowing、有效接触及同件权威餐具／区域ID和类型匹配后，按delta减少当前区域foam_amount，夹在0与同一RegionState.FOAM_CAPACITY之间。区域认证移到污渍类型分支前，冲泡沫先于喷水不除油的返回，所以油区可冲泡沫而油渍量保持；残渣仍独立按0.30量／秒去除。
+
+泡沫减少不改变清洁度、实际95%门槛、施液资格、初始量、权重或占用；不要求海绵湿润／施液资格，DOCKED水流不授权被动冲净。实际喷嘴水路、距离、软管、前景与暂停验证继续由原组件负责，不新增射线或状态副本。DishStains与GameHUD读取同一余量，零量隐藏原泡沫网格，切换／旋转／F／暂停／G及再拿取保留部分余量和身份。
+
+新增[verify_foam_rinsing.gd](../../Tools/verify_foam_rinsing.gd)及UID，以实际施液、润湿、擦动和工具归回／拿取产生并冲洗泡沫，覆盖14区域、两态／两手／30与120 Hz、像素、状态隔离、拒绝与中断。旧泡沫专项只更新历史喷水保持断言。当前35份验证脚本、72个唯一GDScript UID、4个着色器UID、18个输入映射；实际结果与归档图见progress.md。以下旧步骤的独立接入范围不替代本节现行冲洗行为。
 
 ### 附着泡沫（第31步，已验收）
 
@@ -16,17 +24,17 @@
 
 [StainRegionState](../../Scripts/State/stain_region_state.gd)的foam_amount使用固定FOAM_CAPACITY=1，get_foam_fraction只读夹取而不修写异常输入。[DishState](../../Scripts/State/dish_state.gd)新增get_foam_fraction／get_foam_percent，以区域foam_weight汇总0～1比例，零权重返回0；与初始污渍量、施液次数及清洁度解耦。GameHUD的同一Cleanliness标签追加“泡沫残留”，未知状态显示未知，仍使用原实际95%门槛。
 
-[DishWashing](../../Scripts/Dishes/dish_washing.gd)继续消费同帧原工具接触与有效擦动。湿海绵且同一匹配DishState已施液时，当前区域foam_amount按默认1.0量／秒累积并夹在固定上限；remaining_amount为0不阻止起泡。其他区域／餐具、配置、权重和资格不变，喷水不改泡沫。原擦油专项不再断言有效擦油时“泡沫恒不变”，仍检查初始量／配置／资格／占用及污渍隔离，泡沫由新专项独立覆盖。
+[DishWashing](../../Scripts/Dishes/dish_washing.gd)继续消费同帧原工具接触与有效擦动。湿海绵且同一匹配DishState已施液时，当前区域foam_amount按默认1.0量／秒累积并夹在固定上限；remaining_amount为0不阻止起泡。其他区域／餐具、配置、权重和资格不变；有效手持喷水按第32步减少命中区域泡沫。原擦油专项仍检查初始量／配置／资格／占用及污渍隔离，泡沫由起泡与冲洗专项独立覆盖。
 
 [dish_stains.gd](../../Scripts/Dishes/dish_stains.gd)保留原patches与surface_faces，新增foam_patches。泡沫网格复用本区域原裁剪ArrayMesh，独立材质读取该区域同一权威状态；[dish_foam.gdshader](../../Shaders/dish_foam.gdshader)只作法线额外0.1 mm抬高及静态气泡绘制，材质优先级1、无阴影、零量隐藏。与原污渍合计抬高0.18 mm，贴合原正背／杯内三角面，无碰撞、不进入HandItem的Model物理几何。所有网格在ready即创建，F进入时已被原ImmersionFocus遍历纳入清晰层；显隐不另改层，退出恢复。
 
-[verify_attached_foam.gd](../../Tools/verify_attached_foam.gd)通过真实施液、润湿、擦动检查区域附着、原生像素及独立状态，另用明确不等权重数据检查聚合。默认入口、原盘杯／工具／RID、F6及生成器不改，冲泡沫留在第32步。AI检查及用户验收状态见progress.md。
+[verify_attached_foam.gd](../../Tools/verify_attached_foam.gd)通过真实施液、润湿、擦动检查区域附着、原生像素及独立状态，另用明确不等权重数据检查聚合。默认入口、原盘杯／工具／RID、F6及生成器不改；冲泡沫由第32步专项覆盖。AI检查及用户验收状态见progress.md。
 
 已打开编辑器可能缓存旧的StainRegionState全局类型定义，导致新常量FOAM_CAPACITY解析失败；清洗组件与新专项显式preload原stain_region_state.gd为RegionState后读取该常量，保持唯一容量来源。该问题不能由新启动的独立检查替代验证；用户报告后已在当前编辑器实际F5启动并确认停止后红色错误为0。
 
 可读性调整继续复用原泡沫网格与状态：shader增加不对称簇状透明遮罩、两尺度气泡、由原曲面UV导数构建的切线方向及轻微法线起伏／高光；满量仍留观察空隙，不按污渍剩余量偷偷减泡沫。局部提示为手工[game-hud.tscn](../../Scenes/game-hud.tscn)的ContactStatus，在Crosshair之外以支持沉浸；[GameHUD](../../Scripts/UI/game_hud.gd)只读carry本帧contact_dish／point／normal及匹配的区域状态，未另发穿透射线。有效静止沉浸命中可读状态，但不获得清洗时间。用原HandItem投影边界将提示放在餐具／工具旁，丢失接触、松键、模式／界面变化清除，未知状态不显示已净。
 
-新[verify_foam_readability.gd](../../Tools/verify_foam_readability.gd)验证满量下14区域的原生空隙／污渍对比及两态局部反馈；旧泡沫像素采样改为分布在原区域三角面，避免中心透明空隙被误判为“泡沫没显示”。各图形专项串行执行，避免桌面鼠标捕获争用。最新34份验证脚本、71个唯一GDScript UID、4个着色器UID及18个输入映射，初始第31步数量保留为历史记录。
+新[verify_foam_readability.gd](../../Tools/verify_foam_readability.gd)验证满量下14区域的原生空隙／污渍对比及两态局部反馈；旧泡沫像素采样改为分布在原区域三角面，避免中心透明空隙被误判为“泡沫没显示”。各图形专项串行执行，避免桌面鼠标捕获争用；数量与历史结果统一见progress.md。
 
 沉浸海绵的中央鼠标射线仍先查实体首表面；只有命中当前持有餐具且主动使用原海绵时，[DishCarry](../../Scripts/Dishes/dish_carry.gd)才调用_sponge_surface_hit。中心已在污渍内时直接保留，否则在该点切平面4／8毫米两圈采样12条射线，分别要求同一餐具首命中、法线点积至少0.85、距中心不超过约8毫米及原污渍三角足迹，选最近实际命中。中央射线被挡或离开餐具则不辅助，喷头不参与。最终实际点／法线仍唯一决定contact_region，海绵姿态、局部反馈和清洗共用；不把整块海绵AABB或泡沫外观当污渍命中。
 
@@ -276,6 +284,7 @@ ImmersionFocus 的 CanvasLayer 为 1，低于 HUD 的 10；背景 ColorRect 与�
 
 | 脚本 | 当前范围与成功标识 |
 | --- | --- |
+| [verify_foam_rinsing.gd](../../Tools/verify_foam_rinsing.gd) | 真实起泡后逐区手持冲净、14区域原生像素、加权余量、两态／左右手／30及120 Hz、污渍与资格独立、实例隔离、供水／水路／前景／状态拒绝、暂停／F／G保留与新实例；FOAM_RINSING_OK |
 | [verify_soap_application.gd](../../Tools/verify_soap_application.gd) | 原泵压动画／动态头部查询／实际喷嘴首命中及原生喷流像素、单件资格与数据隔离、长按／连点／重复、距离／遮挡／失配／路径、中断及E／F／G保留、重开与F6隔离；SOAP_APPLICATION_OK |
 | [verify_soap_bottle.gd](../../Tools/verify_soap_bottle.gd) | 原泵瓶真实E拿取／归位、节点与RID／网格、原位碰撞移除、双手独占、旧目标／范围／遮挡／空间拒绝、E优先级、原生持瓶像素、30／120 Hz、Esc／失焦／真实继续按钮、重开与F6隔离；SOAP_BOTTLE_OK |
 | [verify_sponge_cleaning.gd](../../Tools/verify_sponge_cleaning.gd) | 实际水流润湿、7残渣／7油渍隔离、普通持续擦动／沉浸实际位移、干燥／静止／旧位移反例、两态／左右手、30／120 Hz、原生渐淡、范围／遮挡及暂停／F／G保留；SPONGE_CLEANING_OK |
@@ -417,7 +426,7 @@ Assets/Tools/Textures 中 sponge-foam、sponge-pad 各自的 basecolor、normal�
 | --- | --- |
 | [game-design-document.md](game-design-document.md) | 当前目标玩法与验收规则，包括 WASD、两种持有状态、清洗、泡沫评分与 MVP 边界；不能据此推断功能已完成。 |
 | [tech-stack.md](tech-stack.md) | 固定工具链、运行状态与配置分离、交互、存档和验证方案。 |
-| [implementation-plan.md](implementation-plan.md) | 62个实施步骤与验证条件，第1～31步及追加需求已通过；第30步湿海绵擦油渍已于2026-12-03通过用户验收；第31步附着泡沫现已验收，下一项为第32步定点冲泡沫。 |
+| [implementation-plan.md](implementation-plan.md) | 62个实施步骤与对应验证条件；不逐步重复记录完成状态或测试结果。 |
 | [progress.md](progress.md) | 实际完成记录、测试执行者及来源、当前状态与后续衔接。 |
 | [architecture.md](architecture.md) | 当前文件职责、依赖和重建边界；新增或改变职责时更新。 |
 | [Docs/README.md](../README.md) | 文档导航，连接 memory-bank、资产说明、场景说明与参考图。 |
@@ -433,6 +442,8 @@ Assets/Tools/Textures 中 sponge-foam、sponge-pad 各自的 basecolor、normal�
 | Docs/references 中的 PNG | 美术和布局参考，不是场景生成输入或玩法配置。 |
 | [Docs/.gdignore](../.gdignore) | 将文档及预览目录排除在 Godot 资源导入之外。 |
 
+文档维护遵循用户约定：每步在用户验收通过后默认只更新progress.md与architecture.md；设计文档、实施计划和技术栈仅在对应玩法、实施安排或技术选择确有变化时修订，不例行复制进度、测试或归档记录。
+
 ## 已确认的架构洞察
 
 1. **展示输入与玩家控制分别接入。** 浏览脚本用数字键切机位、右键拖相机；可玩入口用独立 GameInput 分派动作，并已接入行走、鼠标直接看向和临时放大，继续清除根浏览脚本并隐藏展示提示。两个入口的鼠标行为分别回归，不把展示器操作改成游戏操作。
@@ -440,7 +451,7 @@ Assets/Tools/Textures 中 sponge-foam、sponge-pad 各自的 basecolor、normal�
 3. **固定架位与自由物理分别处理。** 架位读取完整 marker，不再加半高；其余位置由 G 释放后的重力与碰撞决定。自由运动不注册水槽槽位，不恢复旧自动返回或预览。
 4. **共享配置不承载可变进度。** 同一 DishConfig 可以服务多件盘子；每件区域状态、每次订单字典及 ToolState 均独立创建。第 3 步验证包含数值修改和删除集合元素，避免只检查顶层对象不同而遗漏嵌套数据共享。
 5. **可见几何与步行碰撞分别维护。** 第 6 步使用玩家专用代理验证通路，第 8 步另按实际网格生成交互表面并加入距离判断。碰撞尺寸、出生点和固定盘杯姿态对应当前布局，资产或生成布局变化后需分别核对。
-6. **资产动画不等于玩法状态。** 泵头动画、喷嘴定位、软管展示形态和海绵形态均可复用，运行时供水和干湿已接入，喷水与湿海绵清残渣已接入，第29步施液及第30步湿海绵擦油渍均已通过用户验收；泡沫及评分判定仍待后续。历史资产说明中的接液或固定站位方案若与当前设计冲突，玩法以 memory-bank 的现行设计为准，几何约定仍须遵守。
+6. **资产动画不等于玩法状态。** 泵头动画、喷嘴定位、软管展示形态和海绵形态均可复用；实际供水、湿润、施液、去污、起泡和冲净仍须各自验证资格，不能由外观代替授权。历史资产说明与现行设计冲突时，以现行玩法规则为准，几何约定仍须遵守。
 7. **性能目标与当前配置分开记录。** 开发机 1080p 默认画质、稳定 60 FPS 是后续测量目标；现有窗口配置和第 1 步展示验收不能证明该目标或最低配置已经满足。
 8. **显示值与规则值分开。** 清洁度直接从区域状态计算，四舍五入只用于显示；实际 95% 门槛独立于泡沫及持有状态。清洁度达标不等于完整入架资格，后续槽位规则还需组合距离、兼容、占用和遮挡等条件。
 9. **区域边界在汇总前处理。** 分别限制每个区域的剩余量，避免一处负值抵消另一处污渍；计算时限制范围但不改写进度。污渍初始量是清洁度权重，foam_weight 仅留给泡沫汇总，不能混用。

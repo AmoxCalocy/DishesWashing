@@ -274,12 +274,14 @@ func verify_foam_cap_and_repeat() -> void:
 	await aim(water().sprayer)
 	tap(&"game_interact")
 	await open_supply()
+	# Step 32 now rinses existing foam; cap/repeat dosing is checked above.
 	await start_spray(dish, region)
 	await ticks(15)
 	await stop_spray()
-	foam_unchanged(before)
+	foam_unchanged(before, dish, region.region_id)
+	check(carry.get_dish_state(dish).stain_regions[region.region_id].foam_amount < RegionState.FOAM_CAPACITY, "Step 32 actual held water must rinse the previously generated foam.")
 	unchanged(dirt)
-	await capture_foam("spray-retains-foam")
+	await capture_foam("spray-rinses-foam")
 	print("FOAM_CAP_REPEAT_OK")
 
 func verify_foam_retention() -> void:

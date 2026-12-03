@@ -10,6 +10,7 @@ const RegionState = preload("res://Scripts/State/stain_region_state.gd")
 @export_range(0.01, 10.0, 0.01) var soapy_sponge_residue_per_second: float = 0.75
 @export_range(0.01, 10.0, 0.01) var sponge_oil_per_second: float = 0.5
 @export_range(0.01, 10.0, 0.01) var sponge_foam_per_second: float = 1.0
+@export_range(0.01, 10.0, 0.01) var spray_foam_per_second: float = 1.0
 
 var _last_sponge_reason: StringName
 
@@ -55,6 +56,12 @@ func _physics_process(delta: float) -> void:
 	var state: DishState = carry.get_dish_state(carry.contact_dish)
 	if state == null:
 		return
+	var progress: StainRegionState = state.stain_regions.get(region.region_id)
+	if progress == null or progress.region_id != region.region_id or progress.stain_type != region.stain_type:
+		return
+	# Actual held water rinses either stain type, independently of dirt and dosing.
+	if tool == water.sprayer:
+		progress.foam_amount = clampf(progress.foam_amount - spray_foam_per_second * contact_delta, 0.0, RegionState.FOAM_CAPACITY)
 	match region.stain_type:
 		StainRegionConfig.Kind.OIL:
 			if tool == water.sprayer:
@@ -69,9 +76,6 @@ func _physics_process(delta: float) -> void:
 		_:
 			return
 	_last_sponge_reason = &""
-	var progress: StainRegionState = state.stain_regions.get(region.region_id)
-	if progress == null or progress.region_id != region.region_id or progress.stain_type != region.stain_type:
-		return
 	# Valid wiping can lather an already clean region; dirt and foam are independent.
 	if tool.tool_kind == ToolState.Tool.SPONGE and state.detergent_applied:
 		progress.foam_amount = clampf(progress.foam_amount + sponge_foam_per_second * contact_delta, 0.0, RegionState.FOAM_CAPACITY)
