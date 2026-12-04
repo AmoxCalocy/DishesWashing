@@ -14,6 +14,9 @@ var last_errors: PackedStringArray = []
 var _prepared: Preparation
 var _replacement_pending: bool = false
 var _error_label: Label
+var _progress_label: Label
+## Immutable dish-local Model geometry; no placement decision is cached.
+var _dish_sizes: Dictionary[StringName, Vector3] = {}
 
 func _prepare(config: OrderConfig) -> Preparation:
 	var registry := get_node("KitchenSlots") as KitchenSlotRegistry
@@ -59,6 +62,24 @@ func _enter_tree() -> void:
 		get_node("PlayableDishes").add_child(dish)
 
 func _ready() -> void:
+	for dish: DishBody in get_node("PlayableDishes").get_children():
+		_dish_sizes[dish.instance_id] = HandItem.new(dish).bounds.size
+	_progress_label = Label.new()
+	_progress_label.name = "OrderProgress"
+	_progress_label.theme = (get_node("GameHUD/HandStatus") as Label).theme
+	_progress_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_progress_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_progress_label.add_theme_font_size_override("font_size", 22)
+	_progress_label.add_theme_color_override("font_outline_color", Color(0.04, 0.07, 0.06, 1))
+	_progress_label.add_theme_constant_override("outline_size", 6)
+	get_node("GameHUD").add_child(_progress_label)
+	_progress_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_progress_label.offset_left = -390.0
+	_progress_label.offset_right = -24.0
+	_progress_label.offset_top = 104.0
+	_progress_label.offset_bottom = 140.0
+	(get_node("DishCarry") as DishCarry).inventory_changed.connect(_refresh_progress)
+	_refresh_progress()
 	var rows: Node = get_node("GameHUD/Menu/Center/Panel/Margin/Rows")
 	var section := VBoxContainer.new()
 	section.name = "Orders"
@@ -93,6 +114,53 @@ func _ready() -> void:
 	_show_errors()
 	if state == null:
 		(get_node("GameInput") as GameInput).set_interface_open(true)
+
+## Current qualification only. No history, counter mutation, rewards or snapshots.
+func is_dish_completed(id: StringName) -> bool:
+	if state == null or initial_order == null or state.order_id != initial_order.order_id:
+		return false
+	var item: OrderItemConfig
+	for entry: OrderItemConfig in initial_order.items:
+		if entry.instance_id == id:
+			item = entry
+	if item == null:
+		return false
+	var progress: DishState = state.dishes.get(id)
+	var dish := get_node_or_null("PlayableDishes/" + str(id).to_pascal_case()) as DishBody
+	var registry := get_node("KitchenSlots") as KitchenSlotRegistry
+	var carry := get_node("DishCarry") as DishCarry
+	if progress == null or dish == null or progress.instance_id != id or dish.instance_id != id or progress.dish_type != item.dish.dish_type or dish.stain_config != item.dish or carry.get_dish_state(dish) != progress or registry.order_state != state:
+		return false
+	if progress.is_held or dish.location != DishBody.Location.REGISTERED or not progress.meets_cleanliness_requirement():
+		return false
+	if progress.stain_regions.size() != item.dish.stain_regions.size():
+		return false
+	for region: StainRegionConfig in item.dish.stain_regions:
+		var stain: StainRegionState = progress.stain_regions.get(region.region_id)
+		if stain == null or stain.region_id != region.region_id or stain.stain_type != region.stain_type:
+			return false
+	var slot: KitchenSlot = registry.slots.get(progress.current_slot_id)
+	if slot == null or not is_instance_valid(slot.marker) or slot.config.slot_kind != SlotConfig.Kind.DRAINING_RACK or slot.state == null or slot.state != state.slots.get(slot.config.slot_id) or slot.state.slot_id != slot.config.slot_id or slot.state.slot_kind != slot.config.slot_kind:
+		return false
+	if registry.find_occupied_slot(id) != slot or not slot.accepts(dish.dish_type) or not dish.global_transform.is_equal_approx(slot.get_pose()):
+		return false
+	var size: Vector3 = _dish_sizes.get(id, Vector3.ZERO)
+	var limit: Vector3 = slot.config.maximum_dish_size
+	return size.x > 0.0 and size.y > 0.0 and size.z > 0.0 and limit.is_finite() and size.x <= limit.x and size.y <= limit.y and size.z <= limit.z
+
+func get_completed_count() -> int:
+	var completed: int = 0
+	if state != null:
+		for item: OrderItemConfig in initial_order.items:
+			completed += int(is_dish_completed(item.instance_id))
+	return completed
+
+func _refresh_progress() -> void:
+	if is_instance_valid(_progress_label):
+		_progress_label.text = "已完成 %d/%d" % [get_completed_count(), initial_order.items.size()] if state != null else "订单进度未知"
+
+func _process(_delta: float) -> void:
+	_refresh_progress()
 
 func _physics_process(delta: float) -> void:
 	if state != null:
