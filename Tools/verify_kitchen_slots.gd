@@ -153,7 +153,7 @@ func verify() -> void:
 		router.set_context(GameInput.HandMode.SOAP_BOTTLE, GameInput.Target.NONE)
 		aim(Vector3(dish.global_position.x, 1.62, 0.63), dish.global_position)
 		await advance_ticks()
-		check(targeting.current_dish == dish and targeting.current_slot == null and label.text == dish.display_name, "A placed plate/mug must remain visible to soap aiming, with the dish taking priority.")
+		check(targeting.current_dish == dish and targeting.current_slot == null and label.text == dish.display_name + " · 左键单次施液", "A placed plate/mug must remain visible to soap aiming, with its current single-dose hint and the dish taking priority.")
 		commands.clear()
 		send_primary()
 		check(commands == [&"pump_soap"], "Soap input must resolve to the placed dish; this does not implement pump execution.")

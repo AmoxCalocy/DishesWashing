@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="OrderConfig" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/order_config.gd" id="1_order"]
+[ext_resource type="Script" path="res://Scripts/Data/order_item_config.gd" id="2_item"]
+[ext_resource type="Resource" path="res://Resources/Dishes/plate-stains.tres" id="3_plate"]
+[ext_resource type="PackedScene" path="res://Scenes/Dishes/plate.tscn" id="4_scene"]
+
+[sub_resource type="Resource" id="Plate01"]
+script = ExtResource("2_item")
+instance_id = &"tray_plate_01"
+dish = ExtResource("3_plate")
+scene = ExtResource("4_scene")
+initial_slot_id = &"Dirty_Plate_01"
+
+[resource]
+script = ExtResource("1_order")
+order_id = &"first_wash"
+display_name = "初次清洗"
+items = Array[ExtResource("2_item")]([SubResource("Plate01")])
+base_reward = 30
+first_completion_bonus = 20

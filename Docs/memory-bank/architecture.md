@@ -1,6 +1,6 @@
 # 项目架构与文件职责
 
-> 更新日期：2026-12-03｜第1～34步及追加需求已验收｜下一步：第35步配置两种基础订单
+> 更新日期：2026-12-04｜第1～35步及追加需求已验收｜下一步：第36步订单初始化
 
 ## 当前实现边界
 
@@ -8,7 +8,15 @@
 
 单独打开 kitchen-demo.tscn 按 F6，仍由 [kitchen_viewer.gd](../../Scripts/kitchen_viewer.gd)控制展示。两个入口分别实例化节点，原展示场景与浏览脚本未改；场景不在运行时打开 Blender 总场景或执行建模脚本。
 
-第1～34步及追加需求已验收，当前已有行走、双持、G物理松手、F沉浸、暂停、真实接触、供水、润湿、区域污渍、施液、残渣／油渍去除、附着泡沫与定点冲净，完整清洁中断和时间一致性已通过专项及用户验收。冲泡沫按用户体验反馈提高为2.0量／秒。FaucetSwitch拥有同一ToolState，DishCarry提供同一权威餐具状态，未知清洁度不能入架。下一步为第35步基础订单配置；OrderState、评分和结算尚未接入，具体实施与验收来源见[progress.md](progress.md)。
+第1～35步及追加需求已验收，当前已有行走、双持、G物理松手、F沉浸、暂停、真实接触、供水、润湿、区域污渍、施液、残渣／油渍去除、附着泡沫与定点冲净，完整清洁中断和时间一致性已通过专项及用户验收。冲泡沫按用户体验反馈提高为2.0量／秒。FaucetSwitch拥有同一ToolState，DishCarry提供同一权威餐具状态，未知清洁度不能入架。第35步已建立正式订单与开始前校验，下一步为第36步订单初始化；OrderState尚未绑定实际场景，评分和结算尚未接入，具体实施与验收来源见[progress.md](progress.md)。
+
+### 正式订单与开始前入口（第35步，已验收）
+
+[first-wash.tres](../../Resources/Orders/first-wash.tres)配置一盘教学，基础30点、首次额外20点；[after-breakfast.tres](../../Resources/Orders/after-breakfast.tres)配置两盘一杯，基础100点、首次额外25点。OrderItemConfig.scene引用原plate.tscn／mug.tscn物理包装，dish引用与其stain_config相同的原生产污渍Resource，实例身份与托盘初始位显式配置。两盘共享只读布局，区域进度各自独立；奖励发放、教学与解锁仍按后续步骤接入。
+
+[order_preparation.gd](../../Scripts/Orders/order_preparation.gd)是匿名RefCounted，先校验配置、标识、区域／奖励数据和托盘唯一性，再按原Model局部AABB（包含杯柄）核对类型及尺寸。检查用原模板不加入场景树，完成后释放；兼容沥水位采用可重排的全体匹配，避免通用位被重复计数或贪心分配浪费专用位。全部通过才创建独立OrderState；调用方用is_valid()及errors决定是否继续，失败state为空，当前场景不变。rack_assignment是容量证明，不预占实际架位，也不强制玩家摆放次序。
+
+当前入口仍由KitchenSlotRegistry初始化固定三件餐具；第36步须在成功准备后统一生成／重开，显式协调唯一SlotState、DishCarry.dish_states与FaucetSwitch.state，清理旧物理体和持有，不能将准备结果旁路为第二套运行占用。现有清洗速率、场景、操作和F6未改。[verify_order_config.gd](../../Tools/verify_order_config.gd)覆盖两种正式配置、20项拒绝、共享／专用容量重排、真实厨房无副作用及配置／状态隔离；结果和用户验收见progress.md。
 
 ### 清洁节奏与独立计时（第34步，已验收）
 
@@ -22,7 +30,7 @@
 
 停止与冻结仍由原组件分别负责：GameInput结束旧使用、旋转和模式输入；DishCarry清空接触、润湿意图及当帧擦洗时间；GamePause冻结场景树及绑定过渡；FaucetWater冻结可见水流并在继续后重验供水；SoapApplication保留暂停瞬间泵头／喷流，继续后取消旧泵压而不撤销已提交资格。模式、工具、旋转、暂停和失焦后须新按键；普通工具／沉浸海绵的既定离面重入规则保持。固定归位水流可按开关恢复，不能等同于恢复手持使用或被动清洗。
 
-当前37份验证脚本、74个唯一GDScript UID、4个着色器UID与18个输入映射；实际自动／图形检查与用户验收记录在progress.md中分别保存。
+当前38份验证脚本、76个唯一GDScript UID、4个着色器UID与18个输入映射；实际自动／图形检查与用户验收记录在progress.md中分别保存。
 
 ### 定点冲泡沫（第32步，已验收）
 
@@ -298,6 +306,7 @@ ImmersionFocus 的 CanvasLayer 为 1，低于 HUD 的 10；背景 ColorRect 与�
 
 | 脚本 | 当前范围与成功标识 |
 | --- | --- |
+| [verify_order_config.gd](../../Tools/verify_order_config.gd) | 两种正式订单数量／奖励／原区域与权重、托盘与兼容架位容量、杯柄尺寸、共享位重排、20项明确拒绝、原场景无副作用及状态隔离；ORDER_CONFIG_OK |
 | [verify_cleaning_timing.gd](../../Tools/verify_cleaning_timing.gd) | 实际物理／画面／鼠标频率独立对照、两态50个速率窗口、原盘杯全部污渍与泡沫清零、有效接触及自动流程计时、原生截图和JSON数据；CLEANING_TIMING_OK |
 | [verify_cleaning_interruptions.gd](../../Tools/verify_cleaning_interruptions.gd) | 真实清洁链路52项中断、润湿／施液生效边界、F过渡暂停、原工具往返、全局清洁状态及水流／泵压时钟冻结、原输入例外与新按键恢复；CLEANING_INTERRUPTION_OK |
 | [verify_foam_rinsing.gd](../../Tools/verify_foam_rinsing.gd) | 真实起泡后逐区手持冲净、14区域原生像素、加权余量、两态／左右手／30及120 Hz、污渍与资格独立、实例隔离、供水／水路／前景／状态拒绝、暂停／F／G保留与新实例；FOAM_RINSING_OK |
@@ -335,7 +344,7 @@ Scripts/Data 的类型均继承 Resource，供 .tres 文件复用。它们描述
 | [dish_config.gd](../../Scripts/Data/dish_config.gd) | 餐具类型、名称、共享模型与污渍区域配置数组。 |
 | [slot_config.gd](../../Scripts/Data/slot_config.gd) | 槽位 ID、显示名称、待洗/临时/沥水类别、兼容餐具类型、maximum_dish_size 和所属 fixture_path；槽位 ID 对应 fixture 下的定位节点名。 |
 | [kitchen_layout_config.gd](../../Scripts/Data/kitchen_layout_config.gd) | 厨房槽位配置集合，与具体订单内容分开。 |
-| [order_item_config.gd](../../Scripts/Data/order_item_config.gd) | 单件任务餐具的实例 ID、餐具配置引用和初始槽位 ID。 |
+| [order_item_config.gd](../../Scripts/Data/order_item_config.gd) | 单件任务餐具的实例 ID、dish共享污渍配置、scene原物理包装场景和初始槽位 ID；scene的stain_config须与dish为同一资源。 |
 | [order_config.gd](../../Scripts/Data/order_config.gd) | 订单 ID、名称、条目数组、基础点数及首次额外点数；未实现奖励发放。 |
 
 第 3 步建立配置与状态结构，第 9 步解析定位与占用，第 11 步组合判定，第 12 步接入水槽自由预览并移除旧临时配置。目标识别与预览本身不构成确认授权，第 14 步由 G 释放原餐具为 WORLD 或同步提交架位占用；注册判定本身仍只读，预览已删除。
@@ -352,7 +361,7 @@ Scripts/State 的类型均继承 RefCounted，不依赖场景树或自动加载�
 | [tool_state.gd](../../Scripts/State/tool_state.gd) | 工具选择、海绵干湿、龙头开关与泵瓶持有状态；新建时分别为收起、干燥、关闭和归位。 |
 | [order_state.gd](../../Scripts/State/order_state.gd) | 按实例 ID 建立餐具字典、按槽位 ID 建立占用字典，为本次尝试新建 ToolState，并根据订单条目初始化占用。构造时检查重复身份、缺失初始槽位和重复占位。 |
 
-OrderState 创建的是内存数据，尚未绑定餐具节点或重开按钮。第 9 步实际场景通过 KitchenSlotRegistry 新建独立 SlotState 并隐藏展示餐具，与 OrderState 的样例初始化仍分开。实际订单重置与统一状态接入属于后续流程；清洁度已在 DishState 实现，奖励算法尚未加入本层。
+OrderState 创建的是内存数据，尚未绑定餐具节点或重开按钮。第35步正式订单由order_preparation在容量和配置通过后创建，原Examples隔离样例仍保留。实际场景仍由KitchenSlotRegistry新建独立SlotState并隐藏展示餐具，统一状态绑定、订单生成／重开在第36步接入；清洁度已在DishState实现，奖励算法尚未加入本层。
 
 ### 清洁度读取接口（第 4 步）
 
