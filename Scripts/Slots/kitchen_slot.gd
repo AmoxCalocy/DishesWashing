@@ -6,9 +6,9 @@ var config: SlotConfig
 var state: SlotState
 var marker: Node3D
 
-func _init(slot_config: SlotConfig, placement_marker: Node3D) -> void:
+func _init(slot_config: SlotConfig, placement_marker: Node3D, shared_state: SlotState = null) -> void:
 	config = slot_config
-	state = SlotState.new(config)
+	state = shared_state if shared_state != null else SlotState.new(config)
 	marker = placement_marker
 
 func get_pose() -> Transform3D:

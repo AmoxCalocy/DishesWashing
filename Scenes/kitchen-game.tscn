@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="PackedScene" path="res://Scenes/kitchen-demo.tscn" id="1_kitchen"]
 [ext_resource type="Script" path="res://Scripts/Input/game_input.gd" id="2_input"]
@@ -18,10 +18,11 @@
 [ext_resource type="Script" path="res://Scripts/Tools/faucet_water.gd" id="16_water"]
 [ext_resource type="Script" path="res://Scripts/Dishes/dish_washing.gd" id="17_washing"]
 [ext_resource type="Script" path="res://Scripts/Tools/soap_application.gd" id="18_soap"]
+[ext_resource type="Script" path="res://Scripts/Orders/order_session.gd" id="19_order"]
 
 [node name="KitchenGame" instance=ExtResource("1_kitchen")]
 process_mode = 1
-script = null
+script = ExtResource("19_order")
 
 [node name="ViewerOverlay" parent="."]
 visible = false

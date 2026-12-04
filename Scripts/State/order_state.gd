@@ -6,6 +6,7 @@ var order_id: StringName
 var dishes: Dictionary[StringName, DishState] = {}
 var slots: Dictionary[StringName, SlotState] = {}
 var tools: ToolState
+var elapsed_seconds: float = 0.0
 
 func _init(config: OrderConfig, layout: KitchenLayoutConfig) -> void:
 	order_id = config.order_id

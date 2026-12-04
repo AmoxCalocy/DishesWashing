@@ -38,6 +38,8 @@ const SoapBottle = preload("res://Scripts/Tools/soap_bottle.gd")
 var hands: Array[HandItem] = [null, null]
 ## One authoritative state per original dish, shared with visuals and HUD.
 var dish_states: Dictionary[StringName, DishState] = {}
+## One shared order, injected before ready; standalone fixtures may omit it.
+var order_state: OrderState
 var selected_dish_hand: int = -1
 var selected_dish: DishBody:
 	get:
@@ -80,9 +82,13 @@ var _world_use_time: float = 0.0
 var _last_placement_frame: int = -1
 
 func _ready() -> void:
+	if order_state != null:
+		dish_states = order_state.dishes
 	for dish: DishBody in registry.get_node(registry.dishes_path).get_children():
 		if dish.stain_config != null:
-			dish_states[dish.instance_id] = DishState.new(dish.instance_id, dish.stain_config, dish.initial_slot_id)
+			if order_state == null:
+				dish_states[dish.instance_id] = DishState.new(dish.instance_id, dish.stain_config, dish.initial_slot_id)
+			assert(get_dish_state(dish) != null, "Order dishes must share the authoritative initialized state.")
 			dish.stains.bind_states(dish_states)
 	game_input.command_requested.connect(_on_command_requested)
 	game_input.rotation_requested.connect(_on_rotation)

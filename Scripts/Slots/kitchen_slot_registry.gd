@@ -8,6 +8,8 @@ extends Node3D
 @export var basin_path: NodePath
 
 var slots: Dictionary[StringName, KitchenSlot] = {}
+## Assigned by the order session before any child enters the tree.
+var order_state: OrderState
 
 func _ready() -> void:
 	var kitchen: Node = get_node(kitchen_path)
@@ -17,7 +19,8 @@ func _ready() -> void:
 		var marker := fixture.find_child(str(config.slot_id), true, false) as Node3D
 		assert(marker != null, "Missing placement marker: " + str(config.slot_id))
 		assert(not config.accepted_dish_types.is_empty(), "A slot needs compatible dish types.")
-		slots[config.slot_id] = KitchenSlot.new(config, marker)
+		var shared: SlotState = order_state.slots[config.slot_id] if order_state != null else null
+		slots[config.slot_id] = KitchenSlot.new(config, marker, shared)
 	var dish_ids: Array[StringName] = []
 	for child in get_node(dishes_path).get_children():
 		var dish := child as DishBody
@@ -25,7 +28,7 @@ func _ready() -> void:
 		dish_ids.append(dish.instance_id)
 		assert(slots.has(dish.initial_slot_id), "Initial dish slot is not registered.")
 		var slot: KitchenSlot = slots[dish.initial_slot_id]
-		assert(slot.is_empty() and slot.accepts(dish.dish_type), "Initial slot must be empty and compatible.")
+		assert(slot.accepts(dish.dish_type) and (slot.is_empty() or (order_state != null and slot.state.occupant_id == dish.instance_id)), "Initial slot must be compatible and assigned only to this dish.")
 		slot.state.occupant_id = dish.instance_id
 		dish.global_transform = slot.get_pose()
 
