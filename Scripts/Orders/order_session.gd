@@ -153,6 +153,32 @@ func is_dish_completed(id: StringName) -> bool:
 	var progress: DishState = _dish_progress(id)
 	return progress != null and progress.meets_cleanliness_requirement() and is_dish_racked(id)
 
+## Live calculation only; no completion history, result lock or reward mutation.
+## First-completion eligibility is supplied by the later settlement/progress flow.
+func get_rinsing_preview() -> Dictionary:
+	if state == null or initial_order == null or state.order_id != initial_order.order_id or initial_order.items.is_empty():
+		return {}
+	var items: Array[Dictionary] = []
+	var foam_total: float = 0.0
+	for item: OrderItemConfig in initial_order.items:
+		var progress: DishState = _dish_progress(item.instance_id)
+		if progress == null:
+			return {}
+		var foam: float = progress.get_foam_fraction()
+		if not is_finite(foam):
+			return {}
+		foam_total += foam
+		items.append({"id": item.instance_id, "score": (1.0 - foam) * 100.0})
+	var average_foam: float = foam_total / items.size()
+	var base: int = initial_order.base_reward
+	var bonus: int = initial_order.first_completion_bonus
+	var first_total: int = base + bonus
+	# Subtract the proportional loss before flooring, preserving exact full/zero
+	# rewards and avoiding cancellation in (1 - 0.9) * 100 at integer boundaries.
+	var regular_points: int = floori(base - base * average_foam)
+	var first_points: int = floori(first_total - first_total * average_foam)
+	return {"items": items, "score": (1.0 - average_foam) * 100.0, "base": base, "first_bonus": bonus, "regular_points": regular_points, "first_points": first_points, "regular_deduction": base - regular_points, "first_deduction": first_total - first_points}
+
 ## Fresh read-only values shared by the paper, panel and request validation.
 func get_order_info() -> Dictionary:
 	var items: Array[Dictionary] = []
@@ -190,7 +216,7 @@ func get_order_info() -> Dictionary:
 				missing.append(title + "：" + "；".join(reasons))
 			completed += int(qualified and racked)
 			items.append({"id": item.instance_id, "name": title, "cleanliness": progress.get_cleanliness_percent() if progress != null else -1, "foam": progress.get_foam_percent() if progress != null else -1, "qualified": qualified, "racked": racked, "location": location})
-	return {"title": initial_order.display_name if initial_order != null else "订单未知", "items": items, "completed": completed, "total": items.size(), "missing": missing, "ready": not items.is_empty() and missing.is_empty()}
+	return {"title": initial_order.display_name if initial_order != null else "订单未知", "items": items, "completed": completed, "total": items.size(), "missing": missing, "ready": not items.is_empty() and missing.is_empty(), "rinsing": get_rinsing_preview()}
 
 func get_completed_count() -> int:
 	var completed: int = 0

@@ -1,8 +1,23 @@
 # 厨房可玩入口
 
-> 第1～38步及追加需求｜2026-12-07｜用户已确认验证通过；下一步第39步冲洗评分与奖励折算
+> 第1～39步及追加需求｜2026-12-07｜用户已确认验证通过；下一步第40步一次性结算
 
 打开 [project.godot](../../../project.godot)，导入后按 F5 运行 [kitchen-game.tscn](../../../Scenes/kitchen-game.tscn)。独立展示器仍可打开 [kitchen-demo.tscn](../../../Scenes/kitchen-demo.tscn) 按 F6，使用 1～4、R、右键拖动和失焦释放。
+
+## 第39步：内部评分与精简订单界面
+
+Tab面板现在只保留订单名称、完成数、每件餐具的清洁度／泡沫／待清洗／待入架／已完成状态和两个操作按钮。点击“检查结算条件”才展开当前缺项；全部达标入架后可提交请求。Tab、Esc或返回按钮关闭，保留原暂停和新输入恢复规则。白板继续同步本单，界面与板面均不显示评分、奖励预估或算法说明。
+
+评分与奖励折算已在内部实现，读取同一实际区域泡沫；不会因界面显示百分比舍入、重复施液或其他餐具状态而错误计算。当前请求仍不冻结结果或发奖，正式结算页面与一次性提交属于下一步第40步。首次额外奖励的适用资格尚未记录，不能把内部的首次金额分支当作已领取或已解锁。
+
+可在F5中擦洗起泡、换喷头冲净，再按Tab观察清洁度与泡沫变化，确认不出现评分／点数。完整规则与已知数据边界使用专项验证，成功为RINSING_SCORE_OK、退出0：
+
+```powershell
+& 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --headless --path . --script Tools/verify_rinsing_score.gd
+& 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --path . --script Tools/verify_rinsing_score.gd -- --capture
+```
+
+最终原生画面：[精简面板](step39-order-panel.png)、[就绪请求夹具](step39-request-ready.png)、[普通餐盘实际起泡](step39-plate-lather.png)、[普通餐盘实际冲净](step39-plate-rinsed.png)、[沉浸杯子实际起泡](step39-mug-lather.png)、[沉浸杯子实际冲净](step39-mug-rinsed.png)。前两张为已知数据夹具，后四张来自原工具真实操作；详细结果和用户验收来源见[开发进度](../../memory-bank/progress.md)。以下保留各步当时范围。
 
 ## 第38步：任务面板、进度条与落地订单白板
 

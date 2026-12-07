@@ -40,7 +40,8 @@ func assert_live_info() -> void:
 		check(task.text.contains(item.name) and task.text.begins_with("✓" if item.qualified and item.racked else "□"), "Task completion markers must follow the current rack/cleanliness state, including repick.")
 		check(item.cleanliness == progress.get_cleanliness_percent() and item.foam == progress.get_foam_percent(), "Displayed dirt and foam must use the existing authoritative weighted values.")
 		var cells: Array = ui().table.get_children()
-		check(cells[4 + index * 4].text == item.name and cells[5 + index * 4].text.begins_with("%d%%" % progress.get_cleanliness_percent()) and cells[6 + index * 4].text == "%d%%" % progress.get_foam_percent() and cells[7 + index * 4].text == item.location, "Visible panel cells must agree with authority after real washing/rinsing/G/E.")
+		var status: String = "已完成" if item.qualified and item.racked else ("待清洗" if not item.qualified else "待入架")
+		check(cells[4 + index * 4].text == item.name and cells[5 + index * 4].text == "%d%%" % progress.get_cleanliness_percent() and cells[6 + index * 4].text == "%d%%" % progress.get_foam_percent() and cells[7 + index * 4].text == status, "Compact panel rows must agree with actual cleaning and current rack qualification after washing/rinsing/G/E.")
 		var paper_line: Label = ui().paper_text.get_child(3 + index)
 		check(paper_line.text.contains(item.name + " · " + item.location) and paper_line.text.contains("清洁度 %d%%" % progress.get_cleanliness_percent()) and paper_line.text.contains("泡沫残留 %d%%" % progress.get_foam_percent()), "The actual original paper's rendered label text must agree with the panel and current state.")
 

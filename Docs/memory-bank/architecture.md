@@ -1,6 +1,6 @@
 # 项目架构与文件职责
 
-> 更新日期：2026-12-07｜第1～38步及追加需求已验收｜下一步：第39步冲洗评分与奖励折算
+> 更新日期：2026-12-07｜第1～39步及追加需求已验收｜下一步：第40步一次性结算
 
 ## 当前实现边界
 
@@ -8,7 +8,17 @@
 
 单独打开 kitchen-demo.tscn 按 F6，仍由 [kitchen_viewer.gd](../../Scripts/kitchen_viewer.gd)控制展示。两个入口分别实例化节点；第38步同步替换展示／玩法共用布局中的白板，并扩大展示器全景取景，保留1～4、R及右键浏览。场景不在运行时打开Blender总场景或执行建模脚本，生成器继续保护手工玩法文件。
 
-第1～38步及追加需求已验收。第37步按实际至少95%且当前有效入架派生完成数量，第38步以同一状态接入左上任务列表、右上餐具双进度条、Tab详情、落地白板及结算条件请求；旧独立数量标签与墙上示例夹板已从场景移除。清洗速率、统一初始化与状态共享保持。下一步第39步评分与点数折算，第40步一次性结算尚未接入；结果与验收来源见[progress.md](progress.md)。
+第1～39步及追加需求已验收。第37步派生当前有效完成数量，第38步绑定任务／进度条、Tab与白板，第39步增加内部评分和奖励折算并精简订单面板。游玩中的面板与白板只显示进度，不显示评分或奖励预估，结果统一留至最终结算。清洗、实际95%／当前入架和共享状态规则保持；下一步第40步一次性结算、结果页及奖励提交尚未接入，结果与验收来源见[progress.md](progress.md)。
+
+### 冲洗评分与奖励折算（第39步，已验收）
+
+[order_session.gd](../../Scripts/Orders/order_session.gd)提供只读get_rinsing_preview，经原_dish_progress验证每件本单身份及区域模式，读取DishState.get_foam_fraction。区域比例先在各件内按foam_weight汇总，再按正式餐具条目等权平均，不用界面舍入值或额外背景对象。缺失／错配权威、空订单或非有限聚合返回空字典，不能默认满分。
+
+返回各件与整单score、原base／first_bonus及regular_points／first_points和各自deduction。常规分支折算基础点数；首次分支先合计基础与额外再统一向下取整，不分别舍入。首次是否适用尚未记录，两分支只是计算值，不授予或消耗领取资格。get_order_info的rinsing字段保留这些内部普通值，不构成结果快照、持久化数据或发奖；读取不修改本局状态。
+
+[order_interface.gd](../../Scripts/UI/order_interface.gd)不创建RewardPreview或评分／点数提示。760逻辑像素面板中，订单名称与完成数同一行，表格仅列餐具、清洁度、泡沫及当前任务状态；反馈默认隐藏，点击检查后按需展开缺项，成功请求只作简短确认。白板也不显示评分／奖励预估或算法。正式结果展示留给第40步。
+
+[verify_rinsing_score.gd](../../Tools/verify_rinsing_score.gd)复用原真实泵压／润湿／擦洗／冲洗及订单夹具，覆盖加权、边界、最终取整、常规／首次分支、未知与隔离、真实重复施液及盘杯两态清洗。图形检查同时保证面板／白板不泄露评分、点数或预估文字，验证不把数据夹具冒充真实整单清洗。实际结果及验收见progress.md。
 
 ### 订单界面与进度条（第38步，已验收）
 
@@ -18,7 +28,7 @@
 
 GameInput.orders_open区分订单详情与原Esc菜单，两者共用interface_open和GamePause。Tab通过原show_orders意图打开，打开后在_input消费Tab关闭，避免被GUI焦点导航截获；Esc或实际返回按钮也可关闭。E使用独立open_order_board意图，由DishTargeting.query_order_board重查原2米首命中；持瓶E保留归瓶优先级。界面打开清空旧移动、旋转和工具意图，场景树冻结，恢复不重放旧按住状态。订单、暂停面板及常驻HUD不重叠。
 
-request_settlement每次重读get_order_info：未完成按餐具列出清洁度／入架／未知缺项，不发成功信号或修改状态；全部完成才发settlement_requested。request_pending仅合并当前显示信息未变化的重复请求，信息改变即重置；这不是第40步的结算锁、奖励账本或冻结快照。泡沫提示在请求前可见，但不拒绝已达标入架的请求；评分与扣减尚未执行。
+request_settlement每次重读get_order_info：未完成按餐具列出清洁度／入架／未知缺项，不发成功信号或修改状态；全部完成才发settlement_requested。request_pending仅合并本次读取信息未变化的重复请求，信息改变即重置；实际泡沫变化虽可能仍显示同一整数百分比，也会通过内部rinsing值使上下文刷新。这不是第40步的结算锁、奖励账本或冻结快照；泡沫不拒绝已达标入架的请求，点数扣减与发放尚未提交。
 
 ### 落地白板与场景（第38步追加，已验收）
 
@@ -68,7 +78,7 @@ start_order／restart_order在准备通过后延迟替换整个玩法子树，�
 
 停止与冻结仍由原组件分别负责：GameInput结束旧使用、旋转和模式输入；DishCarry清空接触、润湿意图及当帧擦洗时间；GamePause冻结场景树及绑定过渡；FaucetWater冻结可见水流并在继续后重验供水；SoapApplication保留暂停瞬间泵头／喷流，继续后取消旧泵压而不撤销已提交资格。模式、工具、旋转、暂停和失焦后须新按键；普通工具／沉浸海绵的既定离面重入规则保持。固定归位水流可按开关恢复，不能等同于恢复手持使用或被动清洗。
 
-当前40份验证脚本、79个唯一GDScript UID、4个着色器UID与18个输入映射；实际自动／图形检查与用户验收记录在progress.md中分别保存。
+当前42份验证脚本、84个唯一GDScript UID、4个着色器UID与18个输入映射；实际自动／图形检查与用户验收记录在progress.md中分别保存。
 
 ### 定点冲泡沫（第32步，已验收）
 
@@ -164,7 +174,7 @@ HandItem._physical_visual仅对餐具读取Model，避免污渍进入搬运包�
 | --- | --- |
 | [project.godot](../../project.godot) | 项目配置，F5 默认启动 kitchen-game.tscn；保存 18 个 game_ 前缀输入映射，game_rotate_close 保留名称并负责两态中键旋转，game_rotate 为右键观察放大，game_drop 为 G 松手；关闭 .blend 自动导入，沿用 Compatibility、1600 × 900 视口和 1280 × 720 窗口覆盖。 |
 | [Scenes/kitchen-game.tscn](../../Scenes/kitchen-game.tscn) | 手工玩法入口，组装原输入、HUD、玩家、物理／工具／清洗与渲染组件；根order_session移除旧展示与任务节点，按订单生成盘杯，注册器读原标记摆放。保持F5/F6隔离，生成器不得覆盖。 |
-| [Scripts/Orders/order_session.gd](../../Scripts/Orders/order_session.gd) | 本局生命周期、预检／生成与共享状态、暂停切换／重开、整树清理和物理计时；派生当前完成资格、数量及统一订单信息，创建界面，不计算评分或发奖。 |
+| [Scripts/Orders/order_session.gd](../../Scripts/Orders/order_session.gd) | 本局生命周期、预检／生成与共享状态、暂停切换／重开、整树清理和物理计时；派生完成资格、订单信息及内部只读评分／金额，创建界面，不冻结结果或发奖。 |
 | [Scripts/UI/order_interface.gd](../../Scripts/UI/order_interface.gd) | 常驻任务、Tab详情、白板双面视口与条件请求；沿用统一暂停，重查权威状态后发请求，不提交奖励或结果快照。 |
 | [Scenes/dish-status.tscn](../../Scenes/dish-status.tscn)、[Scripts/UI/dish_status.gd](../../Scripts/UI/dish_status.gd) | 右上当前／目标餐具信息卡，独立原生双进度条、95%线、百分比和未知状态，只读且不消费输入。 |
 | [Scenes/player.tscn](../../Scenes/player.tscn) | 手工维护的 CharacterBody3D 玩家，包含胶囊、眼高 1.62 m 的 ViewCamera，以及其下 CarryAnchor、RightCarryAnchor、CleanAnchor 三个锚点，挂载 PlayerController。 |
@@ -347,6 +357,7 @@ ImmersionFocus 的 CanvasLayer 为 1，低于 HUD 的 10；背景 ColorRect 与�
 
 | 脚本 | 当前范围与成功标识 |
 | --- | --- |
+| [verify_rinsing_score.gd](../../Tools/verify_rinsing_score.gd) | 实际泡沫评分、区域加权／餐具等权、奖励最终取整、常规／首次分支、未知／隔离、真实重复泵压及盘杯擦洗／冲净、请求只读及面板／白板不显示预估；RINSING_SCORE_OK |
 | [verify_order_completion.gd](../../Tools/verify_order_completion.gd) | 72项当前完成判定、实际95%边界、满泡沫、完整原盘杯擦洗与G／E循环、权威／位置／兼容拒绝、同步HUD、只读、混合数量及换单／重开；ORDER_COMPLETION_OK |
 | [verify_order_initialization.gd](../../Tools/verify_order_initialization.gd) | 真实菜单11次切换／重开、共享状态、旧清洗／工具／F／G与独立刚体清理、原标记姿态、暂停计时归零、重复请求、拒绝保留现场、出生姿态及F6隔离；ORDER_INITIALIZATION_OK |
 | [verify_order_config.gd](../../Tools/verify_order_config.gd) | 两种正式订单数量／奖励／原区域与权重、托盘与兼容架位容量、杯柄尺寸、共享位重排、20项明确拒绝、原场景无副作用及状态隔离；ORDER_CONFIG_OK |
@@ -404,7 +415,7 @@ Scripts/State 的类型均继承 RefCounted，不依赖场景树或自动加载�
 | [tool_state.gd](../../Scripts/State/tool_state.gd) | 工具选择、海绵干湿、龙头开关与泵瓶持有状态；新建时分别为收起、干燥、关闭和归位。 |
 | [order_state.gd](../../Scripts/State/order_state.gd) | 按实例／槽位ID建立dishes和slots、创建本局ToolState并初始化占用；elapsed_seconds初始0，由当前玩法根累计。第36步实际组件共享这些引用，重开创建全新状态；构造检查重复身份、缺位和重复占位。 |
 
-第35步order_preparation在容量和配置通过后创建OrderState，第36步order_session将其绑定到实际玩法，持有／清洗、注册器与龙头共用dishes／slots／tools，切换或重开创建整套新状态。elapsed_seconds由当前根累计并随暂停冻结，第37步当前完成数量由session结合这些状态及实体即时派生，不在OrderState另存累计值。原Examples样例保留，清洁度仍由DishState实现，评分与奖励尚未接入。
+第35步order_preparation在容量和配置通过后创建OrderState，第36步order_session将其绑定到实际玩法，持有／清洗、注册器与龙头共用dishes／slots／tools，切换或重开创建整套新状态。elapsed_seconds由当前根累计并随暂停冻结，第37步当前完成数量由session结合这些状态及实体即时派生，不在OrderState另存累计值。原Examples样例保留，清洁度仍由DishState实现；第39步评分由session只读计算，奖励提交与完成记录仍待第40步。
 
 ### 清洁度读取接口（第 4 步）
 

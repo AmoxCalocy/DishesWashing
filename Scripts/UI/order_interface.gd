@@ -1,10 +1,9 @@
 extends Node
 ## One live read model for the screen and both original whiteboard faces.
-## Requests validate current state; scoring and reward commits are later steps.
+## Requests validate current state; scores and rewards belong to final settlement.
 
 signal settlement_requested
 
-const FOAM_NOTICE: String = "泡沫残留会降低冲洗评分和实际点数；冲净可得满分全奖。\n泡沫不阻止入架或提交结算请求，扣减只在成功结算时执行。"
 const INK := Color(0.13, 0.20, 0.17)
 
 var session: Node3D
@@ -87,35 +86,34 @@ func _build_panel() -> void:
 	panel.add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var box := PanelContainer.new()
-	box.custom_minimum_size.x = minf(920.0, get_viewport().get_visible_rect().size.x - 32.0)
+	box.custom_minimum_size.x = minf(760.0, get_viewport().get_visible_rect().size.x - 32.0)
 	center.add_child(box)
 	var margin := MarginContainer.new()
 	for edge: String in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + edge, 24)
 	box.add_child(margin)
 	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override("separation", 16)
+	rows.add_theme_constant_override("separation", 12)
 	margin.add_child(rows)
-	title = _label("", 30, rows)
-	summary = _label("", 24, rows)
-	_label("清洁度要求实际至少 95%，且当前有效入架；显示百分比为四舍五入。", 18, rows)
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 24)
+	rows.add_child(header)
+	title = _label("", 30, header)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	summary = _label("", 20, header)
 	table = GridContainer.new()
 	table.columns = 4
 	table.add_theme_constant_override("h_separation", 28)
 	table.add_theme_constant_override("v_separation", 16)
 	rows.add_child(table)
-	var notice := _label(FOAM_NOTICE, 18, rows)
-	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	notice.custom_minimum_size.x = 680.0
 	feedback = _label("", 18, rows)
 	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	feedback.custom_minimum_size.y = 76.0
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 16)
 	rows.add_child(buttons)
 	request_button = Button.new()
 	request_button.name = "RequestSettlement"
-	request_button.custom_minimum_size = Vector2(340, 48)
+	request_button.custom_minimum_size = Vector2(300, 48)
 	request_button.pressed.connect(func() -> void:
 		if router.orders_open and panel.is_visible_in_tree():
 			request_settlement()
@@ -123,8 +121,8 @@ func _build_panel() -> void:
 	buttons.add_child(request_button)
 	close_button = Button.new()
 	close_button.name = "Close"
-	close_button.text = "返回清洗（Tab / Esc）"
-	close_button.custom_minimum_size = Vector2(300, 48)
+	close_button.text = "返回（Tab / Esc）"
+	close_button.custom_minimum_size = Vector2(220, 48)
 	close_button.pressed.connect(func() -> void:
 		if router.orders_open and panel.is_visible_in_tree():
 			router.set_orders_open(false)
@@ -195,17 +193,19 @@ func refresh() -> void:
 		task.add_theme_color_override("font_color", Color(0.72, 0.94, 0.75) if done else Color(0.97, 0.97, 0.91))
 	task_panel.reset_size()
 	request_pending = false
-	feedback.text = "全部餐具达标并入架后可提交结算请求。" if not info.ready else "餐具已全部达标入架。提交前请检查泡沫残留。"
+	feedback.text = ""
+	feedback.hide()
 	title.text = info.title
-	summary.text = "已完成 %d/%d · 剩余 %d 件" % [info.completed, info.total, info.total - info.completed] if info.total > 0 else "订单状态未知 · 无法确认完成数量"
+	summary.text = "已完成 %d/%d" % [info.completed, info.total] if info.total > 0 else "进度未知"
 	request_button.text = "提交结算请求" if info.ready else "检查结算条件"
 	request_button.disabled = false
 	for child: Node in table.get_children():
 		child.free()
-	for heading: String in ["餐具", "清洁度", "泡沫残留", "当前位置"]:
+	for heading: String in ["餐具", "清洁度", "泡沫", "状态"]:
 		_label(heading, 18, table)
 	for item: Dictionary in info.items:
-		for text: String in [item.name, ("%d%% · %s" % [item.cleanliness, "达标" if item.qualified else "未达标"]) if item.cleanliness >= 0 else "未知", "%d%%" % item.foam if item.foam >= 0 else "未知", item.location]:
+		var status: String = "已完成" if item.qualified and item.racked else ("状态未知" if item.cleanliness < 0 else ("待清洗" if not item.qualified else "待入架"))
+		for text: String in [item.name, "%d%%" % item.cleanliness if item.cleanliness >= 0 else "未知", "%d%%" % item.foam if item.foam >= 0 else "未知", status]:
 			_label(text, 20, table)
 	for child: Node in paper_text.get_children():
 		child.free()
@@ -215,7 +215,7 @@ func refresh() -> void:
 	for item: Dictionary in info.items:
 		var line: String = "%s · %s　　清洁度 %s · %s\n泡沫残留 %s" % [item.name, item.location, "%d%%" % item.cleanliness if item.cleanliness >= 0 else "未知", "达标" if item.qualified else "未达标", "%d%%" % item.foam if item.foam >= 0 else "未知"]
 		_label(line, 38, paper_text)
-	var notice := _label("实际清洁度 ≥95% 且有效入架；泡沫会降低评分和实际点数\nE / Tab 查看详情与结算条件", 27, paper_text)
+	var notice := _label("实际清洁度 ≥95% 且有效入架\nE / Tab 查看详情与结算条件", 27, paper_text)
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	paper_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
@@ -224,13 +224,15 @@ func request_settlement() -> bool:
 	# or a previously valid rack. No dirt, foam, points or order state is changed.
 	refresh()
 	if not info.ready:
-		feedback.text = "尚未完成（本次不结算、不扣分扣点）：\n" + "\n".join(info.missing)
+		feedback.show()
+		feedback.text = "尚未完成：\n" + "\n".join(info.missing)
 		return false
 	if request_pending:
 		return true
 	request_pending = true
 	request_button.disabled = true
 	request_button.text = "请求已提交"
-	feedback.text = "结算条件检查通过，请求已提交。泡沫会影响最终评分与点数，可返回继续冲洗。"
+	feedback.show()
+	feedback.text = "请求已提交。"
 	settlement_requested.emit()
 	return true
