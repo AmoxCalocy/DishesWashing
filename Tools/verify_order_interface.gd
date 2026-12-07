@@ -194,14 +194,10 @@ func verify_requests() -> void:
 	check(requests == 0 and ui().info.items[0].cleanliness == 95 and not ui().info.items[0].qualified, "Rounded 95% cannot authorize an actually 94.9% request.")
 	check(ui().feedback.text.contains("餐盘 1：清洁度未达标") and not ui().feedback.text.contains("餐盘 2："), "Current missing reasons exclude dishes already qualified and racked.")
 	set_remaining_fraction(first, 0.05)
-	before = [invariants(), amounts(), foam_amounts(), game.state.elapsed_seconds]
-	check(ui().request_settlement() and requests == 1 and ui().request_pending, "All currently qualified/racked originals may request with maximum foam.")
-	check(ui().request_settlement() and requests == 1, "Repeated unchanged requests are coalesced until current order information changes.")
-	check([invariants(), amounts(), foam_amounts(), game.state.elapsed_seconds] == before, "Successful condition checks also leave all gameplay data unchanged; scoring/awards are not implemented here.")
-	await capture_interface("qualified-with-foam")
 	# Validate at request time, even if the panel last displayed a ready order.
+	var rack_pose: Transform3D = first.global_transform
 	first.position.x += 0.01
-	check(not ui().request_settlement() and requests == 1 and not ui().request_pending, "A moved rack original immediately revokes readiness instead of using a displayed cache.")
+	check(not ui().request_settlement() and requests == 0 and not ui().request_pending, "Before settlement a moved rack original immediately revokes readiness instead of using a displayed cache.")
 	var progress: DishState = carry.get_dish_state(first)
 	var region: StainRegionState = progress.stain_regions.values()[0]
 	progress.stain_regions.erase(region.region_id)
@@ -213,6 +209,13 @@ func verify_requests() -> void:
 	ui().refresh()
 	check(ui().summary.text.contains("未知") and not ui().request_settlement(), "Missing whole-order state cannot display a misleading completed 0/0 or authorize a request.")
 	game.state = old_state
+	first.global_transform = rack_pose
+	before = [invariants(), amounts(), foam_amounts(), game.state.elapsed_seconds]
+	check(ui().request_settlement() and requests == 1 and ui().request_pending and game.is_settled(), "All currently qualified/racked originals may settle once with maximum foam.")
+	var receipt: Dictionary = game.get_settlement_result()
+	check(ui().request_settlement() and requests == 1 and game.get_settlement_result() == receipt, "Repeated requests must reopen the frozen receipt without another award.")
+	check([invariants(), amounts(), foam_amounts(), game.state.elapsed_seconds] == before, "Settlement changes only reward/completion records, leaving gameplay cleaning and occupancy untouched.")
+	await capture_interface("qualified-with-foam")
 	close_orders()
 	print("ORDER_INTERFACE_REQUESTS_OK")
 

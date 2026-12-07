@@ -8,9 +8,12 @@ const FIRST_WASH: OrderConfig = preload("res://Resources/Orders/first-wash.tres"
 const AFTER_BREAKFAST: OrderConfig = preload("res://Resources/Orders/after-breakfast.tres")
 const GAME_SCENE: String = "res://Scenes/kitchen-game.tscn"
 const OrderInterface = preload("res://Scripts/UI/order_interface.gd")
+const Progress = preload("res://Scripts/State/player_progress.gd")
 
 @export var initial_order: OrderConfig = AFTER_BREAKFAST
 var state: OrderState
+var player_progress: Progress = Progress.new()
+var _attempt_id: int = 0
 var last_errors: PackedStringArray = []
 var _prepared: Preparation
 var _replacement_pending: bool = false
@@ -49,6 +52,7 @@ func _enter_tree() -> void:
 	if not _prepared.is_valid():
 		return
 	state = _prepared.state
+	_attempt_id = state.get_instance_id()
 	(get_node("KitchenSlots") as KitchenSlotRegistry).order_state = state
 	(get_node("DishCarry") as DishCarry).order_state = state
 	(get_node("FaucetSwitch") as FaucetSwitch).state = state.tools
@@ -179,6 +183,31 @@ func get_rinsing_preview() -> Dictionary:
 	var first_points: int = floori(first_total - first_total * average_foam)
 	return {"items": items, "score": (1.0 - average_foam) * 100.0, "base": base, "first_bonus": bonus, "regular_points": regular_points, "first_points": first_points, "regular_deduction": base - regular_points, "first_deduction": first_total - first_points}
 
+func is_settled() -> bool:
+	return player_progress.has_result(_attempt_id)
+
+## Always return a copy; neither UI nor callers can edit the committed receipt.
+func get_settlement_result() -> Dictionary:
+	return player_progress.get_result(_attempt_id)
+
+func settle_order() -> Dictionary:
+	if is_settled():
+		return get_settlement_result()
+	if _replacement_pending or not is_inside_tree():
+		return {}
+	# Authorize from current originals, not the last displayed request or percent.
+	var info: Dictionary = get_order_info()
+	if not info.ready or info.rinsing.is_empty() or not is_finite(state.elapsed_seconds) or state.elapsed_seconds < 0.0:
+		return {}
+	var items: Array[Dictionary] = []
+	var clean_total: float = 0.0
+	for item: Dictionary in info.items:
+		var dish_progress: DishState = _dish_progress(item.id)
+		var cleanliness: float = dish_progress.get_cleanliness()
+		clean_total += cleanliness
+		items.append({"id": item.id, "name": item.name, "cleanliness": cleanliness, "foam": dish_progress.get_foam_fraction()})
+	return player_progress.apply_result(_attempt_id, {"order_id": initial_order.order_id, "title": info.title, "completed": info.completed, "total": info.total, "elapsed_seconds": state.elapsed_seconds, "average_cleanliness": clean_total / items.size(), "items": items, "rinsing": info.rinsing})
+
 ## Fresh read-only values shared by the paper, panel and request validation.
 func get_order_info() -> Dictionary:
 	var items: Array[Dictionary] = []
@@ -216,7 +245,7 @@ func get_order_info() -> Dictionary:
 				missing.append(title + "：" + "；".join(reasons))
 			completed += int(qualified and racked)
 			items.append({"id": item.instance_id, "name": title, "cleanliness": progress.get_cleanliness_percent() if progress != null else -1, "foam": progress.get_foam_percent() if progress != null else -1, "qualified": qualified, "racked": racked, "location": location})
-	return {"title": initial_order.display_name if initial_order != null else "订单未知", "items": items, "completed": completed, "total": items.size(), "missing": missing, "ready": not items.is_empty() and missing.is_empty(), "rinsing": get_rinsing_preview()}
+	return {"title": initial_order.display_name if initial_order != null else "订单未知", "items": items, "completed": completed, "total": items.size(), "missing": missing, "ready": not items.is_empty() and missing.is_empty(), "rinsing": get_rinsing_preview(), "settled": is_settled()}
 
 func get_completed_count() -> int:
 	var completed: int = 0
@@ -226,7 +255,7 @@ func get_completed_count() -> int:
 	return completed
 
 func _physics_process(delta: float) -> void:
-	if state != null:
+	if state != null and not is_settled():
 		state.elapsed_seconds += delta
 
 func _show_errors() -> void:
@@ -245,6 +274,7 @@ func start_order(config: OrderConfig) -> bool:
 	var next := (load(GAME_SCENE) as PackedScene).instantiate() as Node3D
 	next.initial_order = config
 	next._prepared = candidate
+	next.player_progress = player_progress
 	_replacement_pending = true
 	call_deferred("_replace_with", next)
 	return true

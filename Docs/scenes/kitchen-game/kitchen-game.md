@@ -1,8 +1,23 @@
 # 厨房可玩入口
 
-> 第1～39步及追加需求｜2026-12-07｜用户已确认验证通过；下一步第40步一次性结算
+> 第1～40步及追加需求｜2026-12-07｜用户已确认验证通过；下一步第41步菜单与订单循环
 
 打开 [project.godot](../../../project.godot)，导入后按 F5 运行 [kitchen-game.tscn](../../../Scenes/kitchen-game.tscn)。独立展示器仍可打开 [kitchen-demo.tscn](../../../Scenes/kitchen-demo.tscn) 按 F6，使用 1～4、R、右键拖动和失焦释放。
+
+## 第40步：一次性结算与正式结果页
+
+F5中将本单全部餐具洗至实际至少95%，并以G放入有效沥水架位；按Tab或对准白板按E，点击“完成订单”进入正式结算页。未完成仍逐件说明缺项，不扣分、不发奖；提交前再拿起任何餐具会立即失去结算资格。泡沫不阻止入架与结算，但影响最终实得。
+
+结果页显示订单、完成数量、用时、平均清洁度、冲洗评分和点数明细，不显示算法或取整过程。双击或重复请求只结算一次。按Tab、Esc或“返回厨房”关闭后，再从Tab点击“查看结算结果”，仍显示原快照；后续取放、清洗或冲泡沫不会重算或重复发奖。日常Tab进度与白板继续不显示评分或奖励预估。
+
+可从原Esc菜单重开或换单：清洗和持有等本局状态重置，当前运行的累计点数、完成次数与各订单首次奖励记录保留；重玩可再获基础奖励，首次额外只领取一次。即使满泡沫结算得0点，也会记录该次完成和首次领取。完整菜单与结果页订单循环仍属第41步，长期存档仍属后续步骤；退出运行或重新F5启动不保留当前内存记录。
+
+```powershell
+& 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --headless --path . --script Tools/verify_order_settlement.gd
+& 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --path . --script Tools/verify_order_settlement.gd -- --capture
+```
+
+成功输出ORDER_SETTLEMENT_OK且退出0。归档：[部分残留首次](step40-mixed-first-result.png)、[快照保持](step40-frozen-after-live-changes.png)、[重玩全净](step40-repeat-full-rinsed.png)、[另一订单首次](step40-tutorial-first-result.png)、[满泡沫零点](step40-full-foam-zero-award.png)、[真实完整清洗结算](step40-real-full-wash-result.png)。前5张为明确数据夹具，最后1张通过原工具真实完整清洗、冲净和G入架取得；结果与验收来源见[开发进度](../../memory-bank/progress.md)。以下保留各步当时范围。
 
 ## 第39步：内部评分与精简订单界面
 

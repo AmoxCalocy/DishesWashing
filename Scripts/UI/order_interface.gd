@@ -24,6 +24,14 @@ var paper: MeshInstance3D
 var info: Dictionary = {}
 var request_pending: bool = false
 var _last_info: Dictionary = {}
+var result_panel: ColorRect
+var result_title: Label
+var result_score: Label
+var result_details: GridContainer
+var result_points: Label
+var result_balance: Label
+var result_close: Button
+var _showing_result: bool = false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -31,6 +39,7 @@ func _ready() -> void:
 	router = session.get_node("GameInput") as GameInput
 	_build_tasks()
 	_build_panel()
+	_build_result()
 	_bind_paper()
 	router.command_requested.connect(_on_command)
 	router.mode_changed.connect(_sync_visibility)
@@ -129,6 +138,63 @@ func _build_panel() -> void:
 	)
 	buttons.add_child(close_button)
 
+func _build_result() -> void:
+	result_panel = ColorRect.new()
+	result_panel.name = "SettlementResult"
+	result_panel.color = Color(0.04, 0.07, 0.06, 0.90)
+	result_panel.theme = panel.theme
+	session.get_node("GameHUD").add_child(result_panel)
+	result_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	result_panel.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var box := PanelContainer.new()
+	box.custom_minimum_size.x = minf(700.0, get_viewport().get_visible_rect().size.x - 32.0)
+	center.add_child(box)
+	var margin := MarginContainer.new()
+	for edge: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + edge, 28)
+	box.add_child(margin)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 14)
+	margin.add_child(rows)
+	_label("订单完成", 32, rows).add_theme_color_override("font_color", Color(0.72, 0.94, 0.75))
+	result_title = _label("", 24, rows)
+	result_score = _label("", 42, rows)
+	result_details = GridContainer.new()
+	result_details.columns = 2
+	result_details.add_theme_constant_override("h_separation", 48)
+	result_details.add_theme_constant_override("v_separation", 10)
+	rows.add_child(result_details)
+	result_points = _label("", 32, rows)
+	result_points.add_theme_color_override("font_color", Color(1.0, 0.88, 0.57))
+	result_balance = _label("", 18, rows)
+	result_close = Button.new()
+	result_close.text = "返回厨房（Tab / Esc）"
+	result_close.custom_minimum_size.y = 48.0
+	result_close.pressed.connect(func() -> void:
+		if router.orders_open and result_panel.is_visible_in_tree():
+			router.set_orders_open(false)
+	)
+	rows.add_child(result_close)
+
+func _show_result(result: Dictionary) -> void:
+	result_title.text = result.title
+	result_score.text = "冲洗评分 %.2f / 100" % result.score
+	for child: Node in result_details.get_children():
+		child.free()
+	var seconds: int = floori(result.elapsed_seconds)
+	for entry: Array in [["完成餐具", "%d/%d" % [result.completed, result.total]], ["用时", "%02d:%02d" % [floori(seconds / 60.0), seconds % 60]], ["平均清洁度", "%.1f%%" % (result.average_cleanliness * 100.0)], ["基础点数", "%d 点" % result.base_points], ["首次额外", "%d 点" % result.first_bonus], ["泡沫扣减", "−%d 点" % result.foam_deduction]]:
+		_label(entry[0], 22, result_details)
+		_label(entry[1], 22, result_details)
+	result_points.text = "获得 %d 点" % result.awarded_points
+	result_balance.text = "累计点数 %d" % result.total_points
+	_showing_result = true
+	refresh()
+	if not router.orders_open:
+		router.set_orders_open(true)
+	_sync_visibility()
+
 func _bind_paper() -> void:
 	var board: Node3D = session.get_node("Models/OrderWhiteboard")
 	paper = board.find_child("Writing_Surface_Front", true, false) as MeshInstance3D
@@ -166,7 +232,12 @@ func _on_command(command: StringName, pressed: bool) -> void:
 
 func _sync_visibility() -> void:
 	task_panel.visible = not router.interface_open
-	panel.visible = router.interface_open and router.orders_open
+	if not router.orders_open:
+		_showing_result = false
+	panel.visible = router.interface_open and router.orders_open and not _showing_result
+	result_panel.visible = router.interface_open and router.orders_open and _showing_result
+	if result_panel.visible:
+		result_close.grab_focus()
 	if panel.visible:
 		refresh()
 		close_button.grab_focus()
@@ -192,12 +263,12 @@ func refresh() -> void:
 		var task := _label("%s %s · %s" % ["✓" if done else "□", item.name, status], 22, task_items)
 		task.add_theme_color_override("font_color", Color(0.72, 0.94, 0.75) if done else Color(0.97, 0.97, 0.91))
 	task_panel.reset_size()
-	request_pending = false
+	request_pending = info.settled
 	feedback.text = ""
 	feedback.hide()
 	title.text = info.title
 	summary.text = "已完成 %d/%d" % [info.completed, info.total] if info.total > 0 else "进度未知"
-	request_button.text = "提交结算请求" if info.ready else "检查结算条件"
+	request_button.text = "查看结算结果" if info.settled else ("完成订单" if info.ready else "检查结算条件")
 	request_button.disabled = false
 	for child: Node in table.get_children():
 		child.free()
@@ -220,19 +291,22 @@ func refresh() -> void:
 	paper_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func request_settlement() -> bool:
-	# Requery even while paused: never authorize from a displayed rounded value
-	# or a previously valid rack. No dirt, foam, points or order state is changed.
+	var result: Dictionary = session.get_settlement_result()
+	if not result.is_empty():
+		_show_result(result)
+		return true
+	# Requery even while paused: neither rounded values nor old rack poses grant
+	# settlement. Only the session can commit the validated attempt once.
 	refresh()
 	if not info.ready:
 		feedback.show()
 		feedback.text = "尚未完成：\n" + "\n".join(info.missing)
 		return false
-	if request_pending:
-		return true
-	request_pending = true
-	request_button.disabled = true
-	request_button.text = "请求已提交"
-	feedback.show()
-	feedback.text = "请求已提交。"
+	result = session.settle_order()
+	if result.is_empty():
+		feedback.show()
+		feedback.text = "状态已变化，请重新检查餐具。"
+		return false
 	settlement_requested.emit()
+	_show_result(result)
 	return true
