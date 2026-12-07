@@ -1,4 +1,6 @@
 extends "res://Tools/verify_stain_regions.gd"
+
+const FadingHUD = preload("res://Tools/hud_progress_probe.gd")
 ## Step 25: known authoritative amounts, never simulated washing input.
 ## godot --headless --path . --script Tools/verify_stain_fading.gd
 ## godot --path . --script Tools/verify_stain_fading.gd -- --capture
@@ -65,15 +67,16 @@ func verify_hud_and_rack_gate() -> void:
 	await load_game()
 	var dish := game.get_node("PlayableDishes/TrayPlate01") as DishBody
 	await aim(dish)
-	var label := game.get_node("GameHUD/Cleanliness") as Label
-	check(label.visible and label.text.contains("餐盘 1（目标）") and label.text.contains("0%") and label.text.contains("未达标"), "An ordinary target must display its own initial cleanliness.")
+	var card: Node = FadingHUD.status_card(game, dish)
+	check(card != null and card.dish_name.text == "餐盘 1（目标）" and card.clean_bar.value == 0.0 and card.clean_value.text == "0% · 未达标", "An ordinary target must display its own initial cleanliness.")
 	set_remaining(carry.get_dish_state(dish), 0.5)
 	await ticks()
-	check(label.text.contains("50%"), "A stationary ordinary target must update as its authoritative amounts change.")
+	check(card.clean_bar.value == 50.0 and card.clean_value.text.begins_with("50%"), "A stationary ordinary target must update as its authoritative amounts change.")
 	await capture_fading("world-half")
 	set_remaining(carry.get_dish_state(dish), 1.0)
 	tap(&"game_interact")
 	await ticks()
+	card = FadingHUD.status_card(game, dish)
 	var state: DishState = carry.get_dish_state(dish)
 	var slot: KitchenSlot = registry.slots[&"Rack_Slot_01"]
 	await stand(Vector3(slot.get_pose().origin.x, 0.03, 0.9))
@@ -87,7 +90,7 @@ func verify_hud_and_rack_gate() -> void:
 		await ticks()
 		var expected: bool = remaining <= 0.05
 		check(state.get_cleanliness_percent() == 95 and state.meets_cleanliness_requirement() == expected, "94.9/95/95.1 all display 95, with only the actual threshold authorizing cleanliness.")
-		check(label.visible and label.text.contains("95%") and label.text.contains("已达标" if expected else "未达标"), "HUD threshold feedback must use the actual value, independently of rounded text and foam.")
+		check(card.is_visible_in_tree() and card.clean_value.text == "95% · " + ("已达标" if expected else "未达标") and is_equal_approx(card.clean_bar.value, state.get_cleanliness() * 100.0) and is_equal_approx(card.foam_bar.value, 80.0), "The actual bar fill and threshold feedback stay independent of rounded text and foam.")
 		check(carry.check_placement(slot).is_valid == expected, "Rack rules must read the exact same production state as HUD and stains.")
 		if not expected:
 			tap(&"game_drop")
@@ -96,10 +99,10 @@ func verify_hud_and_rack_gate() -> void:
 	var original: DishState = state
 	carry.dish_states.erase(dish.instance_id)
 	await ticks()
-	check(label.text.contains("未知") and not carry.check_placement(slot).is_valid and fraction(dish, dish.stain_config.stain_regions[0].region_id) == 1.0, "Missing state must show unknown, restore conservative dirt and refuse rack placement.")
+	check(card.clean_value.text == "未知" and card.foam_value.text == "未知" and not card.clean_bar.visible and not card.foam_bar.visible and not carry.check_placement(slot).is_valid and fraction(dish, dish.stain_config.stain_regions[0].region_id) == 1.0, "Missing state must hide misleading bar fills, show unknown and refuse rack placement.")
 	carry.dish_states[dish.instance_id] = carry.dish_states[&"tray_mug_01"]
 	await ticks()
-	check(label.text.contains("未知") and not carry.check_placement(slot).is_valid, "A wrong dish's state must never supply appearance, percentage or authorization.")
+	check(card.clean_value.text == "未知" and not card.clean_bar.visible and not carry.check_placement(slot).is_valid, "A wrong dish's state must never supply appearance, percentage or authorization.")
 	carry.dish_states[dish.instance_id] = original
 	await ticks()
 	await capture_fading("qualified")
@@ -107,11 +110,12 @@ func verify_hud_and_rack_gate() -> void:
 	check(carry.selected_dish == null and slot.state.occupant_id == dish.instance_id and state.current_slot_id == slot.config.slot_id and not state.is_held, "A genuinely qualified dish with foam can enter its rack using the same state.")
 	await ticks()
 	await aim(dish)
-	check(label.visible and label.text.contains("95%") and label.text.contains("已达标"), "Placed clean dishes must retain live target feedback.")
+	card = FadingHUD.status_card(game, dish)
+	check(card != null and card.clean_value.text == "95% · 已达标", "Placed clean dishes must retain live target feedback.")
 	camera.rotation.x = 0.0
 	camera.rotation.y += PI
 	await ticks()
-	check(not label.visible, "Looking away with empty hands must remove stale cleanliness feedback.")
+	check(not game.get_node("GameHUD/Cleanliness").visible, "Looking away with empty hands must remove stale cleanliness feedback.")
 	await load_game()
 	dish = game.get_node("PlayableDishes/TrayPlate01") as DishBody
 	await aim(dish)
@@ -122,11 +126,12 @@ func verify_hud_and_rack_gate() -> void:
 	set_remaining(carry.get_dish_state(dish), 0.8)
 	set_remaining(carry.get_dish_state(other), 0.3)
 	await ticks()
-	label = game.get_node("GameHUD/Cleanliness") as Label
-	check(label.text.contains("餐盘 1（当前）") and label.text.contains("20%"), "Two held dishes must report the selected hand's own state.")
+	card = FadingHUD.status_card(game, dish)
+	check(card != null and card.dish_name.text == "餐盘 1（当前）" and is_equal_approx(card.clean_bar.value, 20.0), "Two held dishes must report the selected hand's own state.")
 	tap(&"game_tool_sponge")
 	await ticks()
-	check(label.text.contains("马克杯（当前）") and label.text.contains("70%"), "Key 2 must switch displayed cleanliness without swapping hands or states.")
+	card = FadingHUD.status_card(game, other)
+	check(card != null and card.dish_name.text == "马克杯（当前）" and is_equal_approx(card.clean_bar.value, 70.0), "Key 2 must switch displayed cleanliness without swapping hands or states.")
 
 func pixel_distance(a: PackedColorArray, b: PackedColorArray) -> float:
 	var difference: float = 0.0
@@ -192,11 +197,11 @@ func verify_fading_lifecycle() -> void:
 	await wait_transition()
 	drag(MOUSE_BUTTON_MIDDLE, Vector2(30, -20))
 	await ticks()
-	var label := game.get_node("GameHUD/Cleanliness") as Label
-	check(label.visible and label.text.contains("63%"), "Immersion and rotation must retain the production progress display.")
+	var card: Node = FadingHUD.status_card(game, dish)
+	check(card != null and is_equal_approx(card.clean_bar.value, 63.0), "Immersion and rotation must retain the production progress display.")
 	router.set_interface_open(true)
 	await ticks(5)
-	check(not label.visible and state.get_cleanliness_percent() == 63, "Pause must hide HUD progress without changing state.")
+	check(not game.get_node("GameHUD/Cleanliness").visible and state.get_cleanliness_percent() == 63, "Pause must hide HUD progress without changing state.")
 	for region: StainRegionConfig in dish.stain_config.stain_regions:
 		check(is_equal_approx(fraction(dish, region.region_id), 0.37), "Paused visuals must freeze with their authoritative amounts.")
 	await capture_fading("paused")

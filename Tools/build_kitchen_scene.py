@@ -104,11 +104,12 @@ assets = [
     ("Assets/Tools/sponge-standard.blend", "01_Sponge_Asset", "Sponge_Standard", (-.30, .17, .9285)),
     ("Assets/Kitchen/dish-rack-and-tray.blend", "01_Dish_Rack_Asset", "Dish_Rack", (.88, .035, .90)),
     ("Assets/Kitchen/dish-rack-and-tray.blend", "02_Dirty_Tray_Asset", "Dirty_Tray", (-.89, -.025, .90)),
-    ("Assets/Kitchen/order-clipboard.blend", "01_Order_Clipboard_Asset", "Order_Clipboard", (1.2205, .398, 1.24)),
+    ("Assets/Props/mobile-whiteboard.blend", "01_Mobile_Whiteboard_Asset", "Mobile_Whiteboard", (1.95, -.45, 0)),
 ]
 for path, group_name, root_name, position in assets:
     append_collection(path, group_name)
     bpy.data.objects[root_name].location = position
+bpy.data.objects["Mobile_Whiteboard"].rotation_euler.z = -math.pi / 2
 scene.frame_set(1)
 bpy.context.view_layer.update()
 
@@ -179,7 +180,7 @@ for name, loc, target, power, size, color in (
     obj.location = loc
     obj.rotation_euler = (Vector(target)-obj.location).to_track_quat("-Z", "Y").to_euler()
 player = bpy.data.objects["Player_Camera"]
-overview = camera("Scene_Overview", (.22, -3.5, 2.35), (0, 0, 1.05), 36)
+overview = camera("Scene_Overview", (.35, -4.2, 2.40), (.30, -.20, .9), 27.8)
 left = camera("Scene_Look_Left", (0, -1.18, 1.62), (-.89, -.025, .94), 20)
 right = camera("Scene_Look_Right", (0, -1.18, 1.62), (.88, -.025, 1.03), 20)
 scene.camera = player

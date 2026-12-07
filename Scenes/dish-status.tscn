@@ -1,0 +1,125 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://Scripts/UI/dish_status.gd" id="1_status"]
+
+[sub_resource type="StyleBoxFlat" id="Panel_status"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+bg_color = Color(0.04, 0.07, 0.06, 0.72)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="Bar_background"]
+bg_color = Color(0.13, 0.18, 0.17, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="Bar_clean"]
+bg_color = Color(0.45, 0.78, 0.49, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="Bar_foam"]
+bg_color = Color(0.65, 0.85, 0.92, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[node name="DishStatus" type="PanelContainer"]
+visible = false
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Panel_status")
+script = ExtResource("1_status")
+
+[node name="Rows" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Header" type="HBoxContainer" parent="Rows"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Rows/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_font_sizes/font_size = 22
+
+[node name="Dose" type="Label" parent="Rows/Header"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.76, 0.80, 0.76, 1)
+theme_override_font_sizes/font_size = 18
+
+[node name="CleanLabels" type="HBoxContainer" parent="Rows"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Caption" type="Label" parent="Rows/CleanLabels"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_font_sizes/font_size = 18
+text = "清洁度 · 95%达标线"
+
+[node name="Value" type="Label" parent="Rows/CleanLabels"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="CleanBar" type="ProgressBar" parent="Rows"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("Bar_background")
+theme_override_styles/fill = SubResource("Bar_clean")
+step = 0.0
+show_percentage = false
+
+[node name="Threshold" type="ColorRect" parent="Rows/CleanBar"]
+layout_mode = 0
+anchor_bottom = 1.0
+offset_left = -1.0
+offset_top = -2.0
+offset_right = 1.0
+offset_bottom = 2.0
+mouse_filter = 2
+color = Color(0.97, 0.97, 0.91, 1)
+
+[node name="FoamLabels" type="HBoxContainer" parent="Rows"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Caption" type="Label" parent="Rows/FoamLabels"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_font_sizes/font_size = 18
+text = "泡沫残留 · 冲净归零"
+
+[node name="Value" type="Label" parent="Rows/FoamLabels"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="FoamBar" type="ProgressBar" parent="Rows"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("Bar_background")
+theme_override_styles/fill = SubResource("Bar_foam")
+step = 0.0
+show_percentage = false

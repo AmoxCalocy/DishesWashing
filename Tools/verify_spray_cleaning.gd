@@ -3,6 +3,8 @@ extends "res://Tools/verify_held_sprayer.gd"
 ## godot --headless --path . --script Tools/verify_spray_cleaning.gd
 ## godot --path . --script Tools/verify_spray_cleaning.gd -- --capture
 
+const SprayHUD = preload("res://Tools/hud_progress_probe.gd")
+
 func surface_sample(dish: DishBody, region: StainRegionConfig) -> Vector3:
 	var faces: PackedVector3Array = dish.stains.surface_faces[region.region_id]
 	var closest: float = INF
@@ -92,8 +94,8 @@ func check_visual(dish: DishBody, region: StainRegionConfig) -> void:
 	var progress: StainRegionState = carry.get_dish_state(dish).stain_regions[region.region_id]
 	var ratio: float = float((dish.stains.patches[region.region_id].material_override as ShaderMaterial).get_shader_parameter("remaining_fraction"))
 	check(is_equal_approx(ratio, progress.remaining_amount / progress.initial_amount), "The same physics frame's dirt amount must drive original patch opacity.")
-	var label := game.get_node("GameHUD/Cleanliness") as Label
-	check(label.visible and label.text.contains("%d%%" % carry.get_dish_state(dish).get_cleanliness_percent()), "HUD must display the same authoritative cleanliness after actual washing.")
+	var card: Node = SprayHUD.status_card(game, dish)
+	check(card != null and is_equal_approx(card.clean_bar.value, carry.get_dish_state(dish).get_cleanliness() * 100.0), "HUD must display the same authoritative cleanliness after actual washing.")
 
 func wait_amount(dish: DishBody, region: StainRegionConfig, limit: float) -> void:
 	var progress: StainRegionState = carry.get_dish_state(dish).stain_regions[region.region_id]

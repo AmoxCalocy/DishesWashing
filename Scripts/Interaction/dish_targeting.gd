@@ -8,6 +8,7 @@ signal tool_changed(tool: CleaningTool)
 signal faucet_changed(faucet: FaucetSwitch)
 signal water_changed(water: FaucetWater)
 signal soap_changed(bottle: SoapBottle)
+signal board_changed(active: bool)
 
 const SoapBottle = preload("res://Scripts/Tools/soap_bottle.gd")
 
@@ -25,6 +26,7 @@ var current_tool: CleaningTool
 var current_faucet: FaucetSwitch
 var current_water: FaucetWater
 var current_soap: SoapBottle
+var current_board: bool = false
 
 var excluded_bodies: Array[RID] = []
 
@@ -41,11 +43,19 @@ func _physics_process(_delta: float) -> void:
 	var faucet := hit.get("collider") as FaucetSwitch
 	var water: FaucetWater = _water_from_hit(hit)
 	var bottle := hit.get("collider") as SoapBottle
+	var board: bool = _is_board_hit(hit)
 	var slot: KitchenSlot
 	if not game_input.interface_open and game_input.hand_mode == GameInput.HandMode.CARRYING and game_input.carrying_dish:
-		if dish == null and tool == null and faucet == null and water == null and bottle == null:
+		if dish == null and tool == null and faucet == null and water == null and bottle == null and not board:
 			slot = registry.find_placement_slot(camera, hit, excluded_bodies, interaction_distance)
-	_update_target(dish, slot, tool, true, faucet, water, bottle)
+	_update_target(dish, slot, tool, true, faucet, water, bottle, board)
+
+func _is_board_hit(hit: Dictionary) -> bool:
+	var collider: Object = hit.get("collider")
+	return collider != null and collider.get_meta(&"order_board", false)
+
+func query_order_board() -> bool:
+	return _is_board_hit(_query_surface())
 
 func query_soap() -> SoapBottle:
 	return _query_surface().get("collider") as SoapBottle
@@ -109,19 +119,21 @@ func _on_mode_changed() -> void:
 	if game_input.interface_open or game_input.hand_mode not in [GameInput.HandMode.EMPTY, GameInput.HandMode.CARRYING, GameInput.HandMode.SOAP_BOTTLE]:
 		_update_target(null)
 
-func _update_target(dish: DishBody, slot: KitchenSlot = null, tool: CleaningTool = null, route: bool = true, faucet: FaucetSwitch = null, water: FaucetWater = null, bottle: SoapBottle = null) -> void:
+func _update_target(dish: DishBody, slot: KitchenSlot = null, tool: CleaningTool = null, route: bool = true, faucet: FaucetSwitch = null, water: FaucetWater = null, bottle: SoapBottle = null, board: bool = false) -> void:
 	var changed: bool = current_dish != dish
 	var slot_has_changed: bool = current_slot != slot
 	var tool_has_changed: bool = current_tool != tool
 	var faucet_has_changed: bool = current_faucet != faucet
 	var water_has_changed: bool = current_water != water
 	var soap_has_changed: bool = current_soap != bottle
+	var board_has_changed: bool = current_board != board
 	current_dish = dish
 	current_slot = slot
 	current_tool = tool
 	current_faucet = faucet
 	current_water = water
 	current_soap = bottle
+	current_board = board
 	var kind: GameInput.Target = GameInput.Target.DISH if dish != null else GameInput.Target.NONE
 	if slot != null:
 		kind = GameInput.Target.SLOT
@@ -133,6 +145,8 @@ func _update_target(dish: DishBody, slot: KitchenSlot = null, tool: CleaningTool
 		kind = GameInput.Target.WATER_STREAM
 	if bottle != null:
 		kind = GameInput.Target.SOAP_BOTTLE
+	if board:
+		kind = GameInput.Target.ORDER_BOARD
 	if route and game_input.target != kind:
 		game_input.set_context(game_input.hand_mode, kind, game_input.selected_tool)
 	if changed:
@@ -147,3 +161,5 @@ func _update_target(dish: DishBody, slot: KitchenSlot = null, tool: CleaningTool
 		water_changed.emit(current_water)
 	if soap_has_changed:
 		soap_changed.emit(current_soap)
+	if board_has_changed:
+		board_changed.emit(current_board)

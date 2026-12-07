@@ -193,7 +193,7 @@ func verify() -> void:
 	router.set_context(GameInput.HandMode.CARRYING, GameInput.Target.ORDER_BOARD)
 	commands.clear()
 	tap_key(KEY_E)
-	check(commands == [&"show_orders"], "Aimed interaction with the order board must emit only its own command.")
+	check(commands == [&"open_order_board"], "Aimed interaction must request a fresh first-surface board check.")
 	for mode in [GameInput.HandMode.CARRYING, GameInput.HandMode.CLOSE_UP, GameInput.HandMode.SOAP_BOTTLE]:
 		router.set_context(mode, GameInput.Target.NONE)
 		commands.clear()

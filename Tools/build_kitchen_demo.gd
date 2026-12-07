@@ -42,7 +42,9 @@ func build() -> void:
 	asset("Tools/sponge-standard.glb", "Sponge", Vector3(-.30, .9285, -.17), models)
 	var rack := asset("Kitchen/dish-rack.glb", "DishRack", Vector3(.88, .90, -.035), models)
 	var tray := asset("Kitchen/dirty-tray.glb", "DirtyTray", Vector3(-.89, .90, .025), models)
-	asset("Kitchen/order-clipboard.glb", "OrderClipboard", Vector3(1.2205, 1.24, -.398), models)
+	var order_board := asset("Props/mobile-whiteboard.glb", "OrderWhiteboard", Vector3(1.95, 0, .45), models)
+	order_board.rotation_degrees.y = -90.0
+	order_board.set_meta(&"blocks_player", true)
 	var dishes := owned(Node3D.new(), "Dishes") as Node3D
 	dish("Dishes/plate-standard.glb", "TrayPlate01", tray, "Dirty_Plate_01", dishes)
 	dish("Dishes/plate-standard.glb", "TrayPlate02", tray, "Dirty_Plate_02", dishes)

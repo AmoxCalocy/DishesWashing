@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 const SoapBottle = preload("res://Scripts/Tools/soap_bottle.gd")
+const DishStatus = preload("res://Scripts/UI/dish_status.gd")
 @export var input_path: NodePath
 @export var targeting_path: NodePath
 @export var carry_path: NodePath
@@ -15,7 +16,9 @@ const SoapBottle = preload("res://Scripts/Tools/soap_bottle.gd")
 @onready var carry: DishCarry = get_node(carry_path) as DishCarry if not carry_path.is_empty() else null
 @onready var hand_status: Label = $HandStatus
 @onready var hand_hint: Label = $HandHint
-@onready var cleanliness: Label = $Cleanliness
+@onready var cleanliness: VBoxContainer = $Cleanliness
+@onready var current_status: DishStatus = $Cleanliness/Current
+@onready var target_status: DishStatus = $Cleanliness/Target
 @onready var contact_status: Label = $ContactStatus
 @onready var tool_aim: Control = $ToolAim
 @onready var water: FaucetWater = get_node(water_path) as FaucetWater if not water_path.is_empty() else null
@@ -36,6 +39,7 @@ func _ready() -> void:
 		targeting.faucet_changed.connect(_show_faucet)
 		targeting.water_changed.connect(_show_water)
 		targeting.soap_changed.connect(_show_soap)
+		targeting.board_changed.connect(_show_board)
 	if not faucet_path.is_empty():
 		(get_node(faucet_path) as FaucetSwitch).state_changed.connect(_on_faucet_state_changed)
 
@@ -75,6 +79,15 @@ func _show_tool(tool: CleaningTool) -> void:
 func _show_message(message: String) -> void:
 	_message_time_left = 2.0
 	hand_hint.text = message
+
+func _show_board(active: bool) -> void:
+	if active:
+		# Keep the centre of the physical paper readable, including during zoom.
+		target_name.hide()
+		target_name.text = ""
+	else:
+		_show_soap((get_node(targeting_path) as DishTargeting).current_soap)
+	_refresh_inventory()
 
 func _show_faucet(faucet: FaucetSwitch) -> void:
 	if faucet != null:
@@ -135,25 +148,17 @@ func _process(delta: float) -> void:
 
 func _refresh_cleanliness() -> void:
 	cleanliness.visible = false
-	cleanliness.text = ""
+	current_status.hide()
+	target_status.hide()
 	if carry == null or game_input.interface_open:
 		return
-	var lines: Array[String] = []
 	if carry.selected_dish != null:
-		lines.append(_dish_cleanliness(carry.selected_dish, "当前"))
+		current_status.show_dish(carry.selected_dish, "当前", carry.get_dish_state(carry.selected_dish))
 	if not targeting_path.is_empty():
 		var target: DishBody = (get_node(targeting_path) as DishTargeting).current_dish
 		if target != null and target != carry.selected_dish:
-			lines.append(_dish_cleanliness(target, "目标"))
-	cleanliness.text = "\n".join(lines)
-	cleanliness.visible = not lines.is_empty()
-
-func _dish_cleanliness(dish: DishBody, role: String) -> String:
-	var state: DishState = carry.get_dish_state(dish)
-	var prefix: String = "%s（%s） · 清洁度 " % [dish.display_name, role]
-	if state == null:
-		return prefix + "未知 · 无法确认达标 · 泡沫残留未知"
-	return prefix + "%d%% · %s（入架要求 95%%）" % [state.get_cleanliness_percent(), "已达标" if state.meets_cleanliness_requirement() else "未达标"] + (" · 已施液" if state.detergent_applied else " · 未施液") + " · 泡沫残留 %d%%" % state.get_foam_percent()
+			target_status.show_dish(target, "目标", carry.get_dish_state(target))
+	cleanliness.visible = current_status.visible or target_status.visible
 
 func _refresh_contact_status() -> void:
 	contact_status.hide()
@@ -238,6 +243,9 @@ func _refresh_inventory() -> void:
 	hand_status.text = "左手：%s    右手：%s" % names
 	if _message_time_left > 0.0:
 		return
+	if not targeting_path.is_empty() and (get_node(targeting_path) as DishTargeting).current_board:
+		hand_hint.text = "订单板 · Tab 查看订单 · 右键放大" if game_input.hand_mode == GameInput.HandMode.SOAP_BOTTLE else "订单板 · E / Tab 查看订单 · 右键放大"
+		return
 	if game_input.hand_mode == GameInput.HandMode.SOAP_BOTTLE:
 		hand_hint.text = "左键单次施液 · WASD 移动 / 鼠标环顾 · 右键放大 · 原瓶位在画面内且 1.5 米内无遮挡时 E 归位"
 	elif game_input.hand_mode == GameInput.HandMode.CLOSE_UP:
@@ -262,13 +270,15 @@ func _refresh() -> void:
 	if game_input.interface_open or game_input.hand_mode in [GameInput.HandMode.CLOSE_UP, GameInput.HandMode.TRANSITION]:
 		_message_time_left = 0.0
 	crosshair.visible = not game_input.interface_open and game_input.hand_mode not in [GameInput.HandMode.CLOSE_UP, GameInput.HandMode.TRANSITION]
-	menu.visible = game_input.interface_open
+	menu.visible = game_input.interface_open and not game_input.orders_open
 	_refresh_inventory()
 	_refresh_contact_status()
 	_refresh_tool_aim()
 	if not targeting_path.is_empty():
 		var targeting := get_node(targeting_path) as DishTargeting
-		if targeting.current_soap != null and game_input.hand_mode != GameInput.HandMode.SOAP_BOTTLE:
+		if targeting.current_board:
+			_show_board(true)
+		elif targeting.current_soap != null and game_input.hand_mode != GameInput.HandMode.SOAP_BOTTLE:
 			_show_soap(targeting.current_soap)
 		else:
 			_show_water(targeting.current_water)

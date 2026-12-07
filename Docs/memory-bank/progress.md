@@ -1,10 +1,10 @@
 # 开发进度
 
-> 更新日期：2026-12-04（Asia/Shanghai）｜已验收：第1～37步及追加需求｜下一步：第38步订单信息与结算请求
+> 更新日期：2026-12-07（Asia/Shanghai）｜已验收：第1～38步及追加需求｜下一步：第39步冲洗评分与奖励折算
 
 ## 当前状态
 
-第1～37步及G物理松手、无预览等追加需求已由用户验证通过。第37步于2026-12-04通过用户验收：按本局实际清洁度至少95%且当前有效入架实时统计完成数量，右上角显示“已完成x/n”；拿起立即减数，放回恢复，泡沫不扣数量，切换／重开归零。第36步的统一初始化、状态共享及既有清洁规则保持。墙上订单板仍为静态早餐示例贴图，下一步第38步接入Tab／订单板实际信息与结算请求；评分、发奖及完整菜单／教学仍按后续步骤实施。以下旧记录保留各自当时验收范围。
+第1～38步及追加需求已由用户验证通过。第38步及界面、落地白板调整于2026-12-07验收：左上常驻任务列表，右上用清洁度／泡沫双进度条显示当前和目标餐具，移除原右上独立完成数量。Tab详情与沥水架右侧白板双面同步本单信息，未完成请求逐件说明缺项；全部达标入架后仅提交请求，不计算评分或发奖。第36步统一初始化、第37步实际95%与当前有效入架计数及既有清洗规则保持。下一步为第39步冲洗评分与奖励折算，一次性结算仍属第40步。以下旧记录保留各自当时验收范围。
 
 第30步湿海绵擦油渍已于2026-12-03通过用户验收：实际施液餐具的命中油渍可由湿海绵擦除，同件资格覆盖各面并持续保留。冲泡沫及订单仍未接入；上述第29步及更早记录保留各自当时范围。
 
@@ -14,7 +14,7 @@
 
 第34步追加调整后的现行泡沫速率为起泡1.0、手持喷头冲净2.0量／秒，区域固定容量仍为1；第32步冲净1.0量／秒的记录保留当时范围。泡沫残留仍独立于污渍清洁度与实际95%入架门槛。
 
-执行依据为 [实施计划](implementation-plan.md)、[游戏设计文档 0.31](game-design-document.md)和[技术栈 0.27](tech-stack.md)。[architecture.md](architecture.md)描述当前职责。历史记录保留当时范围：旧水槽位／预览由第 14 步覆盖，普通右键旋转由第 16 步中键覆盖，模糊与完整暂停由第 17、18 步接入；第 19 步将沉浸接触改为完整前景遮挡，第 20 步增加普通 E 的龙头优先级。第 21～23 步接入归位水流、真实海绵润湿与手持喷水；接触、出水或湿润均不代表餐具已洗净。
+执行依据为 [实施计划](implementation-plan.md)、[游戏设计文档 0.32](game-design-document.md)和[技术栈 0.28](tech-stack.md)。[architecture.md](architecture.md)描述当前职责。历史记录保留当时范围：旧水槽位／预览由第 14 步覆盖，普通右键旋转由第 16 步中键覆盖，模糊与完整暂停由第 17、18 步接入；第 19 步将沉浸接触改为完整前景遮挡，第 20 步增加普通 E 的龙头优先级。第 21～23 步接入归位水流、真实海绵润湿与手持喷水；接触、出水或湿润均不代表餐具已洗净。
 
 ## 第 1 步：确认现有基线
 
@@ -1576,8 +1576,47 @@ $godotExe = 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'
 
 7张最终原生图及完整日志保存在忽略的Temp，已查看720p显示。归档[餐盘满泡沫入架1/3](../scenes/kitchen-game/step37-plate-racked.png)、[拿起餐盘0/3](../scenes/kitchen-game/step37-plate-repicked.png)、[杯子满泡沫入架1/3](../scenes/kitchen-game/step37-mug-racked.png)、[拿起杯子0/3](../scenes/kitchen-game/step37-mug-repicked.png)、[一盘汇总1/1](../scenes/kitchen-game/step37-tutorial-count-one.png)及[三件汇总夹具3/3](../scenes/kitchen-game/step37-breakfast-count-three.png)，6张直接复制最终捕获并逐张核对SHA256一致。当前40份验证脚本、79个唯一GDScript UID、4个着色器UID及18个输入映射。本次仅更新progress.md、architecture.md及原图归档，三份规格文档不作例行修改；原有project.godot排序改动保留本地，不纳入提交。验收整理未修改或重复运行已通过的代码。
 
+## 第38步：订单信息、任务面板与落地白板（2026-12-07，已验收）
+
+### 订单信息与请求边界
+
+[order_session.gd](../../Scripts/Orders/order_session.gd)拆出只读餐具状态与is_dish_racked，并由get_order_info统一提供本单名称、条目、清洁度、泡沫、实际达标、当前入架、缺项及可请求状态。持物重设父节点后仍读取本局原实体，现有实际95%、唯一占用、类型／尺寸和完整架位姿态检查保留。原inventory_changed同步刷新，拿起立即撤销该件任务完成状态，不另设历史计数。
+
+[order_interface.gd](../../Scripts/UI/order_interface.gd)接入Tab和2米内白板E，沿用原真实首表面查询并在执行E时重查；超距、前景遮挡和旧目标不能绕过检查。面板打开复用GameInput.interface_open／GamePause冻结场景、计时、行走、转向及工具；Tab、Esc或实际返回按钮可关闭，恢复后须重新按键操作。左上OrderTasks常驻显示订单与每件“待清洗／待入架／已完成”，打开界面时隐藏；旧右上OrderProgress数量标签已移除，完成汇总保留在详情与白板。
+
+未完成时“检查结算条件”逐件列出未达实际95%、尚未有效入架或未知状态；当前全部达标入架后可“提交结算请求”。每次请求重新读权威状态，未完成不发成功信号，也不修改清洁、泡沫、资格、占用、计时或奖励。有效请求只发settlement_requested，同一份未变化信息的重复请求合并；信息改变后重新检查。泡沫扣分扣点说明在请求前可见，满泡沫不拒绝请求。评分、结果快照、扣减、发奖和完成记录均未接入，不将条件检查描述为已结算。
+
+### 进度条与模型替换
+
+按用户追加要求，右上当前／目标餐具改用[dish-status.tscn](../../Scenes/dish-status.tscn)和[dish_status.gd](../../Scripts/UI/dish_status.gd)：绿色清洁度条增长，浅蓝泡沫残留条随冲洗缩短至0，保留小百分比、名称和施液状态；95%线读取同一REQUIRED_CLEANLINESS，填充取实际小数，文字才四舍五入。未知状态显示未知并隐藏条形，界面中隐藏；两件餐具各有独立信息卡，全部控件不消费输入。没有新增美术贴图或更改清洁速率。
+
+按用户参考图用[Blender CLI生成器](../../Tools/build_mobile_whiteboard.py)制作[源模型](../../Assets/Props/mobile-whiteboard.blend)与[GLB](../../Assets/Props/mobile-whiteboard.glb)：银框、黑色支架、双面空白书写面、侧面旋钮和四个双轮脚轮。板面外框1.20×0.72米，整体宽约1.354、深0.487、高1.475米；34个网格、27060个三角面、6种材质，正反书写面有独立0～1 UV。几何闭合、法线、贴地与导出检查通过，GLB未包含预览地面、相机或灯光。
+
+厨房以Models/OrderWhiteboard替换旧墙上夹板，地面位置(1.95,0,0.45)、Y旋转-90°，位于沥水架右侧且朝向操作区。1400×826订单视口绑定原正反书写面的独立材质，仅数据变化时更新。原三角面SurfaceCollision兼作查询与行走阻挡，不添加封住开口的粗盒或贴图碰撞；主要洗碗通道和其他任务点可达。Godot场景、Blender总场景和两份组装生成器已同步，全景取景包含完整脚轮；F6保留独立浏览、7件展示餐具和空白白板。
+
+### 验证、报错修复与验收来源
+
+最终白板整合版无头和单窗口Compatibility图形均输出ORDER_INTERFACE_OK并退出0，覆盖两种订单、双面材质与共享资源隔离、文本边界、当前／目标双进度条及95%线、真实E／Tab／按钮、距离／前景／旧目标、未完成与未知拒绝、满泡沫请求、重复请求及暂停输入隔离。真实泵压、润湿、移动擦洗、冲泡沫和原盘杯完整洗净后的G／E循环验证信息同步；边界和整单就绪使用已知权威数据夹具，不冒充真实整单洗净。
+
+白板整合的4项相关无头回归输出PLAYER_MOVEMENT_OK、DISH_TARGETING_OK、MOUSE_LOOK_OK、DISH_DROP_OK：含真实白板阻挡、原洗碗通道、展示器操作及餐具物理松手。进度条修订另通过STAIN_FADING_OK、SOAP_APPLICATION_OK、GAME_PAUSE_OK；其中94.9／95／95.1%、未知、双手选择、施液和暂停显示保持原规则。最终导入与原生场景截图通过，11份白板整合日志无脚本错误或警告；不作为完整MVP性能或第二台机器验收。
+
+用户报告过编辑器解析错误：验证链未识别新增的继承辅助方法status_card，出现7条连锁错误。修复为各验证脚本显式预加载[hud_progress_probe.gd](../../Tools/hud_progress_probe.gd)，移除对新父类方法的依赖。最终订单界面、渐淡和施液3份重跑日志通过；AI在原已打开编辑器实际F5启动、停止后观察到0个红色错误，白板整合后也重新加载修改场景并再次F5确认。白板范围初轮对斜向部件的AABB估计过宽，最终改为读取实际网格顶点；行走检查计入真实边框外沿。失败轮次不记作通过。
+
+```powershell
+$godotExe = 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'
+& $godotExe --headless --path . --script Tools/verify_order_interface.gd
+& $godotExe --path . --script Tools/verify_order_interface.gd -- --capture
+& $godotExe --headless --path . --script Tools/verify_player_movement.gd
+```
+
+用户在白板替换、图形与F5验证结果交付后，于2026-12-07明确确认“验证通过，更新文档，implementation-plan.md等文件需要修改的也一并修改，并上传至GitHub”。据此验收第38步、HUD进度条及白板制作／场景替换；用户未另附逐项测试日志，以上AI检查与用户验收分别记录。第39、40步仍未开始。
+
+代表原图归档为[厨房全景](../scenes/kitchen-game/step38-whiteboard-kitchen.png)、[早餐白板](../scenes/kitchen-game/step38-whiteboard-breakfast.png)、[一盘白板](../scenes/kitchen-game/step38-whiteboard-tutorial.png)、[双餐具进度条](../scenes/kitchen-game/step38-hud-two-dishes.png)、[实际擦洗](../scenes/kitchen-game/step38-wiping-bars.png)、[实际冲净泡沫](../scenes/kitchen-game/step38-rinsed-bars.png)、[满泡沫入架](../scenes/kitchen-game/step38-racked-plate.png)、[再次拿起](../scenes/kitchen-game/step38-repicked-plate.png)、[未完成缺项](../scenes/kitchen-game/step38-request-missing.png)和[满泡沫请求通过夹具](../scenes/kitchen-game/step38-request-ready.png)。白板资产与展示器全景另见[资产说明](../assets/mobile-whiteboard/mobile-whiteboard.md)和[展示场景](../scenes/kitchen-demo/kitchen-demo.md)。全部从最终原生捕获复制并核对SHA256，原始日志留在忽略的Temp。
+
+当前41份验证脚本、83个唯一GDScript UID、4个着色器UID、18个输入映射。仅在本次用户验收后更新文档：进度与架构记录当前边界，计划、设计和技术栈只同步新增界面／模型规则与验证约束，历史记录保留。原有project.godot排序改动继续留在本地，不纳入提交；验收整理未修改或重复运行已通过的玩法代码。
+
 ## 后续衔接
 
-第37步当前完成数量已通过用户验收；下一步为第38步订单信息与结算请求，尚未开始。Tab与墙上订单板须绑定当前本单每件清洁度、泡沫残留、有效入架状态及完成汇总，复用is_dish_completed／get_completed_count及同一权威状态，明确未洗净／未入架缺项和泡沫扣分扣点提示；未完成不得结算或扣减，界面应阻止行走、转向与工具输入。墙板当前静态示例不代表实际订单；评分计算与一次性发奖仍分别留在第39／40步。
+第38步及追加界面／白板已验收；下一步第39步冲洗评分与奖励折算尚未开始，按设计文档第7.3节读取当前固定容量下的实际泡沫比例，计算每件满分扣残留、整单平均及点数向下取整。保留get_order_info与实际95%／当前有效入架授权，泡沫不作为拒绝门槛。第40步再冻结一次结果快照并提交奖励／完成记录，不能把当前settlement_requested或按钮去重当作已实现一次性结算。
 
 保留第 19 步的完整前景遮挡与公共接触数据，后续清洗层须消费同一次有效命中并检查供水／湿润／施液条件。订单须协调唯一占用并清理独立 motion_body；新的持续更新服从暂停，评分、保存及完整性能目标继续按后续步骤验证。

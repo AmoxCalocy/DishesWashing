@@ -23,9 +23,9 @@ func set_view(number: int) -> void:
 	var title := "操作区"
 	match number:
 		2:
-			camera.position = Vector3(.22, 2.35, 3.50)
-			target = Vector3(0, 1.05, 0)
-			camera.fov = 31.42
+			camera.position = Vector3(.35, 2.40, 4.20)
+			target = Vector3(.30, .9, .20)
+			camera.fov = 40.0
 			title = "厨房全貌"
 		3:
 			target = Vector3(-.89, .96, .025)

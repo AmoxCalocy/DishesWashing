@@ -27,6 +27,7 @@ var hand_mode: HandMode = HandMode.EMPTY
 var target: Target = Target.NONE
 var selected_tool: ToolState.Tool = ToolState.Tool.NONE
 var interface_open: bool = false
+var orders_open: bool = false
 var carrying_dish: bool = true
 var _held: Dictionary[StringName, bool] = {}
 var _primary_command: StringName = &""
@@ -45,9 +46,21 @@ func _notification(what: int) -> void:
 
 func set_interface_open(value: bool) -> void:
 	interface_open = value
+	if not value:
+		orders_open = false
 	_clear_held()
 	_update_mouse_mode()
 	mode_changed.emit()
+
+func set_orders_open(value: bool) -> void:
+	orders_open = value
+	set_interface_open(value)
+
+func _input(event: InputEvent) -> void:
+	# Tab closes this panel before GUI focus navigation can consume the key.
+	if orders_open and event.is_action_pressed(&"game_orders") and not event.is_echo():
+		set_orders_open(false)
+		get_viewport().set_input_as_handled()
 
 func set_context(mode: HandMode, new_target: Target, tool: ToolState.Tool = ToolState.Tool.NONE) -> void:
 	# Losing a surface stops contact, but a held sponge stroke may re-enter it.
@@ -155,6 +168,8 @@ func _dispatch(action: StringName, pressed: bool) -> void:
 			if hand_mode == HandMode.SOAP_BOTTLE:
 				_release_primary()
 				command_requested.emit(&"return_soap", true)
+			elif target == Target.ORDER_BOARD and hand_mode in [HandMode.EMPTY, HandMode.CARRYING]:
+				command_requested.emit(&"open_order_board", true)
 			elif hand_mode in [HandMode.EMPTY, HandMode.CARRYING] and target == Target.FAUCET:
 				_release_primary()
 				command_requested.emit(&"toggle_faucet", true)
@@ -170,8 +185,6 @@ func _dispatch(action: StringName, pressed: bool) -> void:
 						command_requested.emit(&"pickup_dish", true)
 					Target.CLEANING_TOOL:
 						command_requested.emit(&"pickup_tool", true)
-					Target.ORDER_BOARD:
-						command_requested.emit(&"show_orders", true)
 					Target.SOAP_BOTTLE:
 						if hand_mode == HandMode.EMPTY:
 							command_requested.emit(&"pickup_soap", true)

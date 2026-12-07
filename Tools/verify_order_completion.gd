@@ -122,7 +122,7 @@ func verify_current_rules() -> void:
 		expect_completed(1, "read-only queries must not accumulate completion")
 	check([invariants(), amounts(), foam_amounts(), game.state.elapsed_seconds] == before, "Completion queries must not mutate dirt, foam, eligibility, tools, configuration, occupancy or time.")
 	await ticks()
-	check(game.get_node("GameHUD/OrderProgress").text == "已完成 1/3", "The HUD must reflect the current derived count.")
+	check(game.order_interface.info.completed == 1 and game.order_interface.info.total == 3, "Order information must reflect the current derived count.")
 	await capture_completion("boundary-qualified-foam")
 	print("ORDER_COMPLETION_RULES_OK")
 
@@ -154,7 +154,7 @@ func verify_actual_clean_and_rack(name: String, right: bool) -> void:
 		tap(&"game_drop")
 		check(slot.state.occupant_id == dish.instance_id and carry.get_selected_dish_item() == null, "Actual G must commit the same original clean dish into a real compatible rack slot.")
 		expect_completed(1, "actual placement counts once, including full foam")
-		check(game.get_node("GameHUD/OrderProgress").text == "已完成 1/3", "Placement must refresh the HUD in the same input operation.")
+		check(game.order_interface.info.completed == 1, "Placement must refresh order information in the same input operation.")
 		await ticks()
 		if cycle == 0:
 			await capture_completion(name + "-racked-with-foam")
@@ -162,7 +162,7 @@ func verify_actual_clean_and_rack(name: String, right: bool) -> void:
 		tap(&"game_interact")
 		check(carry.get_selected_dish_item() != null and slot.is_empty(), "Actual E must repick the same original and clear only its current rack slot.")
 		expect_completed(0, "actual pickup immediately retracts completion")
-		check(game.get_node("GameHUD/OrderProgress").text == "已完成 0/3", "Pickup must refresh the HUD synchronously, without waiting for a polling frame.")
+		check(game.order_interface.info.completed == 0, "Pickup must refresh order information synchronously, without waiting for a polling frame.")
 		await ticks()
 		if cycle == 0:
 			await capture_completion(name + "-repicked")
@@ -197,7 +197,7 @@ func verify_mixed_and_new_attempts() -> void:
 	expect_completed(3, "resume retains the same current rack qualification")
 	await change_order("FirstWash", Session.FIRST_WASH)
 	expect_completed(0, "switching orders discards old completion")
-	check(game.get_node("GameHUD/OrderProgress").text == "已完成 0/1", "The denominator follows the new order.")
+	check(game.order_interface.info.completed == 0 and game.order_interface.info.total == 1, "The denominator follows the new order.")
 	var first: DishBody = game.get_node("PlayableDishes/TrayPlate01")
 	set_remaining_fraction(first, 0.0)
 	put_fixture(first, registry.slots[&"Rack_Slot_01"])
@@ -206,10 +206,10 @@ func verify_mixed_and_new_attempts() -> void:
 	await capture_completion("one-of-one")
 	await change_order("Restart", Session.FIRST_WASH)
 	expect_completed(0, "restart returns the current numerator to zero")
-	check(game.get_node("GameHUD/OrderProgress").text == "已完成 0/1", "No old count or total survives restart.")
+	check(game.order_interface.info.completed == 0 and game.order_interface.info.total == 1, "No old count or total survives restart.")
 	await change_order("AfterBreakfast", Session.AFTER_BREAKFAST)
 	expect_completed(0, "switching back starts a fresh three-item attempt")
-	check(game.get_node("GameHUD/OrderProgress").text == "已完成 0/3", "Three-item denominator is restored from the formal order.")
+	check(game.order_interface.info.completed == 0 and game.order_interface.info.total == 3, "Three-item denominator is restored from the formal order.")
 	print("ORDER_COMPLETION_MIXED_RESET_OK")
 
 func verify() -> void:

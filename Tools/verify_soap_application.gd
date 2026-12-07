@@ -4,6 +4,7 @@ extends "res://Tools/verify_soap_bottle.gd"
 ## godot --path . --script Tools/verify_soap_application.gd -- --capture
 
 const SoapApplication = preload("res://Scripts/Tools/soap_application.gd")
+const SoapHUD = preload("res://Tools/hud_progress_probe.gd")
 
 func application() -> SoapApplication:
 	return game.get_node("SoapApplication") as SoapApplication
@@ -132,8 +133,8 @@ func verify_application() -> void:
 			check(carry.held_soap() == original and original.get_instance_id() == identity and original.animation.get_animation(&"Pump_Press") == clip, "Pumping must preserve original inventory, bottle identity and imported animation.")
 			button(MOUSE_BUTTON_LEFT, false)
 			await capture(name + "-applied-" + str(rate))
-			var label := game.get_node("GameHUD/Cleanliness") as Label
-			check(label.text.contains("已施液") and label.text.contains("清洁度 0%"), "HUD must expose the same authoritative eligibility without increasing cleanliness.")
+			var card: Node = SoapHUD.status_card(game, dish)
+			check(card != null and card.dose.text == "已施液" and card.clean_bar.value == 0.0, "HUD must expose the same authoritative eligibility without increasing cleanliness.")
 			click()
 			await wait_pump_end()
 			check(cleaning_snapshot() == untouched, "A fresh repeat stroke on an eligible dish cannot directly clean dirt or create foam.")

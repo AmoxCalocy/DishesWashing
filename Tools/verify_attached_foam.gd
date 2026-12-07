@@ -4,6 +4,7 @@ extends "res://Tools/verify_oil_cleaning.gd"
 ## godot --path . --script Tools/verify_attached_foam.gd -- --capture
 
 const RegionState = preload("res://Scripts/State/stain_region_state.gd")
+const FoamHUD = preload("res://Tools/hud_progress_probe.gd")
 
 func foam_amounts() -> Dictionary:
 	var result: Dictionary = {}
@@ -27,8 +28,8 @@ func check_foam(dish: DishBody, region: StainRegionConfig) -> void:
 	var patch: MeshInstance3D = dish.stains.foam_patches[region.region_id]
 	check(float((patch.material_override as ShaderMaterial).get_shader_parameter("foam_fraction")) == progress.get_foam_fraction() and patch.visible == (progress.foam_amount > 0.0), "The original attached foam material must read the same authoritative regional amount.")
 	check(patch.mesh == dish.stains.patches[region.region_id].mesh and patch.transform == Transform3D.IDENTITY and patch.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Foam must reuse the exact original clipped footprint, stay attached and cast no shadow.")
-	var label := game.get_node("GameHUD/Cleanliness") as Label
-	check(label.visible and label.text.contains("泡沫残留 %d%%" % state.get_foam_percent()), "HUD must display the weighted authoritative whole-dish foam percentage.")
+	var card: Node = FoamHUD.status_card(game, dish)
+	check(card != null and card.foam_value.text == "%d%%" % state.get_foam_percent() and is_equal_approx(card.foam_bar.value, state.get_foam_fraction() * 100.0), "The visible foam bar and percentage must use the authoritative weighted fraction.")
 
 func wait_foam(dish: DishBody, region: StainRegionConfig, limit: float) -> void:
 	var progress: StainRegionState = carry.get_dish_state(dish).stain_regions[region.region_id]

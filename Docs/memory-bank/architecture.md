@@ -1,20 +1,42 @@
 # 项目架构与文件职责
 
-> 更新日期：2026-12-04｜第1～37步及追加需求已验收｜下一步：第38步订单信息与结算请求
+> 更新日期：2026-12-07｜第1～38步及追加需求已验收｜下一步：第39步冲洗评分与奖励折算
 
 ## 当前实现边界
 
 项目默认入口为[project.godot](../../project.godot)加载[kitchen-game.tscn](../../Scenes/kitchen-game.tscn)，继承[kitchen-demo.tscn](../../Scenes/kitchen-demo.tscn)布局并隐藏ViewerOverlay。第2步移除浏览脚本、第6步改用独立玩家相机，第36步在根节点接入[order_session.gd](../../Scripts/Orders/order_session.gd)负责正式订单生命周期；复用原GLB与灯光，不启用展示输入或覆盖生成器。
 
-单独打开 kitchen-demo.tscn 按 F6，仍由 [kitchen_viewer.gd](../../Scripts/kitchen_viewer.gd)控制展示。两个入口分别实例化节点，原展示场景与浏览脚本未改；场景不在运行时打开 Blender 总场景或执行建模脚本。
+单独打开 kitchen-demo.tscn 按 F6，仍由 [kitchen_viewer.gd](../../Scripts/kitchen_viewer.gd)控制展示。两个入口分别实例化节点；第38步同步替换展示／玩法共用布局中的白板，并扩大展示器全景取景，保留1～4、R及右键浏览。场景不在运行时打开Blender总场景或执行建模脚本，生成器继续保护手工玩法文件。
 
-第1～37步及追加需求已验收，既有清洗速率、正式订单统一初始化与共享状态保持。第37步在order_session按实际至少95%且当前有效入架派生完成数量，HUD右上角显示x/n，拿起减数、放回恢复，泡沫不扣数量，新局归零。下一步第38步订单信息与结算请求；墙上订单板仍为静态早餐示例，Tab／板面实际信息、评分和结算尚未接入，结果与验收来源见[progress.md](progress.md)。
+第1～38步及追加需求已验收。第37步按实际至少95%且当前有效入架派生完成数量，第38步以同一状态接入左上任务列表、右上餐具双进度条、Tab详情、落地白板及结算条件请求；旧独立数量标签与墙上示例夹板已从场景移除。清洗速率、统一初始化与状态共享保持。下一步第39步评分与点数折算，第40步一次性结算尚未接入；结果与验收来源见[progress.md](progress.md)。
+
+### 订单界面与进度条（第38步，已验收）
+
+[order_session.gd](../../Scripts/Orders/order_session.gd)在ready时缓存本局原实体引用及只读Model局部尺寸，_dish_progress核对本单、实例、类型、共享DishState及完整区域模式；is_dish_racked独立检查当前物理入架，is_dish_completed再加实际清洁度门槛。get_order_info返回本次读取的普通值字典，包含名称、条目、百分比、实际达标、入架、当前位置、缺项和ready，不建立第二份可写进度或持久化快照。
+
+匿名[order_interface.gd](../../Scripts/UI/order_interface.gd)由session创建，ALWAYS模式负责界面和只读刷新。GameHUD/OrderTasks在左上显示本单逐件任务，右上Cleanliness为VBoxContainer，实例化两个[dish-status.tscn](../../Scenes/dish-status.tscn)信息卡；[dish_status.gd](../../Scripts/UI/dish_status.gd)只读实际清洁度／泡沫比例填充原生ProgressBar，文字单独舍入。95%线使用DishState.REQUIRED_CLEANLINESS，资格仍调用原谓词；未知隐藏两条填充，当前与不同目标分别显示，所有状态控件忽略鼠标输入。GameHUD/OrderProgress不再创建。
+
+GameInput.orders_open区分订单详情与原Esc菜单，两者共用interface_open和GamePause。Tab通过原show_orders意图打开，打开后在_input消费Tab关闭，避免被GUI焦点导航截获；Esc或实际返回按钮也可关闭。E使用独立open_order_board意图，由DishTargeting.query_order_board重查原2米首命中；持瓶E保留归瓶优先级。界面打开清空旧移动、旋转和工具意图，场景树冻结，恢复不重放旧按住状态。订单、暂停面板及常驻HUD不重叠。
+
+request_settlement每次重读get_order_info：未完成按餐具列出清洁度／入架／未知缺项，不发成功信号或修改状态；全部完成才发settlement_requested。request_pending仅合并当前显示信息未变化的重复请求，信息改变即重置；这不是第40步的结算锁、奖励账本或冻结快照。泡沫提示在请求前可见，但不拒绝已达标入架的请求；评分与扣减尚未执行。
+
+### 落地白板与场景（第38步追加，已验收）
+
+[mobile-whiteboard.blend](../../Assets/Props/mobile-whiteboard.blend)／[GLB](../../Assets/Props/mobile-whiteboard.glb)由[build_mobile_whiteboard.py](../../Tools/build_mobile_whiteboard.py)生成。原点在地面中央，Godot中Y向上、+Z为正面；板框1.20×0.72米，整体宽1.354、深约0.487、高1.475米。Board_Pivot组织板体，Writing_Surface_Front／Back为独立UV面，Stand_Assembly与四组脚轮保持原层级，6种材质、34网格、27060三角面，无预览灯光／地面进入GLB。
+
+两个入口通过kitchen-demo.tscn共用Models/OrderWhiteboard，位置(1.95,0,0.45)、Y旋转-90°，替代原OrderClipboard。order_interface把1400×826的只读订单SubViewportTexture绑定到正反面各自复制的StandardMaterial3D，背景、排版与横向比例匹配，UPDATE_ONCE只在显示数据变化时重绘；共享原材质不变，F6独立浏览保持空白板面。原模型与夹板制作工具保留为历史资产，不参与当前订单显示。
+
+白板节点的blocks_player元数据使[kitchen_surface_collision.gd](../../Scripts/Interaction/kitchen_surface_collision.gd)为同一原三角面查询体增加玩家阻挡层5，最终collision_layer=20（环境4＋行走16）、mask=0。交互仍用掩码13命中真实表面并处理前景，玩家仍用掩码16；没有新粗盒或贴图碰撞，不封住支架开口。真实顶点边界核对贴地／柜体间距，PLAYER_MOVEMENT覆盖白板阻挡和各任务点通道。
+
+[Blender厨房总场景](../../Assets/Scenes/kitchen-demo.blend)、[Blender组装器](../../Tools/build_kitchen_scene.py)与[Godot组装器](../../Tools/build_kitchen_demo.gd)同步该位置／旋转，未重建房间壳或覆盖手工玩法入口。浏览器全景相机为(0.35,2.40,4.20)，看向(0.30,0.9,0.20)，Godot垂直FOV40°；Blender对应全景相机同步，完整包含白板脚轮。
+
+[verify_order_interface.gd](../../Tools/verify_order_interface.gd)覆盖原生进度条、已知阈值、真实清洗／冲泡沫与G／E、双面订单材质、原生文字边界、距离／遮挡、未知与未完成请求、GUI及暂停。验证脚本分别显式预加载[hud_progress_probe.gd](../../Tools/hud_progress_probe.gd)，避免旧编辑器继承缓存缺失新增父类方法；新增接口后同时核对独立进程及当前编辑器F5。实际结果与用户验收见progress.md。
 
 ### 当前完成数量（第37步，已验收）
 
 [order_session.gd](../../Scripts/Orders/order_session.gd)提供is_dish_completed(instance_id)和get_completed_count()，按initial_order.items逐件读取当前state.dishes／slots及原实体，不维护累计值或历史入架标志。完成要求实际清洁度达标、非手持且REGISTERED，并核对本局／实例／区域权威、同一注册槽位状态、唯一占用、沥水类别、类型／尺寸、原标记及完整当前实体姿态；架外、WORLD、未知／失配或背景身份不计。泡沫、施液和四舍五入百分比不授权或阻止完成，计满不自动结算。
 
-本局ready时仅用HandItem读取原Model局部尺寸缓存，包含杯柄并排除覆盖层，判定和进度每次重查。非交互GameHUD/OrderProgress由session运行时创建，右上角显示已完成x/n，未暂停时每帧刷新，并由inventory_changed同步更新，G提交后增加、E拿起立即减少。重开／换单使用新state和正式条目数，不保留旧对象或计数；本功能不写入污渍、资格、占用、配置或计时。墙板使用固定早餐纸面，Tab／墙板联动在第38步实现。
+本局ready时仅用HandItem读取原Model局部尺寸缓存，包含杯柄并排除覆盖层，判定和进度每次重查。第38步把原实体引用补充用于手持／世界位置的信息读取，并将inventory_changed连接到统一订单界面刷新；G提交增加完成数、E拿起立即减少。重开／换单使用新state和正式条目数，不保留旧对象或计数；本功能不写入污渍、资格、占用、配置或计时。第37步原右上数量标签由第38步任务列表、详情和白板显示替代。
 
 [verify_order_completion.gd](../../Tools/verify_order_completion.gd)用边界／异常已知数据及原盘杯实际完整擦洗、满泡沫G入架／E拿起循环检查72项当前状态判定，覆盖实际95%边界、未知／重复占用、只读、同步HUD、两种订单与重开。实际自动／图形结果和用户验收分别见progress.md。
 
@@ -60,7 +82,7 @@ start_order／restart_order在准备通过后延迟替换整个玩法子树，�
 
 当前清洗平衡已按用户新要求调整：[DishWashing](../../Scripts/Dishes/dish_washing.gd)保留sponge_residue_per_second=0.5和sponge_oil_per_second=0.5，将spray_residue_per_second改为0.3，新增soapy_sponge_residue_per_second=0.75。只在同帧原湿海绵、FOOD_RESIDUE及当前匹配DishState.detergent_applied成立时使用0.75；仍经原region／progress身份与类型认证后才写剩余量。水不获得施液加速，另一件未施液餐具仍为0.5；泡沫起泡独立按1.0量／秒、冲净按2.0量／秒和固定上限1处理，湿润／运动／首表面／暂停与95%门槛不变。已有[擦油专项](../../Tools/verify_oil_cleaning.gd)追加两态／两手／30与120 Hz的真实施液残渣速率、油渍对照及邻件隔离；喷水专项等待预算按配置速率估算，实际速率断言使用新0.3预期。
 
-[StainRegionState](../../Scripts/State/stain_region_state.gd)的foam_amount使用固定FOAM_CAPACITY=1，get_foam_fraction只读夹取而不修写异常输入。[DishState](../../Scripts/State/dish_state.gd)新增get_foam_fraction／get_foam_percent，以区域foam_weight汇总0～1比例，零权重返回0；与初始污渍量、施液次数及清洁度解耦。GameHUD的同一Cleanliness标签追加“泡沫残留”，未知状态显示未知，仍使用原实际95%门槛。
+[StainRegionState](../../Scripts/State/stain_region_state.gd)的foam_amount使用固定FOAM_CAPACITY=1，get_foam_fraction只读夹取而不修写异常输入。[DishState](../../Scripts/State/dish_state.gd)新增get_foam_fraction／get_foam_percent，以区域foam_weight汇总0～1比例，零权重返回0；与初始污渍量、施液次数及清洁度解耦。第31步原Cleanliness标签的残留文字在第38步改为右上信息卡的独立泡沫条，未知显示未知，仍使用同一实际95%门槛。
 
 [DishWashing](../../Scripts/Dishes/dish_washing.gd)继续消费同帧原工具接触与有效擦动。湿海绵且同一匹配DishState已施液时，当前区域foam_amount按默认1.0量／秒累积并夹在固定上限；remaining_amount为0不阻止起泡。其他区域／餐具、配置、权重和资格不变；有效手持喷水按第32步减少命中区域泡沫。原擦油专项仍检查初始量／配置／资格／占用及污渍隔离，泡沫由起泡与冲洗专项独立覆盖。
 
@@ -124,7 +146,7 @@ DishCarry.sponge_scrub_delta每帧清零，普通安全接触提供delta，沉�
 
 DishCarry._ready按原餐具stain_config初始化dish_states，绑定同一字典引用到原dish_stains；get_dish_state验证实例ID与类型供HUD读取。污渍组件按region_id读取各自StainRegionState的剩余／初始比例，只在比例变化时更新原独立材质的remaining_fraction，不修改配置、进度或几何。物理更新继承玩法暂停。缺失或身份／类型错配保留完整污渍，零初始量透明。
 
-GameHUD/Cleanliness为不消费输入的独立Label，显示当前餐具及不同的世界目标；实时读取同一状态的整数百分比和实际达标结果，菜单隐藏。架位沿用现有实际95%规则，未新增清洁度副本或第二套槽位占用。新verify_stain_fading.gd以已知状态检查渐淡、原生像素、阈值、选择和生命周期；以上为第25步范围；第26步已通过DishWashing接入实际喷水清残渣，第27步已接入湿海绵清残渣并验收，油渍与泡沫仍待后续。
+GameHUD/Cleanliness原为第25步的不消费输入Label，第38步改为右上VBox与当前／目标两张信息卡；实时读取同一状态的实际条形填充、整数百分比和达标结果，菜单隐藏。架位沿用实际95%规则，不另造清洁度或槽位占用。verify_stain_fading.gd已随新显示更新为检查原生控件数值，继续覆盖渐淡、原生像素、阈值、选择和生命周期；后续清洗与泡沫职责见前文各节。
 
 ### 污渍布局、表面映射与碰撞边界（第24步）
 
@@ -142,7 +164,9 @@ HandItem._physical_visual仅对餐具读取Model，避免污渍进入搬运包�
 | --- | --- |
 | [project.godot](../../project.godot) | 项目配置，F5 默认启动 kitchen-game.tscn；保存 18 个 game_ 前缀输入映射，game_rotate_close 保留名称并负责两态中键旋转，game_rotate 为右键观察放大，game_drop 为 G 松手；关闭 .blend 自动导入，沿用 Compatibility、1600 × 900 视口和 1280 × 720 窗口覆盖。 |
 | [Scenes/kitchen-game.tscn](../../Scenes/kitchen-game.tscn) | 手工玩法入口，组装原输入、HUD、玩家、物理／工具／清洗与渲染组件；根order_session移除旧展示与任务节点，按订单生成盘杯，注册器读原标记摆放。保持F5/F6隔离，生成器不得覆盖。 |
-| [Scripts/Orders/order_session.gd](../../Scripts/Orders/order_session.gd) | 本局生命周期、预检／生成与共享状态、暂停切换／重开、整树清理及物理计时；第37步增加当前完成资格、数量和只读HUD，不计算评分或发奖。 |
+| [Scripts/Orders/order_session.gd](../../Scripts/Orders/order_session.gd) | 本局生命周期、预检／生成与共享状态、暂停切换／重开、整树清理和物理计时；派生当前完成资格、数量及统一订单信息，创建界面，不计算评分或发奖。 |
+| [Scripts/UI/order_interface.gd](../../Scripts/UI/order_interface.gd) | 常驻任务、Tab详情、白板双面视口与条件请求；沿用统一暂停，重查权威状态后发请求，不提交奖励或结果快照。 |
+| [Scenes/dish-status.tscn](../../Scenes/dish-status.tscn)、[Scripts/UI/dish_status.gd](../../Scripts/UI/dish_status.gd) | 右上当前／目标餐具信息卡，独立原生双进度条、95%线、百分比和未知状态，只读且不消费输入。 |
 | [Scenes/player.tscn](../../Scenes/player.tscn) | 手工维护的 CharacterBody3D 玩家，包含胶囊、眼高 1.62 m 的 ViewCamera，以及其下 CarryAnchor、RightCarryAnchor、CleanAnchor 三个锚点，挂载 PlayerController。 |
 | [Scenes/kitchen-walk-collision.tscn](../../Scenes/kitchen-walk-collision.tscn) | 手工维护的 StaticBody3D，六个碰撞形状限制地面、柜体与台面、后墙及边界；仅供玩家行走阻挡，不是交互表面。 |
 | [Scripts/Player/player_controller.gd](../../Scripts/Player/player_controller.gd) | 处理 GameInput 的观察和临时放大意图：玩家水平转向、相机俯仰限制、捕获恢复防突跳及 FOV 缓存/复原；原物理回调继续处理水平行走、重力和滑动碰撞。 |
@@ -174,7 +198,7 @@ HandItem._physical_visual仅对餐具读取Model，避免污渍进入搬运包�
 | GameInput 接口或状态 | 当前职责 |
 | --- | --- |
 | set_context、mode_changed | 同步 EMPTY、CARRYING、CLOSE_UP、SOAP_BOTTLE、TRANSITION，以及目标与工具。持有模式或工具改变清除旧使用；目标改变通常结束主操作，但普通模式已按住的 use_tool 可跨目标保留，实际接触每帧重查。 |
-| command_requested | 输入意图，不等于动作成功；DishCarry 接入拿取、普通／沉浸 use_tool、F、return_tool 及普通 1／2 的 select_left_dish／select_right_dish。drop_dish 接入 G 松手及架位确认，已移除 place_dish／return_dish；FaucetSwitch 接入 toggle_faucet 并重查实际目标，第29步SoapApplication已接入pump_soap并独立验证真实出液，已通过用户验收。 |
+| command_requested | 输入意图，不等于动作成功；DishCarry接入拿取、use_tool、F、return_tool、1／2选手及G松手／架位确认，已移除place_dish／return_dish。FaucetSwitch消费toggle_faucet，SoapApplication消费pump_soap，各自重查；第38步OrderInterface消费show_orders与open_order_board，后者重新验证白板首命中。 |
 | get_movement_vector、movement_changed | 归一化移动；界面、沉浸及过渡返回零，PlayerController 按物理时间读取。 |
 | look_requested | 普通状态驱动 PlayerController 的直接观察；沉浸和过渡不转镜头。 |
 | rotation_requested | 两态中键拖动的像素位移，拦截本次观察；DishCarry 普通旋转 selected_dish，沉浸旋转 _close_item，检查几何与近裁剪。 |
@@ -182,7 +206,7 @@ HandItem._physical_visual仅对餐具读取Model，避免污渍进入搬运包�
 | tool_cursor_moved | 沉浸中持续提供画面坐标；中键拖动时也更新光标，让自由工具跟随而不吸附餐具。 |
 | carrying_dish、selected_tool | DishCarry 按真实持物同步；区分只持工具的观察放大与持餐具的旋转意图。selected_tool 在当前场景反映实际已拿工具，不代表远程生成模型。 |
 
-普通未持工具时左键拿餐具或工具，E 也可按目标拿取；持工具时左键持续 use_tool，不分派拾取或放置。普通 E 瞄准龙头把手时先结束旧使用并发出 toggle_faucet；其他目标中，持工具、未持餐具且瞄准餐具时拿到空手，其余持工具情形尝试归回，距离或遮挡不合格则保持持有。普通持餐具时复用原 1／2 映射选择左右餐具，不新增映射；其他上下文及 3 保留原意图，均不切换或收起实体工具。沉浸中键及 Q/E 只旋转，只有 F 返回。泵瓶、订单等未来世界目标须保持上下文动作单一。
+普通未持工具时左键拿餐具或工具，E也可按目标拿取；持工具时左键持续use_tool，不分派拾取或放置。普通E瞄准白板打开详情，瞄准龙头把手时结束旧使用并切开关；其他目标中，持工具、未持餐具且瞄准餐具时拿到空手，其余持工具情形尝试归回，距离或遮挡不合格保持持有。持瓶E始终尝试归瓶，Tab仍可查看订单。1／2继续选择餐具，不新增映射；其他上下文及3不切换或收起实体工具。沉浸中键及Q/E只旋转，只有F返回；每个上下文动作保持单一。
 
 右键 game_rotate：普通空手、只持工具或持瓶时发 zoom_view，持餐具时不发旋转或放大意图。中键 game_rotate_close 在普通持餐具或沉浸时发 rotate_dish；名称和映射数量不变。两态中右键释放均不结束中键旋转，沉浸右键也不终止工具使用。选择另一手或 G 会结束旧中键；沉浸滚轮先停止旧工具使用，再发调距意图。界面、失焦或持有模式切换结束放大和持续操作；只更新目标不取消放大。
 
@@ -206,7 +230,7 @@ PlayerController 每个物理帧读取过滤后的输入，将玩家相机的前
 | 步行代理 | 地面 5×5 m，顶部为世界 Y=0；柜体与台面合用箱体，后墙及侧面、前方边界限制行走范围。尺寸对应当前房间布局，资产变化后需重新核对。 |
 | 输入限制 | 菜单／失焦冻结场景和重力；未暂停的近距离及过渡只限制玩家水平输入。双手持物和沉浸已在第 10 步接入；独占持瓶已由第28步真实拿取接入并通过用户验收。 |
 
-步行代理与交互碰撞分别维护。整柜箱体阻止身体进入操作台下方，但不描述水槽内腔或盘杯表面；第 8 步真实目标射线已排除玩家层 2 和步行代理层 5，另检测餐具层 1 与环境表面层 3。新增表面均不进入玩家的行走掩码。
+步行代理与交互碰撞分别维护。整柜箱体阻止身体进入操作台下方，但不描述水槽内腔或盘杯表面；真实目标射线不查询仅有玩家层2或步行代理层5的身体，另检测餐具层1与环境表面层3。普通环境查询体不进入玩家行走掩码；第38步落地白板是显式例外，其原三角面体同时含环境4与行走16，不把粗柜体代理引入交互查询。
 
 ## 鼠标观察与临时放大（第 7 步）
 
@@ -440,6 +464,7 @@ Scripts/State 的类型均继承 RefCounted，不依赖场景树或自动加载�
 | [Tools/build_rack_and_tray.py](../../Tools/build_rack_and_tray.py) | 在共用 .blend 中制作沥水架与托盘，分别导出 dish-rack.glb、dirty-tray.glb，配置 6 盘 2 杯和 2 盘 1 杯姿态并检查几何。 |
 | [Tools/build_order_clipboard.py](../../Tools/build_order_clipboard.py) | 墙上夹板与可替换纸面，输出 Assets/Kitchen/order-clipboard；静态示例纸面不是订单管理器。 |
 | [Tools/build_order_paper_textures.ps1](../../Tools/build_order_paper_textures.ps1) | 在 PowerShell 中生成订单纸面贴图，供夹板模型使用。 |
+| [Tools/build_mobile_whiteboard.py](../../Tools/build_mobile_whiteboard.py) | 根据参考图建立带脚轮的双面落地白板，输出Assets/Props中的blend／GLB与Temp预览；几何检查包含法线、闭合、单位比例、原点贴地和独立UV，不生成玩法或修改厨房文件。 |
 
 ## 源模型与运行资产
 

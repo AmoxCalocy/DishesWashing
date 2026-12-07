@@ -7,6 +7,7 @@ const Preparation = preload("res://Scripts/Orders/order_preparation.gd")
 const FIRST_WASH: OrderConfig = preload("res://Resources/Orders/first-wash.tres")
 const AFTER_BREAKFAST: OrderConfig = preload("res://Resources/Orders/after-breakfast.tres")
 const GAME_SCENE: String = "res://Scenes/kitchen-game.tscn"
+const OrderInterface = preload("res://Scripts/UI/order_interface.gd")
 
 @export var initial_order: OrderConfig = AFTER_BREAKFAST
 var state: OrderState
@@ -14,9 +15,10 @@ var last_errors: PackedStringArray = []
 var _prepared: Preparation
 var _replacement_pending: bool = false
 var _error_label: Label
-var _progress_label: Label
 ## Immutable dish-local Model geometry; no placement decision is cached.
 var _dish_sizes: Dictionary[StringName, Vector3] = {}
+var _order_dishes: Dictionary[StringName, DishBody] = {}
+var order_interface: OrderInterface
 
 func _prepare(config: OrderConfig) -> Preparation:
 	var registry := get_node("KitchenSlots") as KitchenSlotRegistry
@@ -64,22 +66,11 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	for dish: DishBody in get_node("PlayableDishes").get_children():
 		_dish_sizes[dish.instance_id] = HandItem.new(dish).bounds.size
-	_progress_label = Label.new()
-	_progress_label.name = "OrderProgress"
-	_progress_label.theme = (get_node("GameHUD/HandStatus") as Label).theme
-	_progress_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_progress_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_progress_label.add_theme_font_size_override("font_size", 22)
-	_progress_label.add_theme_color_override("font_outline_color", Color(0.04, 0.07, 0.06, 1))
-	_progress_label.add_theme_constant_override("outline_size", 6)
-	get_node("GameHUD").add_child(_progress_label)
-	_progress_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_progress_label.offset_left = -390.0
-	_progress_label.offset_right = -24.0
-	_progress_label.offset_top = 104.0
-	_progress_label.offset_bottom = 140.0
-	(get_node("DishCarry") as DishCarry).inventory_changed.connect(_refresh_progress)
-	_refresh_progress()
+		_order_dishes[dish.instance_id] = dish
+	order_interface = OrderInterface.new()
+	order_interface.name = "OrderInterface"
+	add_child(order_interface)
+	(get_node("DishCarry") as DishCarry).inventory_changed.connect(order_interface.refresh)
 	var rows: Node = get_node("GameHUD/Menu/Center/Panel/Margin/Rows")
 	var section := VBoxContainer.new()
 	section.name = "Orders"
@@ -115,30 +106,39 @@ func _ready() -> void:
 	if state == null:
 		(get_node("GameInput") as GameInput).set_interface_open(true)
 
-## Current qualification only. No history, counter mutation, rewards or snapshots.
-func is_dish_completed(id: StringName) -> bool:
+## Read the original identity and complete regional authority in any hand/location.
+func _dish_progress(id: StringName) -> DishState:
 	if state == null or initial_order == null or state.order_id != initial_order.order_id:
-		return false
+		return null
 	var item: OrderItemConfig
 	for entry: OrderItemConfig in initial_order.items:
 		if entry.instance_id == id:
 			item = entry
 	if item == null:
-		return false
+		return null
 	var progress: DishState = state.dishes.get(id)
-	var dish := get_node_or_null("PlayableDishes/" + str(id).to_pascal_case()) as DishBody
+	var dish: DishBody = _order_dishes.get(id)
 	var registry := get_node("KitchenSlots") as KitchenSlotRegistry
 	var carry := get_node("DishCarry") as DishCarry
-	if progress == null or dish == null or progress.instance_id != id or dish.instance_id != id or progress.dish_type != item.dish.dish_type or dish.stain_config != item.dish or carry.get_dish_state(dish) != progress or registry.order_state != state:
-		return false
-	if progress.is_held or dish.location != DishBody.Location.REGISTERED or not progress.meets_cleanliness_requirement():
-		return false
+	if progress == null or not is_instance_valid(dish) or progress.instance_id != id or dish.instance_id != id or progress.dish_type != item.dish.dish_type or dish.stain_config != item.dish or carry.get_dish_state(dish) != progress or registry.order_state != state:
+		return null
 	if progress.stain_regions.size() != item.dish.stain_regions.size():
-		return false
+		return null
 	for region: StainRegionConfig in item.dish.stain_regions:
 		var stain: StainRegionState = progress.stain_regions.get(region.region_id)
 		if stain == null or stain.region_id != region.region_id or stain.stain_type != region.stain_type:
-			return false
+			return null
+	return progress
+
+## Current physical rack validity, independent from cleanliness and foam.
+func is_dish_racked(id: StringName) -> bool:
+	var progress: DishState = _dish_progress(id)
+	if progress == null:
+		return false
+	var dish: DishBody = _order_dishes[id]
+	if progress.is_held or dish.location != DishBody.Location.REGISTERED or dish.get_parent() != get_node("PlayableDishes"):
+		return false
+	var registry := get_node("KitchenSlots") as KitchenSlotRegistry
 	var slot: KitchenSlot = registry.slots.get(progress.current_slot_id)
 	if slot == null or not is_instance_valid(slot.marker) or slot.config.slot_kind != SlotConfig.Kind.DRAINING_RACK or slot.state == null or slot.state != state.slots.get(slot.config.slot_id) or slot.state.slot_id != slot.config.slot_id or slot.state.slot_kind != slot.config.slot_kind:
 		return false
@@ -148,19 +148,56 @@ func is_dish_completed(id: StringName) -> bool:
 	var limit: Vector3 = slot.config.maximum_dish_size
 	return size.x > 0.0 and size.y > 0.0 and size.z > 0.0 and limit.is_finite() and size.x <= limit.x and size.y <= limit.y and size.z <= limit.z
 
+## Current qualification only. No history, counter mutation, rewards or snapshots.
+func is_dish_completed(id: StringName) -> bool:
+	var progress: DishState = _dish_progress(id)
+	return progress != null and progress.meets_cleanliness_requirement() and is_dish_racked(id)
+
+## Fresh read-only values shared by the paper, panel and request validation.
+func get_order_info() -> Dictionary:
+	var items: Array[Dictionary] = []
+	var missing: PackedStringArray = []
+	var completed: int = 0
+	if state == null or initial_order == null or state.order_id != initial_order.order_id:
+		missing.append("订单状态未知，无法确认结算条件。")
+	else:
+		for item: OrderItemConfig in initial_order.items:
+			var progress: DishState = _dish_progress(item.instance_id)
+			var dish: DishBody = _order_dishes.get(item.instance_id)
+			var title: String = dish.display_name if is_instance_valid(dish) else str(item.instance_id)
+			var qualified: bool = progress != null and progress.meets_cleanliness_requirement()
+			var racked: bool = is_dish_racked(item.instance_id)
+			var location: String = "未有效入架"
+			if racked:
+				location = "已入架"
+			elif progress == null:
+				location = "状态未知"
+			elif progress.is_held:
+				location = "手持中 · 未入架"
+			elif dish.location == DishBody.Location.WORLD:
+				location = "临时放置 · 未入架"
+			elif progress.current_slot_id == item.initial_slot_id:
+				location = "待洗区 · 未入架"
+			var reasons: PackedStringArray = []
+			if progress == null:
+				reasons.append("状态未知，请检查餐具")
+			else:
+				if not qualified:
+					reasons.append("清洁度未达标（要求实际至少95%）")
+				if not racked:
+					reasons.append("尚未有效入架")
+			if not reasons.is_empty():
+				missing.append(title + "：" + "；".join(reasons))
+			completed += int(qualified and racked)
+			items.append({"id": item.instance_id, "name": title, "cleanliness": progress.get_cleanliness_percent() if progress != null else -1, "foam": progress.get_foam_percent() if progress != null else -1, "qualified": qualified, "racked": racked, "location": location})
+	return {"title": initial_order.display_name if initial_order != null else "订单未知", "items": items, "completed": completed, "total": items.size(), "missing": missing, "ready": not items.is_empty() and missing.is_empty()}
+
 func get_completed_count() -> int:
 	var completed: int = 0
 	if state != null:
 		for item: OrderItemConfig in initial_order.items:
 			completed += int(is_dish_completed(item.instance_id))
 	return completed
-
-func _refresh_progress() -> void:
-	if is_instance_valid(_progress_label):
-		_progress_label.text = "已完成 %d/%d" % [get_completed_count(), initial_order.items.size()] if state != null else "订单进度未知"
-
-func _process(_delta: float) -> void:
-	_refresh_progress()
 
 func _physics_process(delta: float) -> void:
 	if state != null:

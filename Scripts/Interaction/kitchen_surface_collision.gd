@@ -12,6 +12,10 @@ func _ready() -> void:
 			var body := StaticBody3D.new()
 			body.name = "SurfaceCollision"
 			body.collision_layer = MeshSurfaceCollision.ENVIRONMENT_LAYER
+			if visual.get_meta(&"blocks_player", false):
+				# This freestanding prop blocks walking with its real triangles,
+				# while preserving openings and the same first-surface query body.
+				body.set_collision_layer_value(5, true)
 			body.collision_mask = 0
 			visual.add_child(body)
 			MeshSurfaceCollision.add_shapes(body, visual)

@@ -65,9 +65,9 @@ func verify() -> void:
 	for dish in dishes:
 		check(not dish.instance_id.is_empty() and not ids.has(dish.instance_id), "Each dish must have its own nonempty identity.")
 		ids.append(dish.instance_id)
-		var original := kitchen.get_node("Dishes/" + str(dish.name)) as Node3D
-		check(not original.visible and original.global_transform.is_equal_approx(dish.global_transform), "Replace only the original tray visual, preserving its complete pose.")
-		check(original.find_children("*", "CollisionObject3D", true, false).is_empty(), "Hidden source visuals must not leave duplicate colliders.")
+		var slot: KitchenSlot = kitchen.get_node("KitchenSlots").slots[dish.initial_slot_id]
+		check(dish.global_transform.is_equal_approx(slot.get_pose()), "Generated order dishes must retain the complete original tray marker pose.")
+		check(kitchen.get_node("Dishes").get_child_count() == 0, "Order initialization removes the legacy visuals and their duplicate colliders before ready.")
 		aim(Vector3(dish.position.x, 1.62, 0.63), dish.global_position)
 		await advance_ticks()
 		check(targeting.current_dish == dish and router.target == GameInput.Target.DISH, "The crosshair must independently identify " + str(dish.instance_id))
