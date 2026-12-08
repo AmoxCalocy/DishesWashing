@@ -5,6 +5,11 @@ extends Node
 signal inventory_changed
 signal contact_changed
 signal message_requested(message: String)
+signal item_picked_up(item: Node3D)
+signal item_returned(item: Node3D)
+signal dish_released(dish: DishBody, racked: bool)
+signal dish_rotated(dish: DishBody, radians: float)
+signal sponge_wetted
 
 const SURFACE_GAP: float = 0.004
 const KEY_ROTATION_SPEED: float = PI * 0.5
@@ -179,6 +184,7 @@ func _drop_dish() -> void:
 	hands[selected_dish_hand] = null
 	_last_placement_frame = Engine.get_physics_frames()
 	_sync_inventory()
+	dish_released.emit(dish, false)
 
 func _commit_placement(decision: PlacementResult) -> void:
 	var item: HandItem = hands[decision.hand_index]
@@ -198,6 +204,7 @@ func _commit_placement(decision: PlacementResult) -> void:
 	# A duplicate request in this tick must not place the other hand through them.
 	_last_placement_frame = Engine.get_physics_frames()
 	_sync_inventory()
+	dish_released.emit(dish, true)
 
 func _sync_dish_state(dish: DishBody, slot_id: StringName, is_held: bool) -> void:
 	var state: DishState = dish_states.get(dish.instance_id)
@@ -307,6 +314,7 @@ func _pickup(command: StringName) -> void:
 	node.reparent(_anchor(side))
 	node.global_transform = item.safe_pose
 	_sync_inventory()
+	item_picked_up.emit(node)
 
 func _anchor(side: int) -> Marker3D:
 	return anchor if side == 0 else right_anchor
@@ -326,6 +334,7 @@ func _pickup_soap() -> void:
 	bottle.reparent(anchor)
 	bottle.global_transform = item.safe_pose
 	_sync_inventory()
+	item_picked_up.emit(bottle)
 
 func _return_soap() -> void:
 	if game_input.hand_mode != GameInput.HandMode.SOAP_BOTTLE:
@@ -355,6 +364,7 @@ func _return_soap() -> void:
 	bottle.global_transform = bottle.home_pose
 	hands[0] = null
 	_sync_inventory()
+	item_returned.emit(bottle)
 
 func position_soap_for_pump(point: Vector3, normal: Vector3) -> bool:
 	var bottle: SoapBottle = held_soap()
@@ -477,6 +487,8 @@ func _update_sponge_wetting() -> void:
 		water.faucet.state.sponge_is_wet = true
 		water.faucet.state_changed.emit()
 		message_requested.emit("海绵已湿润")
+	if wetting_contact_active:
+		sponge_wetted.emit()
 
 func _world_tool_pose_is_safe(item: HandItem, dish: DishBody, pose: Transform3D, normal: Vector3) -> bool:
 	if item.node is CleaningTool and (item.node as CleaningTool).tool_kind == ToolState.Tool.SPRAYER and tools != null and tools.solve_hose(pose).is_empty():
@@ -666,6 +678,7 @@ func _rotate_dish(angles: Vector2) -> void:
 	var count: int = maxi(1, ceili(angles.length() / ROTATION_STEP))
 	var step: Vector2 = angles / float(count)
 	var radius: float = item.bounds.size.length() * 0.5 + item.bounds.get_center().length()
+	var turned: float = 0.0
 	for index in count:
 		var rotation: Basis = (Basis(Vector3.UP, -step.x) * Basis(Vector3.RIGHT, -step.y) * item.rotation).orthonormalized()
 		var pose := Transform3D(camera.global_basis * rotation, item.node.global_position)
@@ -677,8 +690,11 @@ func _rotate_dish(angles: Vector2) -> void:
 		_rotation_blocked = false
 		item.rotation = rotation
 		item.node.global_transform = pose
+		turned += step.length()
 		if _close_item == null:
 			item.safe_pose = pose
+	if turned > 0.0:
+		dish_rotated.emit(item.node as DishBody, turned)
 
 func _close_position(item: HandItem) -> Vector3:
 	var position: Vector3 = close_anchor.position
@@ -905,3 +921,4 @@ func _return_tool() -> void:
 	tool.reparent(tool.home_parent)
 	tool.global_transform = tool.home_pose
 	_sync_inventory()
+	item_returned.emit(tool)

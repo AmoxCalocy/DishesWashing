@@ -1,8 +1,23 @@
 # 厨房可玩入口
 
-> 第1～41步及追加需求｜2026-12-08｜用户已确认验证通过；下一步第42步首次教学
+> 第1～42步及追加需求｜2026-12-08｜用户已确认验证通过；下一步第43步跳过与解锁
 
 打开[project.godot](../../../project.godot)，导入后按F5进入[主菜单](../../../Scenes/main-menu.tscn)，开始订单后载入[kitchen-game.tscn](../../../Scenes/kitchen-game.tscn)。独立展示器仍可打开[kitchen-demo.tscn](../../../Scenes/kitchen-demo.tscn)按F6，使用1～4、R、右键拖动和失焦释放。
+
+## 首盘教学
+
+首次按“开始游戏”，或从订单选择进入“初次清洗 · 1 盘教学”，顶部每次只显示当前一条提示。依次学习WASD、直接鼠标观察、走近拿盘、G物理松手与固定架位、开水润湿、拿泵瓶施液并归位、普通擦洗、F近距离、喷头冲残渣、湿海绵擦油、反向中键拖动／Q/E翻面、清洗正反面、冲泡沫、入架和结算，共19阶段。
+
+提示在对应真实有效动作后推进，暂停与订单界面打开时隐藏，不挡鼠标操作。提前完成过的动作按当前提示重新练习；已经清除的污渍／泡沫可用新的有效擦洗／喷洗确认。重玩从第一条重新开始，两盘一杯不显示教学。跳过、解锁及教学记录留待第43步，当前两种订单仍可直接选择。
+
+原生预览：[首条提示](step42-first-hint.png)、[近距离翻转练习](step42-close-rotation.png)及[实际清洗入架后引导结算](step42-ready-to-settle.png)。三图来自实际动作完整教学检查，未注入清洁进度或教学阶段；自动、图形与2026-12-08用户验收来源见[开发进度](../../memory-bank/progress.md)。
+
+```powershell
+& 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --headless --path . --script Tools/verify_order_tutorial.gd
+& 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --path . --script Tools/verify_order_tutorial.gd -- --capture
+```
+
+成功标识ORDER_TUTORIAL_OK，要求退出0且无脚本错误；独立已知状态边界与真实完整清洗分别验证。
 
 ## 当前菜单与结算流程
 

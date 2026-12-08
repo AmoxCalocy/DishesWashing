@@ -3,6 +3,9 @@ extends CharacterBody3D
 ## Walking and direct mouse look consume the filtered GameInput signals/state.
 ## Walk blockers use physics layer 5 (16), separate from future interaction rays.
 
+signal walked(distance: float)
+signal looked(angle: float)
+
 const PITCH_LIMIT_DEGREES: float = 80.0
 
 @export var input_path: NodePath
@@ -49,9 +52,13 @@ func _on_look_requested(relative: Vector2) -> void:
 		# Capturing the cursor can generate a warp event; discard the first packet.
 		_discard_look_motion = false
 		return
+	var before: Basis = view_camera.global_basis
 	rotation.y = wrapf(rotation.y - relative.x * look_sensitivity, -PI, PI)
 	var pitch_limit: float = deg_to_rad(PITCH_LIMIT_DEGREES)
 	view_camera.rotation.x = clampf(view_camera.rotation.x - relative.y * look_sensitivity, -pitch_limit, pitch_limit)
+	var angle: float = before.get_rotation_quaternion().angle_to(view_camera.global_basis.get_rotation_quaternion())
+	if angle > 0.00001:
+		looked.emit(angle)
 
 func _physics_process(delta: float) -> void:
 	var input_vector: Vector2 = game_input.get_movement_vector()
@@ -67,4 +74,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 	else:
 		velocity.y -= gravity * delta
+	var before: Vector3 = global_position
 	move_and_slide()
+	var travelled: float = Vector2(global_position.x - before.x, global_position.z - before.z).length()
+	if not input_vector.is_zero_approx() and travelled > 0.00001:
+		walked.emit(travelled)

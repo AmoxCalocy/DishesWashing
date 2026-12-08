@@ -10,6 +10,7 @@ const GAME_SCENE: String = "res://Scenes/kitchen-game.tscn"
 const MENU_SCENE: String = "res://Scenes/main-menu.tscn"
 const ORDER_LIST: Array[OrderConfig] = [FIRST_WASH, AFTER_BREAKFAST]
 const OrderInterface = preload("res://Scripts/UI/order_interface.gd")
+const Tutorial = preload("res://Scripts/Orders/order_tutorial.gd")
 const Progress = preload("res://Scripts/State/player_progress.gd")
 
 @export var initial_order: OrderConfig = AFTER_BREAKFAST
@@ -24,6 +25,7 @@ var _error_label: Label
 var _dish_sizes: Dictionary[StringName, Vector3] = {}
 var _order_dishes: Dictionary[StringName, DishBody] = {}
 var order_interface: OrderInterface
+var tutorial: Tutorial
 
 func _prepare(config: OrderConfig) -> Preparation:
 	var registry := get_node("KitchenSlots") as KitchenSlotRegistry
@@ -120,6 +122,10 @@ func _ready() -> void:
 	_show_errors()
 	if state == null:
 		(get_node("GameInput") as GameInput).set_interface_open(true)
+	elif initial_order.order_id == FIRST_WASH.order_id:
+		tutorial = Tutorial.new()
+		tutorial.name = "OrderTutorial"
+		add_child(tutorial)
 
 ## Read the original identity and complete regional authority in any hand/location.
 func _dish_progress(id: StringName) -> DishState:

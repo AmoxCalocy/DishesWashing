@@ -1,6 +1,8 @@
 extends Node
 ## Consume validated original tool contact and the shared authoritative state.
 
+signal washed(dish: DishBody, region: StainRegionConfig, tool: ToolState.Tool, seconds: float)
+
 const RegionState = preload("res://Scripts/State/stain_region_state.gd")
 
 @export var carry_path: NodePath
@@ -65,6 +67,7 @@ func _physics_process(delta: float) -> void:
 	match region.stain_type:
 		StainRegionConfig.Kind.OIL:
 			if tool == water.sprayer:
+				washed.emit(carry.contact_dish, region, tool.tool_kind, contact_delta)
 				return
 			if not state.detergent_applied:
 				_sponge_feedback(&"油渍需要洗洁精")
@@ -80,6 +83,7 @@ func _physics_process(delta: float) -> void:
 	if tool.tool_kind == ToolState.Tool.SPONGE and state.detergent_applied:
 		progress.foam_amount = clampf(progress.foam_amount + sponge_foam_per_second * contact_delta, 0.0, RegionState.FOAM_CAPACITY)
 	progress.remaining_amount = maxf(0.0, progress.remaining_amount - rate * contact_delta)
+	washed.emit(carry.contact_dish, region, tool.tool_kind, contact_delta)
 
 func _sponge_feedback(reason: StringName) -> void:
 	if reason != _last_sponge_reason:

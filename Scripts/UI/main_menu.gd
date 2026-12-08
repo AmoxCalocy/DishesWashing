@@ -76,7 +76,7 @@ func _ready() -> void:
 	_button(&"Settings", "设置", pages[&"Home"], func() -> void: show_page(&"Settings"))
 	_button(&"Quit", "退出游戏", pages[&"Home"], func() -> void: get_tree().quit())
 	_label("选择订单", 32, pages[&"Orders"])
-	_button(&"FirstWash", "初次清洗 · 1 个餐盘", pages[&"Orders"], func() -> void: start_order(Session.FIRST_WASH))
+	_button(&"FirstWash", "初次清洗 · 1 盘教学", pages[&"Orders"], func() -> void: start_order(Session.FIRST_WASH))
 	_button(&"AfterBreakfast", "早餐之后 · 2 盘 1 杯", pages[&"Orders"], func() -> void: start_order(Session.AFTER_BREAKFAST))
 	_button(&"OrdersBack", "返回", pages[&"Orders"], func() -> void: show_page(&"Home"))
 	_label("设置", 32, pages[&"Settings"])

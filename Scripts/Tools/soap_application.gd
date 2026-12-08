@@ -1,6 +1,8 @@
 extends Node3D
 ## A single original pump stroke grants detergent only after a real nozzle hit.
 
+signal dose_applied(dish: DishBody)
+
 const WorldTools = preload("res://Scripts/Tools/world_cleaning_tools.gd")
 const SoapBottle = preload("res://Scripts/Tools/soap_bottle.gd")
 const DOSE_START: float = 7.0 / 30.0
@@ -115,6 +117,7 @@ func _physics_process(delta: float) -> void:
 			carry.get_dish_state(recipient).detergent_applied = true
 			_dispensed = true
 			carry.message_requested.emit("已向%s施液" % recipient.display_name)
+			dose_applied.emit(recipient)
 	if elapsed >= length:
 		_cancel()
 
