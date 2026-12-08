@@ -30,7 +30,7 @@ func _button(id: StringName, text: String, parent: Node, callback: Callable) -> 
 	button.text = text
 	button.custom_minimum_size.y = 52.0
 	button.pressed.connect(func() -> void:
-		if button.is_visible_in_tree() and not _replacement_pending:
+		if button.is_visible_in_tree() and not button.disabled and not _replacement_pending:
 			callback.call()
 	)
 	parent.add_child(button)
@@ -87,6 +87,11 @@ func _ready() -> void:
 	show_page(&"Home")
 
 func show_page(id: StringName) -> void:
+	if not player_progress.is_order_unlocked(selected_order):
+		selected_order = Session.FIRST_WASH
+	buttons[&"FirstWash"].text = "重玩教学 · 1 个餐盘" if player_progress.tutorial_completed or player_progress.tutorial_skipped else "初次清洗 · 1 盘教学"
+	buttons[&"AfterBreakfast"].disabled = not player_progress.is_order_unlocked(Session.AFTER_BREAKFAST)
+	buttons[&"AfterBreakfast"].text = "早餐之后 · 完成或跳过教学后解锁" if buttons[&"AfterBreakfast"].disabled else "早餐之后 · 2 盘 1 杯"
 	current_page = id
 	for key: StringName in pages:
 		pages[key].visible = key == id
@@ -101,6 +106,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func start_order(config: OrderConfig) -> bool:
 	if _replacement_pending or not is_inside_tree():
+		return false
+	if not player_progress.is_order_unlocked(config):
+		error_label.text = "请先完成教学，或进入教学后按 Esc 跳过。"
+		error_label.show()
 		return false
 	# Keep the loaded source alive across rejected preflights and later retries.
 	if _game_scene == null:

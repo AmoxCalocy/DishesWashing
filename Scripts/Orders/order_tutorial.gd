@@ -9,7 +9,7 @@ const Soap = preload("res://Scripts/Tools/soap_application.gd")
 enum Step { WALK, LOOK, PICKUP, DROP, RACK_LOOK, FAUCET, WET, SOAP_PICKUP, DOSE, SOAP_RETURN, WORLD_WIPE, CLOSE, RESIDUE, OIL, ROTATE, CLEAN_ALL, FOAM, RACK, SETTLE, DONE }
 
 const LESSONS: Array[Array] = [
-	["走动一下", "按 WASD 在厨房移动，走近操作台。柜体和台面会挡住行走。"],
+	["走动一下", "按 WASD 在厨房移动，走近操作台。柜体和台面会挡住行走；Esc 菜单可跳过教学。"],
 	["看看周围", "松开鼠标按键，直接移动鼠标看向托盘、水槽和右侧沥水架。"],
 	["拿起餐盘", "走近左侧托盘，用准星瞄准餐盘，按 E 或点击左键拿起。"],
 	["让餐盘自然落下", "看向水槽里的空处，按 G 松手。餐具会受重力下落，还能重新拿起。"],

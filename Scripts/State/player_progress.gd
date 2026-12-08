@@ -1,10 +1,26 @@
 extends RefCounted
 ## Shared across order attempts in this run. File persistence is a later step.
 
+const FIRST_WASH: OrderConfig = preload("res://Resources/Orders/first-wash.tres")
+const AFTER_BREAKFAST: OrderConfig = preload("res://Resources/Orders/after-breakfast.tres")
+
 var points: int = 0
 var completed_orders: Dictionary[StringName, int] = {}
 var first_rewards_claimed: Dictionary[StringName, bool] = {}
+var tutorial_skipped: bool = false
+var tutorial_completed: bool = false
 var _results: Dictionary[int, Dictionary] = {}
+
+func is_order_unlocked(order: OrderConfig) -> bool:
+	if order == null:
+		return false
+	if order.order_id == FIRST_WASH.order_id:
+		return true
+	return order.order_id == AFTER_BREAKFAST.order_id and (tutorial_completed or tutorial_skipped)
+
+func skip_tutorial() -> void:
+	# Access is independent of completion, receipts and first-reward eligibility.
+	tutorial_skipped = true
 
 func has_result(attempt_id: int) -> bool:
 	return _results.has(attempt_id)
@@ -31,6 +47,8 @@ func apply_result(attempt_id: int, snapshot: Dictionary) -> Dictionary:
 	points += result.awarded_points
 	completed_orders[order_id] = completed_orders.get(order_id, 0) + 1
 	first_rewards_claimed[order_id] = true
+	if order_id == FIRST_WASH.order_id:
+		tutorial_completed = true
 	result["total_points"] = points
 	_results[attempt_id] = result
 	return get_result(attempt_id)

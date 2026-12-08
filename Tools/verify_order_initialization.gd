@@ -29,6 +29,10 @@ func load_game() -> void:
 		game.free()
 	var next := (load(Session.GAME_SCENE) as PackedScene).instantiate() as Node3D
 	next.initial_order = source_order
+	if source_order == Session.AFTER_BREAKFAST:
+		# Known access prerequisite for isolated non-tutorial feature fixtures.
+		# Actual new-player completion/skip routes have their own verification.
+		next.player_progress.skip_tutorial()
 	root.add_child(next)
 	current_scene = next
 	bind_game(next)

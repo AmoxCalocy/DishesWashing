@@ -93,14 +93,30 @@ func _ready() -> void:
 		button.name = entry[0]
 		button.text = entry[1]
 		button.custom_minimum_size.y = 42.0
-		button.disabled = entry[0] == "Restart" and state == null
+		button.disabled = (entry[0] == "Restart" and state == null) or not player_progress.is_order_unlocked(entry[2])
+		if entry[0] == "AfterBreakfast" and button.disabled:
+			button.text = "早餐之后 · 完成或跳过教学后解锁"
 		button.pressed.connect(func() -> void:
 			# Hiding a menu may release an armed GUI button. Closing pause is
 			# never authorization to start/reset an order.
-			if (get_node("GameInput") as GameInput).interface_open and section.is_visible_in_tree():
+			if (get_node("GameInput") as GameInput).interface_open and section.is_visible_in_tree() and not button.disabled:
 				start_order(entry[2])
 		)
 		section.add_child(button)
+	if state != null and initial_order.order_id == FIRST_WASH.order_id:
+		var skip := Button.new()
+		skip.name = "SkipTutorial"
+		skip.text = "跳过教学，开始早餐之后"
+		skip.custom_minimum_size.y = 42.0
+		skip.pressed.connect(func() -> void:
+			if skip.is_visible_in_tree():
+				skip_tutorial()
+		)
+		section.add_child(skip)
+		var skip_note := Label.new()
+		skip_note.text = "本次不结算教学奖励，可从菜单重玩"
+		skip_note.add_theme_font_size_override("font_size", 18)
+		section.add_child(skip_note)
 	var hint := Label.new()
 	hint.text = "开始新一局会清空本局进度"
 	hint.add_theme_font_size_override("font_size", 18)
@@ -283,11 +299,18 @@ func _show_errors() -> void:
 func start_order(config: OrderConfig) -> bool:
 	if _replacement_pending or not is_inside_tree():
 		return false
+	if not player_progress.is_order_unlocked(config):
+		last_errors = PackedStringArray(["请先完成教学，或在暂停菜单跳过教学。"])
+		_show_errors()
+		return false
 	var candidate: Preparation = _prepare(config)
 	last_errors = candidate.errors.duplicate()
 	_show_errors()
 	if not candidate.is_valid():
 		return false
+	return _start_prepared_order(config, candidate)
+
+func _start_prepared_order(config: OrderConfig, candidate: Preparation) -> bool:
 	var next := (load(GAME_SCENE) as PackedScene).instantiate() as Node3D
 	next.initial_order = config
 	next._prepared = candidate
@@ -296,13 +319,27 @@ func start_order(config: OrderConfig) -> bool:
 	call_deferred("_replace_with", next)
 	return true
 
+func skip_tutorial() -> bool:
+	var router := get_node("GameInput") as GameInput
+	if _replacement_pending or not is_inside_tree() or state == null or initial_order.order_id != FIRST_WASH.order_id or is_settled() or not router.interface_open or router.orders_open:
+		return false
+	# Validate the destination before changing access or abandoning this attempt.
+	var candidate: Preparation = _prepare(AFTER_BREAKFAST)
+	last_errors = candidate.errors.duplicate()
+	_show_errors()
+	if not candidate.is_valid():
+		return false
+	player_progress.skip_tutorial()
+	return _start_prepared_order(AFTER_BREAKFAST, candidate)
+
 func restart_order() -> bool:
 	return start_order(initial_order)
 
 func get_next_order() -> OrderConfig:
 	for index: int in ORDER_LIST.size() - 1:
 		if initial_order != null and ORDER_LIST[index].order_id == initial_order.order_id:
-			return ORDER_LIST[index + 1]
+			var next: OrderConfig = ORDER_LIST[index + 1]
+			return next if player_progress.is_order_unlocked(next) else null
 	return null
 
 func start_next_order() -> bool:

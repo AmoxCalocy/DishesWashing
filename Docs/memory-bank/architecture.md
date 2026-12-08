@@ -1,6 +1,6 @@
 # 项目架构与文件职责
 
-> 更新日期：2026-12-08｜第1～42步及追加需求已验收｜下一步：第43步跳过与解锁
+> 更新日期：2026-12-08｜第1～43步及追加需求已验收｜下一步：第44步重置与退出确认
 
 ## 当前实现边界
 
@@ -8,7 +8,17 @@
 
 单独打开 kitchen-demo.tscn 按 F6，仍由 [kitchen_viewer.gd](../../Scripts/kitchen_viewer.gd)控制展示。两个入口分别实例化节点；第38步同步替换展示／玩法共用布局中的白板，并扩大展示器全景取景，保留1～4、R及右键浏览。场景不在运行时打开Blender总场景或执行建模脚本，生成器继续保护手工玩法文件。
 
-第1～42步及追加需求已验收。第37～40步接入当前完成数、订单信息、内部评分和一次性结算，第41步连接菜单与订单循环并锁定结果页，第42步接入首盘的真实动作教学。游玩面板与白板仍只显示进度，评分与奖励只在结果页显示；共享柔和光照与反向中键拖动保持。下一步第43步跳过与解锁，设置当前只有入口，长期存档仍待后续。结果与验收来源见[progress.md](progress.md)。
+第1～43步及追加需求已验收。第37～40步接入当前完成数、订单信息、内部评分和一次性结算，第41步连接菜单与订单循环并锁定结果页，第42～43步接入首盘教学、跳过、解锁及独立运行记录。游玩面板与白板仍只显示进度，评分与奖励只在结果页显示；共享柔和光照与反向中键拖动保持。下一步第44步重置与退出确认，设置当前只有入口，长期存档仍待后续。结果与验收来源见[progress.md](progress.md)。
+
+### 教学跳过与订单解锁（第43步）
+
+[player_progress.gd](../../Scripts/State/player_progress.gd)拥有独立布尔tutorial_skipped／tutorial_completed，原first_rewards_claimed按订单拥有首次领取。is_order_unlocked显式读取两份正式OrderConfig的order_id：首盘始终开放，早餐要求完成或跳过，null／未知订单返回false；访问资格由现有记录派生，不维护另一份解锁列表。skip_tutorial只写跳过历史；apply_result在原同步提交中对成功结算的首盘记完成，点数、完成次数、首次资格与收据仍一次提交，即使实得0点也不以金额代替完成判断。跳过不创建这些记录，后续完成不清除跳过，重玩不重置其他运行进度。这里仍无文件读写或跨F5保存。
+
+[main_menu.gd](../../Scripts/UI/main_menu.gd)的show_page根据同一进度更新早餐按钮禁用／解锁说明和首盘“重玩教学”文案，已选配置不可访问时回到首盘。按钮回调检查可见、未禁用和非pending，start_order执行前再次查询资格；order_session的暂停订单按钮与start_order使用同一谓词，get_next_order只返回已解锁后继。结果页成功结算后读取下一单时已完成原进度提交，不另设界面解锁标志。
+
+首盘暂停Orders中增加SkipTutorial按钮与不结算本次教学奖励、可重玩的说明，首条教学文案提示Esc入口。session.skip_tutorial要求有效首盘、未结算、未替换且GameInput.interface_open为true、orders_open为false；按钮还检查实际可见。先调用原_prepare验证早餐配置与物理标记，失败只更新错误文字并保留暂停现场及原记录，通过后才调用进度skip_tutorial并进入_start_prepared_order。普通启动复用同一内部函数，注入已准备OrderState和原player_progress，pending与延迟_replace_with继续负责旧根／持物／独立刚体／工具效果／教学提示清理和新局初始化。结果页、订单详情、非教学、隐藏或重复回调不构成跳过授权。
+
+[verify_tutorial_unlocks.gd](../../Tools/verify_tutorial_unlocks.gd)继承教学夹具，从全新菜单实际走完成解锁与跳过后重玩解锁，两次完整19阶段均消费原工具清洗、入架与结算；明确就绪数据只用于后续重复奖励边界。另验证禁用与直接启动门槛、预检失败不改记录或现场、真实泵压中跳过清理、共享记录、三类状态分离和原生菜单范围。--capture保存界面，成功标识TUTORIAL_UNLOCKS_OK。原初始化load_game仅为单独早餐功能夹具明确设置已跳过前提；verify_lesson(from_current)可复用实际菜单启动的教学尝试，默认仍创建独立新局。实际结果及用户验收分别见progress.md。
 
 ### 首次教学（第42步）
 
@@ -18,17 +28,17 @@ player_controller的walked／looked在实际水平位移和应用后的相机角
 
 教学物理优先级5，在搬运0、工具1、供水2、清洗3和显示4之后读取同帧权威。阶段切换记录物理帧并清除旧按住资格，暂停、界面打开、换局和已结算时停止观察；模式／UI中断清除相关资格。行走累计实际水平距离至少0.3米、观察累计实际转角至少0.18弧度，固定架位观察复用原首表面、距离／遮挡和注册器查询；普通擦洗需实际有效接触累计0.12秒，翻转需新输入且安全转动累计0.65弧度。清洁达标调用同一meets_cleanliness_requirement，冲泡沫读取同一get_foam_fraction，最终只在既有成功结算信号与收据成立后结束。
 
-提前拿取／开水／归瓶／进入近距离／入架时提示重做对应操作，缓存状态不能自行跳步。已提前清完的污渍或泡沫，以新按键后的同帧真实喷洗或湿润、已施液且移动的海绵接触确认，不强制恢复污渍；普通清洗状态仍由原组件更新。提示节点GameHUD/TutorialHint为顶部居中的620逻辑像素PanelContainer，只展示当前标题与正文，全子树MOUSE_FILTER_IGNORE；minimum_size_changed触发reset_size，避免换行初始尺寸撑高且不回缩。界面／结果打开时隐藏，重玩随旧树释放并从第一阶段重新创建。当前没有跳过／解锁或持久化教学标志，也不增加独立教学奖励。
+提前拿取／开水／归瓶／进入近距离／入架时提示重做对应操作，缓存状态不能自行跳步。已提前清完的污渍或泡沫，以新按键后的同帧真实喷洗或湿润、已施液且移动的海绵接触确认，不强制恢复污渍；普通清洗状态仍由原组件更新。提示节点GameHUD/TutorialHint为顶部居中的620逻辑像素PanelContainer，只展示当前标题与正文，全子树MOUSE_FILTER_IGNORE；minimum_size_changed触发reset_size，避免换行初始尺寸撑高且不回缩。界面／结果打开时隐藏，重玩随旧树释放并从第一阶段重新创建。跳过、解锁与完成记录由第43步session／player_progress处理，控制器不增加独立教学奖励或文件存档。
 
-[verify_order_tutorial.gd](../../Tools/verify_order_tutorial.gd)继承原菜单／清洗夹具，完整路径只用实际输入与原组件完成首盘正背清洗、冲净、G入架及结算；独立已知状态边界函数才设置阶段和污渍／泡沫。另检查暂停／无效动作、重玩释放、跨菜单进度、两盘一杯隔离及提示范围／遮挡／鼠标透传。--capture保存各阶段原生图，最终标识ORDER_TUTORIAL_OK；两类验证与用户验收分别见progress.md。跳过、解锁与完成资格分离留给第43步。
+[verify_order_tutorial.gd](../../Tools/verify_order_tutorial.gd)继承原菜单／清洗夹具，完整路径只用实际输入与原组件完成首盘正背清洗、冲净、G入架及结算；独立已知状态边界函数才设置阶段和污渍／泡沫。另检查暂停／无效动作、重玩释放、跨菜单进度、两盘一杯隔离及提示范围／遮挡／鼠标透传。--capture保存各阶段原生图，最终标识ORDER_TUTORIAL_OK；两类验证与用户验收分别见progress.md。第43步专项复用完整动作链验证解锁与奖励分离。
 
 ### 菜单与订单循环（第41步）
 
-[main_menu.gd](../../Scripts/UI/main_menu.gd)挂在独立Node3D菜单根，以原生Control生成Home／Orders／Settings三页，不拥有厨房或物理子树。初次selected_order为FIRST_WASH，订单选择直接支持两种正式配置，返回菜单时沿用上一单供“开始”创建新尝试；设置暂为入口，Quit调用SceneTree.quit。Esc从子页回Home。
+[main_menu.gd](../../Scripts/UI/main_menu.gd)挂在独立Node3D菜单根，以原生Control生成Home／Orders／Settings三页，不拥有厨房或物理子树。初次selected_order为FIRST_WASH，订单选择显示两种正式配置并按第43步进度控制访问，返回菜单时沿用可访问的上一单供“开始”创建新尝试；设置暂为入口，Quit调用SceneTree.quit。Esc从子页回Home。
 
 菜单持有本次运行的player_progress；start_order延迟加载并保留_game_scene，在未入树的下一厨房根调用原_prepare。失败只显示errors并释放候选节点，菜单、进度和current_scene保留；保留PackedScene跨拒绝重试，避免源资源立即卸载再加载的纹理释放问题。成功注入initial_order、_prepared和同一player_progress，pending拦截重复请求，延迟移除旧根后加入新根，同步current_scene并发replaced。
 
-order_session的ORDER_LIST按FIRST_WASH→AFTER_BREAKFAST排序；get_next_order按当前order_id找后继，无后继返回null。start_next_order要求已结算；return_to_menu把同一player_progress与当前initial_order传给新菜单，经原_replace_with清理旧玩法根。主菜单、重玩和换单都使用新OrderState；旧持物、游离motion_body、工具效果和占用随旧树释放。结果页提供重玩／下一单／返回主菜单，末单下一单禁用并说明；未结算时暂停菜单仍可返回主菜单，退出确认留待后续。
+order_session的ORDER_LIST按FIRST_WASH→AFTER_BREAKFAST排序；get_next_order按当前order_id找已解锁后继，无可用后继返回null。start_next_order要求已结算；return_to_menu把同一player_progress与当前initial_order传给新菜单，经原_replace_with清理旧玩法根。主菜单、重玩和换单都使用新OrderState；旧持物、游离motion_body、工具效果和占用随旧树释放。结果页提供重玩／下一单／返回主菜单，末单下一单禁用并说明；未结算时暂停菜单仍可返回主菜单，退出确认留待第44步。
 
 [verify_menu_flow.gd](../../Tools/verify_menu_flow.gd)以实际按钮检查菜单页面、两单开始、预检拒绝、重玩／下一单／末单、回菜单、共享奖励、旧清洗／泵压／F／G清理及F6隔离；--capture保存原生画面，--quit-check单独检查真实退出。
 
@@ -96,11 +106,11 @@ request_settlement已结算时只显示原结果；未结算时刷新get_order_i
 
 start_order／restart_order在准备通过后延迟替换整个玩法子树，先退出旧根再启动新根并同步current_scene；失败只显示last_errors，保留现场。旧根拥有全部持物、工具、单独重力体、F／水流／泵压和模糊层，退出与释放统一清理；新树恢复配置污渍、空泡沫／施液、空手、关水、干海绵、工具／泵瓶归位及玩家出生姿态。OrderState.elapsed_seconds从0累计物理delta，根PAUSABLE使其随暂停冻结。快速重复请求受pending标志约束，不生成并行新局。
 
-订单按钮运行时加入原暂停Rows，显示当前订单、两种新局、重开及清空进度提示，第41步增加返回主菜单。按钮回调同时验证界面仍打开且自身可见，防止隐藏菜单时GUI补发松键造成误重开；未结算时继续游戏保留现场，结算后由结果页锁定，不显示暂停菜单。第42步首盘教学随新局重新创建，跳过／解锁和重置确认仍按后续步骤实施。[verify_order_initialization.gd](../../Tools/verify_order_initialization.gd)覆盖真实菜单11次切换／重开、旧清洗与持物／F／G、架位、统一状态、暂停计时、拒绝保留现场与F6隔离；实际结果见progress.md。
+订单按钮运行时加入原暂停Rows，显示当前订单、两种新局、重开及清空进度提示，第41步增加返回主菜单。按钮回调同时验证界面仍打开、自身可见且未禁用，防止隐藏菜单时GUI补发松键造成误重开；未结算时继续游戏保留现场，结算后由结果页锁定，不显示暂停菜单。第42步首盘教学随新局重新创建，第43步加入跳过与访问检查，重置确认仍待第44步。[verify_order_initialization.gd](../../Tools/verify_order_initialization.gd)覆盖真实菜单11次切换／重开、旧清洗与持物／F／G、架位、统一状态、暂停计时、拒绝保留现场与F6隔离；实际结果见progress.md。
 
 ### 正式订单与开始前入口（第35步，已验收）
 
-[first-wash.tres](../../Resources/Orders/first-wash.tres)配置一盘教学，基础30点、首次额外20点；[after-breakfast.tres](../../Resources/Orders/after-breakfast.tres)配置两盘一杯，基础100点、首次额外25点。OrderItemConfig.scene引用原plate.tscn／mug.tscn物理包装，dish引用与其stain_config相同的原生产污渍Resource，实例身份与托盘初始位显式配置。两盘共享只读布局，区域进度各自独立；第40步结算读取这些奖励配置，第42步首盘教学复用原结算，跳过／解锁仍待第43步。
+[first-wash.tres](../../Resources/Orders/first-wash.tres)配置一盘教学，基础30点、首次额外20点；[after-breakfast.tres](../../Resources/Orders/after-breakfast.tres)配置两盘一杯，基础100点、首次额外25点。OrderItemConfig.scene引用原plate.tscn／mug.tscn物理包装，dish引用与其stain_config相同的原生产污渍Resource，实例身份与托盘初始位显式配置。两盘共享只读布局，区域进度各自独立；第40步结算读取这些奖励配置，第42步首盘教学复用原结算，第43步按完成／跳过派生解锁，不修改订单配置或奖励数值。
 
 [order_preparation.gd](../../Scripts/Orders/order_preparation.gd)是匿名RefCounted，先校验配置、标识、区域／奖励数据和托盘唯一性，再按原Model局部AABB（包含杯柄）核对类型及尺寸。检查用原模板不加入场景树，完成后释放；兼容沥水位采用可重排的全体匹配，避免通用位被重复计数或贪心分配浪费专用位。全部通过才创建独立OrderState；调用方用is_valid()及errors决定是否继续，失败state为空，当前场景不变。rack_assignment是容量证明，不预占实际架位，也不强制玩家摆放次序。
 
@@ -217,7 +227,7 @@ HandItem._physical_visual仅对餐具读取Model，避免污渍进入搬运包�
 | [Scenes/kitchen-game.tscn](../../Scenes/kitchen-game.tscn) | 手工玩法入口，组装原输入、HUD、玩家、物理／工具／清洗与渲染组件；根order_session移除旧展示与任务节点，按订单生成盘杯，注册器读原标记摆放。保持F5/F6隔离，生成器不得覆盖。 |
 | [Scripts/Orders/order_session.gd](../../Scripts/Orders/order_session.gd) | 本局生命周期、共享状态、换单／重开／下一单／返回菜单与清理；派生资格和信息，首次结算重查后提交只读结果，跨菜单和新局传递同一运行进度。 |
 | [Scripts/Orders/order_tutorial.gd](../../Scripts/Orders/order_tutorial.gd) | 仅首盘订单的19阶段只读动作教学，顶部当前提示、暂停隐藏、提前完成恢复与重玩生命周期；不拥有清洁、占用或奖励权威。 |
-| [Scripts/State/player_progress.gd](../../Scripts/State/player_progress.gd) | 本次运行的累计点数、逐订单完成次数／首次领取及逐尝试内部收据；同步一次提交，结果深复制读取，没有长期存档。 |
+| [Scripts/State/player_progress.gd](../../Scripts/State/player_progress.gd) | 本次运行的累计点数、逐订单完成次数／首次领取、独立教学完成／跳过和逐尝试收据；派生订单访问，同步一次提交，结果深复制读取，没有长期存档。 |
 | [Scripts/UI/order_interface.gd](../../Scripts/UI/order_interface.gd) | 常驻任务、Tab／白板进度和锁定的正式结果页；请求统一暂停与结果上下文，从session读取收据，路由重玩／下一单／菜单，末单禁用。 |
 | [Scenes/dish-status.tscn](../../Scenes/dish-status.tscn)、[Scripts/UI/dish_status.gd](../../Scripts/UI/dish_status.gd) | 右上当前／目标餐具信息卡，独立原生双进度条、95%线、百分比和未知状态，只读且不消费输入。 |
 | [Scenes/player.tscn](../../Scenes/player.tscn) | 手工维护的 CharacterBody3D 玩家，包含胶囊、眼高 1.62 m 的 ViewCamera，以及其下 CarryAnchor、RightCarryAnchor、CleanAnchor 三个锚点，挂载 PlayerController。 |
@@ -400,6 +410,7 @@ ImmersionFocus 的 CanvasLayer 为 1，低于 HUD 的 10；背景 ColorRect 与�
 
 | 脚本 | 当前范围与成功标识 |
 | --- | --- |
+| [verify_tutorial_unlocks.gd](../../Tools/verify_tutorial_unlocks.gd) | 全新菜单完成／跳过两条解锁路径、两次实际完整教学、泵压中跳过清理、失败保留、菜单重玩及独立重复奖励边界、访问／完成／跳过／首次记录隔离与原生布局；TUTORIAL_UNLOCKS_OK |
 | [verify_order_tutorial.gd](../../Tools/verify_order_tutorial.gd) | 19阶段实际输入、原盘正背完整洗净／冲泡沫／G／结算，暂停与无效动作、独立提前已知状态、重玩清理与两盘一杯隔离、原生提示布局；ORDER_TUTORIAL_OK |
 | [verify_menu_flow.gd](../../Tools/verify_menu_flow.gd) | 菜单／两单／设置入口／退出、实际结果导航、末单禁用、锁定结果、共享点数、旧持物／F／泵压／游离刚体清理及F6隔离；MENU_FLOW_OK，独立退出为MENU_QUIT_OK |
 | [verify_order_settlement.gd](../../Tools/verify_order_settlement.gd) | 当前实际门槛与入架授权、拒绝不发奖、冻结／深复制结果、双击／重入／重复只提交一次、跨重开与逐订单首次资格、0点成功、结果锁定／导航和真实整单洗净／冲泡沫／G／E；ORDER_SETTLEMENT_OK |
@@ -460,7 +471,7 @@ Scripts/State的类型均继承RefCounted，不依赖场景树或自动加载单
 | [slot_state.gd](../../Scripts/State/slot_state.gd) | 槽位身份、类别和当前占用者 ID；不实现碰撞、吸附或完成资格。 |
 | [tool_state.gd](../../Scripts/State/tool_state.gd) | 工具选择、海绵干湿、龙头开关与泵瓶持有状态；新建时分别为收起、干燥、关闭和归位。 |
 | [order_state.gd](../../Scripts/State/order_state.gd) | 按实例／槽位ID建立dishes和slots、创建本局ToolState并初始化占用；elapsed_seconds初始0，由当前玩法根累计。第36步实际组件共享这些引用，重开创建全新状态；构造检查重复身份、缺位和重复占位。 |
-| [player_progress.gd](../../Scripts/State/player_progress.gd) | 持有本次运行points、completed_orders、first_rewards_claimed和逐尝试结果；新根显式共享或独立创建，按尝试只提交一次，返回深复制收据，不保存进行中的订单或写入文件。 |
+| [player_progress.gd](../../Scripts/State/player_progress.gd) | 持有本次运行points、completed_orders、first_rewards_claimed、tutorial_completed／tutorial_skipped及逐尝试结果；由完成／跳过派生订单访问，新根显式共享或独立创建，按尝试只提交一次，返回深复制收据，不保存进行中的订单或写入文件。 |
 
 第35步order_preparation在容量和配置通过后创建OrderState，第36步session将其绑定到实际玩法，持有／清洗、注册器与龙头共用dishes／slots／tools，换单或重开创建整套新状态。elapsed_seconds由当前根累计，暂停时冻结、成功结算后停止；第37步当前完成数由实体与状态即时派生，不在OrderState另存累计值。第39步评分仍只读计算，第40步奖励／完成记录与快照提交到独立player_progress，当前入架变化不反向改写旧结果。原Examples保留，长期存档尚未接入。
 

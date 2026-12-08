@@ -52,9 +52,13 @@ func change_tutorial_tool(kind: ToolState.Tool) -> void:
 		tap(&"game_toggle_close")
 		await wait_transition()
 
-func verify_lesson() -> void:
+func verify_lesson(from_current: bool = false) -> void:
 	source_order = Session.FIRST_WASH
-	await load_game()
+	if from_current:
+		# Reuse the real menu-launched attempt and its shared run progress.
+		await stand(Vector3(0, 0.03, 0.8))
+	else:
+		await load_game()
 	carry.message_requested.connect(func(message: String) -> void: messages.append(message))
 	if not await checkpoint(Lesson.Step.WALK): return
 	# Input intentions and paused movement do not constitute successful actions.
