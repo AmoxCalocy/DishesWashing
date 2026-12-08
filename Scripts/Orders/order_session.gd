@@ -7,6 +7,8 @@ const Preparation = preload("res://Scripts/Orders/order_preparation.gd")
 const FIRST_WASH: OrderConfig = preload("res://Resources/Orders/first-wash.tres")
 const AFTER_BREAKFAST: OrderConfig = preload("res://Resources/Orders/after-breakfast.tres")
 const GAME_SCENE: String = "res://Scenes/kitchen-game.tscn"
+const MENU_SCENE: String = "res://Scenes/main-menu.tscn"
+const ORDER_LIST: Array[OrderConfig] = [FIRST_WASH, AFTER_BREAKFAST]
 const OrderInterface = preload("res://Scripts/UI/order_interface.gd")
 const Progress = preload("res://Scripts/State/player_progress.gd")
 
@@ -101,6 +103,15 @@ func _ready() -> void:
 	hint.text = "开始新一局会清空本局进度"
 	hint.add_theme_font_size_override("font_size", 18)
 	section.add_child(hint)
+	var menu_button := Button.new()
+	menu_button.name = "MainMenu"
+	menu_button.text = "返回主菜单"
+	menu_button.custom_minimum_size.y = 42.0
+	menu_button.pressed.connect(func() -> void:
+		if (get_node("GameInput") as GameInput).interface_open and menu_button.is_visible_in_tree():
+			return_to_menu()
+	)
+	section.add_child(menu_button)
 	_error_label = Label.new()
 	_error_label.name = "Error"
 	_error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -281,6 +292,26 @@ func start_order(config: OrderConfig) -> bool:
 
 func restart_order() -> bool:
 	return start_order(initial_order)
+
+func get_next_order() -> OrderConfig:
+	for index: int in ORDER_LIST.size() - 1:
+		if initial_order != null and ORDER_LIST[index].order_id == initial_order.order_id:
+			return ORDER_LIST[index + 1]
+	return null
+
+func start_next_order() -> bool:
+	var next: OrderConfig = get_next_order()
+	return is_settled() and next != null and start_order(next)
+
+func return_to_menu() -> bool:
+	if _replacement_pending or not is_inside_tree():
+		return false
+	var menu := (load(MENU_SCENE) as PackedScene).instantiate() as Node3D
+	menu.player_progress = player_progress
+	menu.selected_order = initial_order
+	_replacement_pending = true
+	call_deferred("_replace_with", menu)
+	return true
 
 func _replace_with(next: Node3D) -> void:
 	var tree: SceneTree = get_tree()

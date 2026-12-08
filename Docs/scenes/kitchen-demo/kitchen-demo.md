@@ -4,7 +4,7 @@
 
 ## 打开与查看
 
-在 Godot 4.7.2 项目管理器中导入项目根目录的 [project.godot](../../../project.godot)，等待 GLB 导入后，打开 [kitchen-demo.tscn](../../../Scenes/kitchen-demo.tscn)并按 **F6** 运行展示器。项目的 F5 默认入口现为独立的 [厨房可玩入口](../kitchen-game/kitchen-game.md)，不启用下面的展示器操作。两个入口均使用 Compatibility 渲染器。
+在Godot 4.7.2项目管理器中导入根目录的[project.godot](../../../project.godot)，等待GLB导入后，打开[kitchen-demo.tscn](../../../Scenes/kitchen-demo.tscn)按**F6**运行展示器。F5默认从[主菜单](../../../Scenes/main-menu.tscn)开始订单，再进入[厨房玩法](../kitchen-game/kitchen-game.md)，不启用展示器操作；均沿用Compatibility渲染器。
 
 | 操作 | 效果 |
 | --- | --- |
@@ -21,6 +21,8 @@
 在 Blender 中直接打开 [kitchen-demo.blend](../../../Assets/Scenes/kitchen-demo.blend) 可查看和调整整个场景。保存时默认使用玩家相机，文件内还保留全貌、左侧和右侧相机。
 
 ## 文件与预览
+
+2026-12-08验收的Godot光照调整：主光0.20、补光0.08、环境光0.25，场景与Godot组装器同步；原灯光位置、色调映射、材质和Blender源资产保持。新的[柔和光照全景](godot-overview-soft-light.png)反映当前Godot场景，手持盘杯对照见[玩法说明](../kitchen-game/kitchen-game.md)。下表原有预览保留其生成时的布局和布光。
 
 | 文件 | 用途 |
 | --- | --- |

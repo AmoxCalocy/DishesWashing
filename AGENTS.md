@@ -16,8 +16,8 @@ Implement and verify each step before user acceptance. After acceptance, normall
 
 Use Godot 4.7.2, GDScript, Compatibility rendering, Blender 5.3.0 and Godot's built-in Jolt backend. Evaluate toolchain changes separately; do not silently change versions or renderer. MVP scope is plates and mugs; additional dish types and classification/storage belong to later expansion.
 
-- `project.godot` starts `Scenes/kitchen-game.tscn`. This hand-authored gameplay entry inherits the kitchen layout and isolates the viewer controls.
-- `Scenes/kitchen-demo.tscn` is the generated viewer scene; open it separately with F6. F5 runs gameplay.
+- `project.godot` starts the hand-authored `Scenes/main-menu.tscn`; starting an order loads `Scenes/kitchen-game.tscn`, which inherits the kitchen layout and isolates the viewer controls. Both entries must be protected from generators.
+- `Scenes/kitchen-demo.tscn` is the generated viewer scene; open it separately with F6. F5 starts the main menu.
 - Generators must not overwrite the hand-authored gameplay entry, HUD, player, walk-collision scene, dish wrappers, slot registry or formal kitchen-layout resource. Preserve manual edits before rebuilding generated outputs.
 - `Scripts/`: input intentions in `Input/`, player movement/look in `Player/`, dish identity/carry/washing in `Dishes/`, targeting/collision in `Interaction/`, slot rules in `Slots/`, physical tools/water in `Tools/`, UI in `UI/` and visual composition in `Rendering/`.
 - `Scripts/Data/` contains shared Resource configurations; `Scripts/State/` contains independent runtime state. `Scripts/Orders/` owns order preparation and lifecycle.

@@ -57,7 +57,7 @@ func check_fresh(config: OrderConfig) -> void:
 	check(game.get_node("Dishes").get_child_count() == 0 and game.get_node("PlayableDishes").get_child_count() == config.items.size(), "Display and old tasks must be removed; only requested dishes are generated.")
 	check(game.find_children("*", "RigidBody3D", true, false).size() == config.items.size(), "Each original dish has exactly one owned motion body, without orphan bodies.")
 	check(carry.held_count() == 0 and carry.selected_dish == null and targeting.excluded_bodies.is_empty(), "No held original, selected hand or old excluded RID survives.")
-	check(router.hand_mode == GameInput.HandMode.EMPTY and not router.interface_open and not paused and not carry.is_using_tool() and carry.sponge_scrub_delta == 0.0, "New gameplay must clear pause, old input, contact and motion credit.")
+	check(router.hand_mode == GameInput.HandMode.EMPTY and not router.interface_open and not router.result_open and not paused and not carry.is_using_tool() and carry.sponge_scrub_delta == 0.0, "New gameplay must clear pause, results, old input, contact and motion credit.")
 	check(router.get_movement_vector() == Vector2.ZERO and router.get_dish_rotation_axis() == 0.0, "Old movement and rotation inputs cannot enter the next attempt.")
 	check(not session.state.tools.sponge_is_wet and not session.state.tools.faucet_is_on and not session.state.tools.soap_bottle_is_held, "New attempts require dry sponge, closed supply and returned soap.")
 	check(not water().flowing and water().flow_mode == FaucetWater.FlowMode.NONE and water().flow_time == 0.0, "Water and its visual clock reset before any fresh use.")

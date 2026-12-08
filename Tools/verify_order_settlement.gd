@@ -26,8 +26,10 @@ func capture_result(label: String) -> void:
 	check(not game.get_node("GameHUD/Menu").visible and not ui().task_panel.visible, "Results hide pause/menu and persistent task overlays.")
 	check(ui().result_title.text == receipt.title and ui().result_points.text == "获得 %d 点" % receipt.awarded_points and ui().result_balance.text == "累计点数 %d" % receipt.total_points, "Only the frozen credited result may populate final points and balance.")
 	check(ui().result_score.text == "冲洗评分 %.2f / 100" % receipt.score, "The final score must read the receipt rather than live foam.")
-	for control: Control in [ui().result_title, ui().result_score, ui().result_details, ui().result_points, ui().result_balance, ui().result_close]:
-		check(root.get_visible_rect().encloses(control.get_global_rect()), "Every result field and the return action must fit inside the viewport.")
+	for control: Control in [ui().result_title, ui().result_score, ui().result_details, ui().result_points, ui().result_balance, ui().result_replay, ui().result_next, ui().result_menu]:
+		check(root.get_visible_rect().encloses(control.get_global_rect()), "Every result field and scene navigation action must fit inside the viewport.")
+	var buttons: Array[Node] = ui().result_panel.find_children("*", "Button", true, false)
+	check(buttons.size() == 3, "Results offer only replay, next and main menu, with no kitchen return action.")
 	for text_label: Label in ui().result_panel.find_children("*", "Label", true, false):
 		check(not text_label.text.contains("取整") and not text_label.text.contains("公式") and not text_label.text.contains("预估"), "Final results show outcomes and award details without algorithms or previews.")
 	for text_label: Label in ui().panel.find_children("*", "Label", true, false) + ui().paper_text.get_children():
@@ -35,6 +37,28 @@ func capture_result(label: String) -> void:
 	if DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().has("--capture"):
 		await RenderingServer.frame_post_draw
 		check(root.get_texture().get_image().save_png("res://Temp/step40-" + label + ".png") == OK, "Save native final settlement pixels.")
+
+func verify_result_stays() -> void:
+	var before: Array = [invariants(), amounts(), foam_amounts(), game.state.elapsed_seconds, player.global_transform, camera.global_transform, reward_records(), water().flow_time]
+	var receipt: Dictionary = game.get_settlement_result()
+	for repeat: int in 3:
+		tab_key()
+		esc()
+		router.set_orders_open(false)
+		game.get_node("GameHUD")._resume()
+	ui().close_button.pressed.emit()
+	router.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	router.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	for name: StringName in [&"game_move_forward", &"game_interact", &"game_drop", &"game_primary", &"game_toggle_close", &"game_tool_none", &"game_tool_sponge", &"game_return"]:
+		tap(name)
+	motion(Vector2(20, 20), Vector2(300, 180))
+	wheel(true)
+	await ticks(6)
+	check(router.result_open and router.interface_open and router.orders_open and paused and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Tab, Esc, resume callbacks and focus recovery cannot dismiss or unpause final results.")
+	check(ui().result_panel.visible and not ui().panel.visible and not ui().task_panel.visible and not game.get_node("GameHUD/Menu").visible, "Final results cannot reveal the order panel, pause menu or live kitchen HUD.")
+	check([invariants(), amounts(), foam_amounts(), game.state.elapsed_seconds, player.global_transform, camera.global_transform, reward_records(), water().flow_time] == before and game.get_settlement_result() == receipt, "Gameplay inputs on results cannot move, pick/drop, wash, advance clocks or change the frozen award.")
+	check(router.get_movement_vector() == Vector2.ZERO and router.get_dish_rotation_axis() == 0.0, "Result navigation cannot retain gameplay intentions.")
+	print("ORDER_RESULT_LOCK_OK")
 
 func verify_settlement_refusals() -> void:
 	source_order = Session.AFTER_BREAKFAST
@@ -108,28 +132,14 @@ func verify_frozen_receipt() -> void:
 	leaked.title = "edited"
 	leaked.items[0].cleanliness = 0.0
 	check(game.get_settlement_result() == receipt, "Changing a returned dictionary or nested array cannot change the internal receipt.")
-	action(&"game_move_forward", true)
-	click_control(ui().result_close)
-	check(not paused and not router.interface_open and not ui().result_panel.visible, "The actual return button closes results without leaving the scene paused.")
-	var start: Transform3D = player.global_transform
-	await ticks(5)
-	check(player.global_transform == start and router.get_movement_vector() == Vector2.ZERO and game.state.elapsed_seconds == 83.75, "Closing results cannot replay movement or continue the completed attempt clock.")
+	await verify_result_stays()
 	set_remaining_fraction(dish, 0.5)
 	seed_scoring_foam([1.0, 1.0, 1.0])
 	dish.position.x += 0.01
 	check(game.settle_order() == receipt and reward_records()[0] == 87, "Later live changes cannot rescore, refund or award a settled attempt.")
-	await open_orders()
-	check(ui().request_button.text == "查看结算结果", "Tab stays a progress screen and offers the existing receipt after settlement.")
-	click_control(ui().request_button)
+	check(ui().request_settlement(), "Repeated result requests must keep the same final screen and receipt.")
 	await capture_result("frozen-after-live-changes")
-	router.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
-	await ticks(3)
-	check(paused and ui().result_panel.visible and game.get_settlement_result() == receipt, "Focus loss cannot resume, obscure or mutate the committed result.")
-	close_orders()
-	await open_orders()
-	click_control(ui().request_button)
-	esc()
-	check(not paused and not router.interface_open, "Esc closes the result with the same fresh-input recovery as Tab.")
+	await verify_result_stays()
 	print("ORDER_SETTLEMENT_RECEIPT_OK")
 
 func verify_reward_replays() -> void:
@@ -140,8 +150,7 @@ func verify_reward_replays() -> void:
 	check(ui().request_settlement(), "The first mixed order must settle.")
 	var first: Dictionary = game.get_settlement_result()
 	var ledger: RefCounted = game.player_progress
-	close_orders()
-	await change_order("Restart", Session.AFTER_BREAKFAST)
+	await change_settled_order(Session.AFTER_BREAKFAST)
 	check(game.player_progress == ledger and not game.is_settled() and ledger.points == 87, "Restart owns a fresh attempt while sharing the same run's credited progress.")
 	await open_orders()
 	seed_ready_order([0.0, 0.0, 0.0])
@@ -149,8 +158,7 @@ func verify_reward_replays() -> void:
 	var repeat: Dictionary = game.get_settlement_result()
 	check(not repeat.first_completion and repeat.first_bonus == 0 and repeat.awarded_points == 100 and repeat.total_points == 187 and ledger.completed_orders[&"after_breakfast"] == 2, "Replay earns only base reward and records one additional completion.")
 	await capture_result("repeat-full-rinsed")
-	close_orders()
-	await change_order("FirstWash", Session.FIRST_WASH)
+	await change_settled_order(Session.FIRST_WASH)
 	source_order = Session.FIRST_WASH
 	await open_orders()
 	seed_ready_order([0.0])
@@ -159,7 +167,6 @@ func verify_reward_replays() -> void:
 	check(tutorial.first_completion and tutorial.first_bonus == 20 and tutorial.awarded_points == 50 and tutorial.total_points == 237 and ledger.completed_orders[&"first_wash"] == 1, "A different order receives only its own first extra reward.")
 	await capture_result("tutorial-first-result")
 	check(first.total_points == 87 and first.awarded_points == 87, "Old receipt totals remain frozen while the run balance grows.")
-	close_orders()
 	await load_game()
 	check(game.player_progress != ledger and reward_records() == [0, {}, {}], "A new gameplay root without shared progress starts fresh until file persistence is implemented.")
 	print("ORDER_SETTLEMENT_REPLAY_OK")
@@ -173,12 +180,11 @@ func verify_zero_award() -> void:
 	var receipt: Dictionary = game.get_settlement_result()
 	check(receipt.score == 0.0 and receipt.awarded_points == 0 and receipt.foam_deduction == 125 and reward_records() == [0, {&"after_breakfast": 1}, {&"after_breakfast": true}], "Even a zero-point success records completion and consumes that first award once.")
 	await capture_result("full-foam-zero-award")
-	close_orders()
-	await change_order("Restart", Session.AFTER_BREAKFAST)
+	await change_settled_order(Session.AFTER_BREAKFAST)
 	await open_orders()
 	seed_ready_order([0.0, 0.0, 0.0])
 	check(ui().request_settlement() and game.get_settlement_result().awarded_points == 100 and not game.get_settlement_result().first_completion, "Rinsing a later replay cannot reclaim a first reward already settled with zero points.")
-	close_orders()
+	await verify_result_stays()
 	print("ORDER_SETTLEMENT_ZERO_OK")
 
 func verify_real_settlement() -> void:
@@ -227,11 +233,8 @@ func verify_real_settlement() -> void:
 	var receipt: Dictionary = game.get_settlement_result()
 	check(not receipt.is_empty() and receipt.score == 100.0 and receipt.average_cleanliness == 1.0 and receipt.awarded_points == 50 and receipt.foam_deduction == 0, "A real fully washed, rinsed and currently racked order earns full first reward.")
 	await capture_result("real-full-wash-result")
-	close_orders()
-	await aim(dish)
-	tap(&"game_interact")
-	await ticks()
-	check(game.get_completed_count() == 0 and game.settle_order() == receipt and reward_records()[0] == 50, "Actual post-settlement repick can change current rack count but cannot re-award or change the receipt.")
+	await verify_result_stays()
+	check(game.get_completed_count() == 1 and game.settle_order() == receipt and reward_records()[0] == 50, "The completed original stays racked and the credited full-wash receipt remains unchanged.")
 	print("ORDER_SETTLEMENT_REAL_OK")
 
 func verify() -> void:

@@ -30,8 +30,9 @@ var result_score: Label
 var result_details: GridContainer
 var result_points: Label
 var result_balance: Label
-var result_close: Button
-var _showing_result: bool = false
+var result_replay: Button
+var result_next: Button
+var result_menu: Button
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -169,14 +170,29 @@ func _build_result() -> void:
 	result_points = _label("", 32, rows)
 	result_points.add_theme_color_override("font_color", Color(1.0, 0.88, 0.57))
 	result_balance = _label("", 18, rows)
-	result_close = Button.new()
-	result_close.text = "返回厨房（Tab / Esc）"
-	result_close.custom_minimum_size.y = 48.0
-	result_close.pressed.connect(func() -> void:
-		if router.orders_open and result_panel.is_visible_in_tree():
-			router.set_orders_open(false)
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 12)
+	rows.add_child(actions)
+	result_replay = Button.new()
+	result_replay.text = "重玩本单"
+	result_replay.pressed.connect(func() -> void:
+		if result_panel.is_visible_in_tree() and session.is_settled():
+			session.restart_order()
 	)
-	rows.add_child(result_close)
+	result_next = Button.new()
+	result_next.pressed.connect(func() -> void:
+		if result_panel.is_visible_in_tree() and not result_next.disabled:
+			session.start_next_order()
+	)
+	result_menu = Button.new()
+	result_menu.text = "返回主菜单"
+	result_menu.pressed.connect(func() -> void:
+		if result_panel.is_visible_in_tree() and session.is_settled():
+			session.return_to_menu()
+	)
+	for button: Button in [result_replay, result_next, result_menu]:
+		button.custom_minimum_size = Vector2(190, 44)
+		actions.add_child(button)
 
 func _show_result(result: Dictionary) -> void:
 	result_title.text = result.title
@@ -189,10 +205,10 @@ func _show_result(result: Dictionary) -> void:
 		_label(entry[1], 22, result_details)
 	result_points.text = "获得 %d 点" % result.awarded_points
 	result_balance.text = "累计点数 %d" % result.total_points
-	_showing_result = true
+	result_next.disabled = session.get_next_order() == null
+	result_next.text = "已是最后一单" if result_next.disabled else "下一单"
 	refresh()
-	if not router.orders_open:
-		router.set_orders_open(true)
+	router.open_result()
 	_sync_visibility()
 
 func _bind_paper() -> void:
@@ -232,12 +248,10 @@ func _on_command(command: StringName, pressed: bool) -> void:
 
 func _sync_visibility() -> void:
 	task_panel.visible = not router.interface_open
-	if not router.orders_open:
-		_showing_result = false
-	panel.visible = router.interface_open and router.orders_open and not _showing_result
-	result_panel.visible = router.interface_open and router.orders_open and _showing_result
+	panel.visible = router.interface_open and router.orders_open and not router.result_open
+	result_panel.visible = router.interface_open and router.orders_open and router.result_open
 	if result_panel.visible:
-		result_close.grab_focus()
+		result_replay.grab_focus()
 	if panel.visible:
 		refresh()
 		close_button.grab_focus()

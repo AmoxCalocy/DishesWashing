@@ -65,14 +65,14 @@ func build() -> void:
 	environment.background_energy_multiplier = .6
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_energy = .35
+	environment.ambient_light_energy = .25
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	var world := owned(WorldEnvironment.new(), "WorldEnvironment") as WorldEnvironment
 	world.environment = environment
 	var sun := owned(DirectionalLight3D.new(), "SoftDaylight") as DirectionalLight3D
 	sun.rotation_degrees = Vector3(-55, -30, 0)
 	sun.light_color = Color(1, .97, .90)
-	sun.light_energy = .4
+	sun.light_energy = .2
 	sun.shadow_enabled = true
 	sun.shadow_bias = .1
 	sun.shadow_normal_bias = 2.0
@@ -82,7 +82,7 @@ func build() -> void:
 	fill.omni_range = 5
 	fill.omni_attenuation = 1.5
 	fill.light_color = Color(.88, .93, 1)
-	fill.light_energy = .18
+	fill.light_energy = .08
 	var camera := owned(Camera3D.new(), "ViewCamera") as Camera3D
 	camera.position = Vector3(0, 1.62, 1.18)
 	camera.look_at(Vector3(0, 1.02, -.03))

@@ -1,10 +1,40 @@
 # 厨房可玩入口
 
-> 第1～40步及追加需求｜2026-12-07｜用户已确认验证通过；下一步第41步菜单与订单循环
+> 第1～41步及追加需求｜2026-12-08｜用户已确认验证通过；下一步第42步首次教学
 
-打开 [project.godot](../../../project.godot)，导入后按 F5 运行 [kitchen-game.tscn](../../../Scenes/kitchen-game.tscn)。独立展示器仍可打开 [kitchen-demo.tscn](../../../Scenes/kitchen-demo.tscn) 按 F6，使用 1～4、R、右键拖动和失焦释放。
+打开[project.godot](../../../project.godot)，导入后按F5进入[主菜单](../../../Scenes/main-menu.tscn)，开始订单后载入[kitchen-game.tscn](../../../Scenes/kitchen-game.tscn)。独立展示器仍可打开[kitchen-demo.tscn](../../../Scenes/kitchen-demo.tscn)按F6，使用1～4、R、右键拖动和失焦释放。
 
-## 第40步：一次性结算与正式结果页
+## 当前菜单与结算流程
+
+主菜单提供开始游戏、订单选择、设置入口和退出。首次开始为初次清洗（1盘）；订单选择可直接进入初次清洗或早餐之后（2盘1杯）。返回菜单后，“开始”会从头重开上一订单。设置目前显示“暂无可调整的设置”，实际选项仍按后续计划实现。
+
+本单餐具达到实际95%且当前有效入架后，按Tab或瞄准白板按E，点击完成订单进入最终结果页。评分和奖励只在这里展示，日常面板与白板不显示预估或算法。结算后厨房持续冻结，Tab／Esc和继续回调均不能返回厨房，只能选择：
+
+- **重玩本单**：创建新尝试，污渍、泡沫、持有和占用恢复初始状态。
+- **下一单**：初次清洗进入早餐之后；早餐之后显示“已是最后一单”并禁用。
+- **返回主菜单**：清理旧厨房；未结算时也可从Esc暂停菜单返回。
+
+菜单、新局之间保留本次运行的累计点数、完成次数和首次奖励领取；每个新尝试可再获基础奖励，首次额外按订单仅领取一次。退出运行或重新F5后尚不保存这些记录，长期存档仍待后续。
+
+原生画面：[主菜单](step41-main-menu.png)、[订单选择](step41-order-selection.png)、[设置入口](step41-settings-entry.png)、[暂停菜单](step41-pause-menu.png)、[首单结算导航](step41-first-result-actions.png)及[末单状态](step41-last-result-actions.png)。结果图用明确就绪数据布置，保留光照追加调整前的画面；实际清理和完整清洗检查分别见[开发进度](../../memory-bank/progress.md)。
+
+```powershell
+& 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --headless --path . --script Tools/verify_menu_flow.gd
+& 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --path . --script Tools/verify_menu_flow.gd -- --capture
+& 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe' --headless --path . --script Tools/verify_menu_flow.gd -- --quit-check
+```
+
+完整流程成功标识MENU_FLOW_OK，退出专项为MENU_QUIT_OK，均要求退出0且无脚本错误。
+
+## 本轮追加操作与光照调整
+
+普通和沉浸的中键拖动已统一反转水平、垂直方向，普通仍只转1／2选中餐具；Q/E保持独立原方向，环顾和工具光标不反转。转动仍受环境与近裁剪限制，暂停、切手或F后须新输入。
+
+共享Godot场景的主光／补光／环境光能量调整为0.20／0.08／0.25，减轻手持白釉过亮，盘杯材质不变。对照：[手持调整前](lighting-held-plate-before.png)、[手持调整后](lighting-held-plate-after.png)、[近距离盘沿与污渍](lighting-close-plate.png)、[杯内壁](lighting-close-mug.png)及[厨房全景](../kitchen-demo/godot-overview-soft-light.png)。持物图为固定状态外观夹具，不代表真实清洗过程。
+
+用户已于2026-12-08确认第41步及结算页锁定、光照和中键方向追加调整验证通过；自动、图形与用户验收来源见最新进度。以下旧章节保留各步当时的规则，当前行为以上文与架构为准。
+
+## 第40步：一次性结算与正式结果页（历史记录）
 
 F5中将本单全部餐具洗至实际至少95%，并以G放入有效沥水架位；按Tab或对准白板按E，点击“完成订单”进入正式结算页。未完成仍逐件说明缺项，不扣分、不发奖；提交前再拿起任何餐具会立即失去结算资格。泡沫不阻止入架与结算，但影响最终实得。
 

@@ -648,7 +648,7 @@ func _on_cursor(position: Vector2) -> void:
 func _on_rotation(relative: Vector2) -> void:
 	if not _rotating or game_input.interface_open or game_input.hand_mode not in [GameInput.HandMode.CARRYING, GameInput.HandMode.CLOSE_UP]:
 		return
-	_rotate_dish(relative * 0.01)
+	_rotate_dish(-relative * 0.01)
 
 func _on_rotation_axis_changed(axis: float) -> void:
 	_rotation_axis = axis

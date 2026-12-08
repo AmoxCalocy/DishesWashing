@@ -1,24 +1,40 @@
 # 项目架构与文件职责
 
-> 更新日期：2026-12-07｜第1～40步及追加需求已验收｜下一步：第41步菜单与订单循环
+> 更新日期：2026-12-08｜第1～41步及追加需求已验收｜下一步：第42步首次教学
 
 ## 当前实现边界
 
-项目默认入口为[project.godot](../../project.godot)加载[kitchen-game.tscn](../../Scenes/kitchen-game.tscn)，继承[kitchen-demo.tscn](../../Scenes/kitchen-demo.tscn)布局并隐藏ViewerOverlay。第2步移除浏览脚本、第6步改用独立玩家相机，第36步在根节点接入[order_session.gd](../../Scripts/Orders/order_session.gd)负责正式订单生命周期；复用原GLB与灯光，不启用展示输入或覆盖生成器。
+项目默认入口为[project.godot](../../project.godot)加载手工[main-menu.tscn](../../Scenes/main-menu.tscn)，开始订单后进入手工[kitchen-game.tscn](../../Scenes/kitchen-game.tscn)。厨房继承[kitchen-demo.tscn](../../Scenes/kitchen-demo.tscn)布局并隐藏ViewerOverlay，由独立玩家相机和[order_session.gd](../../Scripts/Orders/order_session.gd)负责玩法与正式订单生命周期；复用原GLB与灯光。主菜单与玩法入口均受生成器保护。
 
 单独打开 kitchen-demo.tscn 按 F6，仍由 [kitchen_viewer.gd](../../Scripts/kitchen_viewer.gd)控制展示。两个入口分别实例化节点；第38步同步替换展示／玩法共用布局中的白板，并扩大展示器全景取景，保留1～4、R及右键浏览。场景不在运行时打开Blender总场景或执行建模脚本，生成器继续保护手工玩法文件。
 
-第1～40步及追加需求已验收。第37步派生当前完成数量，第38步绑定订单界面与白板，第39步提供内部评分，第40步接入一次性结算、结果页及本次运行的点数／完成／首次记录。游玩中的面板与白板只显示进度，评分与奖励统一在最终结果页显示。清洗、实际95%与当前入架规则保持；下一步第41步连接菜单和订单循环，长期存档仍待后续。结果与验收来源见[progress.md](progress.md)。
+第1～41步及追加需求已验收。第37～40步接入当前完成数、订单信息、内部评分和一次性结算，第41步连接菜单与订单循环。本轮另锁定结算页、降低共享光照并反转中键拖动；游玩面板与白板仍只显示进度，评分与奖励只在结果页显示。下一步第42步首次教学，设置当前只有入口，教学／解锁及长期存档仍待后续。结果与验收来源见[progress.md](progress.md)。
+
+### 菜单与订单循环（第41步）
+
+[main_menu.gd](../../Scripts/UI/main_menu.gd)挂在独立Node3D菜单根，以原生Control生成Home／Orders／Settings三页，不拥有厨房或物理子树。初次selected_order为FIRST_WASH，订单选择直接支持两种正式配置，返回菜单时沿用上一单供“开始”创建新尝试；设置暂为入口，Quit调用SceneTree.quit。Esc从子页回Home。
+
+菜单持有本次运行的player_progress；start_order延迟加载并保留_game_scene，在未入树的下一厨房根调用原_prepare。失败只显示errors并释放候选节点，菜单、进度和current_scene保留；保留PackedScene跨拒绝重试，避免源资源立即卸载再加载的纹理释放问题。成功注入initial_order、_prepared和同一player_progress，pending拦截重复请求，延迟移除旧根后加入新根，同步current_scene并发replaced。
+
+order_session的ORDER_LIST按FIRST_WASH→AFTER_BREAKFAST排序；get_next_order按当前order_id找后继，无后继返回null。start_next_order要求已结算；return_to_menu把同一player_progress与当前initial_order传给新菜单，经原_replace_with清理旧玩法根。主菜单、重玩和换单都使用新OrderState；旧持物、游离motion_body、工具效果和占用随旧树释放。结果页提供重玩／下一单／返回主菜单，末单下一单禁用并说明；未结算时暂停菜单仍可返回主菜单，退出确认留待后续。
+
+[verify_menu_flow.gd](../../Tools/verify_menu_flow.gd)以实际按钮检查菜单页面、两单开始、预检拒绝、重玩／下一单／末单、回菜单、共享奖励、旧清洗／泵压／F／G清理及F6隔离；--capture保存原生画面，--quit-check单独检查真实退出。
+
+### 共享光照与中键方向追加调整
+
+[kitchen-demo.tscn](../../Scenes/kitchen-demo.tscn)与[build_kitchen_demo.gd](../../Tools/build_kitchen_demo.gd)同步SoftDaylight.light_energy=0.20、FrontFill.light_energy=0.08及Environment.ambient_light_energy=0.25；保留原灯光变换、颜色、阴影、背景能量0.6、Filmic配置及盘杯釉面材质。F5／F6与沉浸清晰视口共享原World3D及灯光，没有手持专用曝光或替身材质。该调整只改Godot场景布光，不改变Blender源模型或导出GLB。
+
+DishCarry._on_rotation把中键像素增量乘以-0.01后交给原_rotate_dish，使普通与沉浸的水平／垂直拖动反向。Q/E仍按独立_rotation_axis与物理delta调用原旋转函数，方向与速率保持；环顾与工具光标不反转，选中手位、转动小步、碰撞／近裁剪和新输入要求共用原路径。
 
 ### 一次性结算与结果页（第40步，已验收）
 
 [order_session.gd](../../Scripts/Orders/order_session.gd)的settle_order先按本局标识查询已有结果；已结算则直接返回深复制的原快照，不能随后续清洗或取放重算。首次提交拒绝换局中的旧根，重新读取当前get_order_info／实际95%／原实体完整有效入架及有限非负elapsed_seconds，读取第39步实际评分后创建订单、逐件实际清洁度／泡沫、平均清洁度、用时与数量的普通值快照。提交成功后本局物理计时停止，玩法自身的清洁、占用及工具状态不因发奖修改。
 
-匿名[player_progress.gd](../../Scripts/State/player_progress.gd)由session显式preload为Progress，每次独立启动创建一份，start_order／restart_order把同一player_progress传给下一玩法根。本局标识在_enter_tree由新OrderState.get_instance_id固定；内部_results以该标识保存收据。apply_result无等待、无中途信号，同步更新points、逐order_id完成次数与first_rewards_claimed，并选用常规或首次金额；已存在收据只返回原结果。首次额外按订单仅应用一次，即使本次泡沫使实得为0也记录领取。所有结果读取深复制嵌套字典／数组，不暴露内部可变快照；这里没有FileAccess或持久化提交。
+匿名[player_progress.gd](../../Scripts/State/player_progress.gd)由菜单与session显式preload为Progress，独立启动从空记录开始，菜单开始、start_order／restart_order及return_to_menu把同一player_progress传给下一根。本局标识在_enter_tree由新OrderState.get_instance_id固定；内部_results以该标识保存收据。apply_result无等待、无中途信号，同步更新points、逐order_id完成次数与first_rewards_claimed，并选用常规或首次金额；已存在收据只返回原结果。首次额外按订单仅应用一次，即使本次泡沫使实得为0也记录领取。所有结果读取深复制嵌套字典／数组，不暴露内部可变快照；这里没有FileAccess或持久化提交。
 
 [order_interface.gd](../../Scripts/UI/order_interface.gd)仍只负责界面和动作路由。首次有效按钮调用session.settle_order成功后发settlement_requested，信号回调重入也只能读已提交收据；已结算按钮改为“查看结算结果”，不会再次发成功请求。request_pending反映info.settled，不承担奖励锁。GameHUD下独立SettlementResult使用原Theme与Control，700逻辑像素结果卡显示评分、完成数量、用时、平均清洁度、基础／适用首次／泡沫扣减／实得及快照累计点数，不显示公式或预估。
 
-结果页复用GameInput.orders_open／interface_open与GamePause，以_showing_result区分结果与普通订单面板，不新增输入映射。结果页隐藏任务列表、普通订单页和Esc菜单；Tab、Esc或实际返回按钮关闭并清除旧输入。回到厨房后可继续观察／取放，实时完成数可变化，但原结果、结算用时和已发点数不变；再次Tab仍先显示无评分／奖励预估的精简进度页。第41步再接完整菜单及结果页订单循环，第50～54步再接长期存档。
+结果页复用GameInput.orders_open／interface_open与GamePause，并由单一界面上下文result_open区分普通订单和最终结果，旧_showing_result已移除。open_result置result_open并打开订单界面；两个关闭setter在结果上下文拒绝false，Tab只导航按钮焦点，Esc／GameHUD继续回调不能关闭或恢复厨房，失焦保持结果与暂停。结果页移除返回厨房，只能通过三个导航按钮换场景；新GameInput默认清除结果上下文。固定结果布局不消费缩放或滚动，输入层拦截滚轮脉冲，避免GUI鼠标焦点被其占住。普通未结算订单页保持Tab／Esc／返回关闭。该上下文只管理界面，奖励资格与结果仍由session／player_progress授权；第50～54步再接长期存档。
 
 [verify_order_settlement.gd](../../Tools/verify_order_settlement.gd)检查拒绝不消费资格、实际门槛与入架重查、双击／重入／重复一次性提交、深复制快照、跨重开金额与首次记录、0点成功、结果页与暂停／输入，并通过原工具实际完整洗净盘正背、冲净、G入架／E拿起再归位后结算。数据夹具、真实清洗与图形结果分别记录在progress.md。
 
@@ -68,7 +84,7 @@ request_settlement已结算时只显示原结果；未结算时刷新get_order_i
 
 start_order／restart_order在准备通过后延迟替换整个玩法子树，先退出旧根再启动新根并同步current_scene；失败只显示last_errors，保留现场。旧根拥有全部持物、工具、单独重力体、F／水流／泵压和模糊层，退出与释放统一清理；新树恢复配置污渍、空泡沫／施液、空手、关水、干海绵、工具／泵瓶归位及玩家出生姿态。OrderState.elapsed_seconds从0累计物理delta，根PAUSABLE使其随暂停冻结。快速重复请求受pending标志约束，不生成并行新局。
 
-订单按钮运行时加入原暂停Rows，显示当前订单、两种新局、重开及清空进度提示。按钮回调同时验证界面仍打开且自身可见，防止隐藏菜单时GUI补发松键造成误重开；继续游戏保留现场。这里只提供初始化入口，完整菜单、教学／解锁和重置确认仍按后续步骤实施。[verify_order_initialization.gd](../../Tools/verify_order_initialization.gd)覆盖真实菜单11次切换／重开、旧清洗与持物／F／G、架位、统一状态、暂停计时、拒绝保留现场与F6隔离；实际结果见progress.md。
+订单按钮运行时加入原暂停Rows，显示当前订单、两种新局、重开及清空进度提示，第41步增加返回主菜单。按钮回调同时验证界面仍打开且自身可见，防止隐藏菜单时GUI补发松键造成误重开；未结算时继续游戏保留现场，结算后由结果页锁定，不显示暂停菜单。教学／解锁和重置确认仍按后续步骤实施。[verify_order_initialization.gd](../../Tools/verify_order_initialization.gd)覆盖真实菜单11次切换／重开、旧清洗与持物／F／G、架位、统一状态、暂停计时、拒绝保留现场与F6隔离；实际结果见progress.md。
 
 ### 正式订单与开始前入口（第35步，已验收）
 
@@ -184,17 +200,18 @@ HandItem._physical_visual仅对餐具读取Model，避免污渍进入搬运包�
 
 | 文件 | 当前作用 |
 | --- | --- |
-| [project.godot](../../project.godot) | 项目配置，F5 默认启动 kitchen-game.tscn；保存 18 个 game_ 前缀输入映射，game_rotate_close 保留名称并负责两态中键旋转，game_rotate 为右键观察放大，game_drop 为 G 松手；关闭 .blend 自动导入，沿用 Compatibility、1600 × 900 视口和 1280 × 720 窗口覆盖。 |
+| [project.godot](../../project.godot) | 项目配置，F5默认启动main-menu.tscn，再由菜单开始订单；保存18个game_输入映射，game_rotate_close为两态中键，game_rotate为右键观察放大，game_drop为G；关闭.blend自动导入，沿用Compatibility、1600×900视口和1280×720窗口覆盖。 |
+| [Scenes/main-menu.tscn](../../Scenes/main-menu.tscn)、[Scripts/UI/main_menu.gd](../../Scripts/UI/main_menu.gd) | 手工菜单入口，开始／选单／设置入口／退出；保留同一运行进度，预检通过才启动新厨房。生成器不得覆盖。 |
 | [Scenes/kitchen-game.tscn](../../Scenes/kitchen-game.tscn) | 手工玩法入口，组装原输入、HUD、玩家、物理／工具／清洗与渲染组件；根order_session移除旧展示与任务节点，按订单生成盘杯，注册器读原标记摆放。保持F5/F6隔离，生成器不得覆盖。 |
-| [Scripts/Orders/order_session.gd](../../Scripts/Orders/order_session.gd) | 本局生命周期、共享状态、换单／重开与清理；派生当前资格和信息，首次结算重查后提交只读结果，跨新局传递同一运行进度，结算后停止本局计时。 |
+| [Scripts/Orders/order_session.gd](../../Scripts/Orders/order_session.gd) | 本局生命周期、共享状态、换单／重开／下一单／返回菜单与清理；派生资格和信息，首次结算重查后提交只读结果，跨菜单和新局传递同一运行进度。 |
 | [Scripts/State/player_progress.gd](../../Scripts/State/player_progress.gd) | 本次运行的累计点数、逐订单完成次数／首次领取及逐尝试内部收据；同步一次提交，结果深复制读取，没有长期存档。 |
-| [Scripts/UI/order_interface.gd](../../Scripts/UI/order_interface.gd) | 常驻任务、Tab／白板进度、结算动作和独立正式结果页；沿用统一暂停，只从session取得已提交结果，不自行发奖。 |
+| [Scripts/UI/order_interface.gd](../../Scripts/UI/order_interface.gd) | 常驻任务、Tab／白板进度和锁定的正式结果页；请求统一暂停与结果上下文，从session读取收据，路由重玩／下一单／菜单，末单禁用。 |
 | [Scenes/dish-status.tscn](../../Scenes/dish-status.tscn)、[Scripts/UI/dish_status.gd](../../Scripts/UI/dish_status.gd) | 右上当前／目标餐具信息卡，独立原生双进度条、95%线、百分比和未知状态，只读且不消费输入。 |
 | [Scenes/player.tscn](../../Scenes/player.tscn) | 手工维护的 CharacterBody3D 玩家，包含胶囊、眼高 1.62 m 的 ViewCamera，以及其下 CarryAnchor、RightCarryAnchor、CleanAnchor 三个锚点，挂载 PlayerController。 |
 | [Scenes/kitchen-walk-collision.tscn](../../Scenes/kitchen-walk-collision.tscn) | 手工维护的 StaticBody3D，六个碰撞形状限制地面、柜体与台面、后墙及边界；仅供玩家行走阻挡，不是交互表面。 |
 | [Scripts/Player/player_controller.gd](../../Scripts/Player/player_controller.gd) | 处理 GameInput 的观察和临时放大意图：玩家水平转向、相机俯仰限制、捕获恢复防突跳及 FOV 缓存/复原；原物理回调继续处理水平行走、重力和滑动碰撞。 |
 | [Scenes/game-hud.tscn](../../Scenes/game-hud.tscn) | 手工 CanvasLayer：中央准星、TargetName、左右手 HandStatus、操作 HandHint、菜单与继续按钮；PlacementHint 已移除，标签不拦截输入，独立于展示器提示层。 |
-| [Scripts/Input/game_input.gd](../../Scripts/Input/game_input.gd) | 继承 Node 的输入分派器；处理未被 UI 消费的事件，按上下文发出动作意图，管理按住状态和鼠标模式；普通持工具左键持续使用、E 按目标与持有分派，两态中键旋转、沉浸滚轮及旧输入中断。 |
+| [Scripts/Input/game_input.gd](../../Scripts/Input/game_input.gd) | 未处理输入的意图分派、按住状态和鼠标模式；普通工具／E上下文、两态中键、沉浸滚轮及旧输入中断；result_open锁定结算界面，拒绝关闭、恢复或结果页滚轮捕获。 |
 | [Scripts/UI/game_hud.gd](../../Scripts/UI/game_hud.gd) | 绑定输入、餐具／架位／工具／龙头目标、开关状态与持物信号，显示左右手、“当前”、G／E 提示及短时反馈；已移除预览标签和 preview_path，独立输入测试可不绑定目标、持物或龙头路径。 |
 | [Scripts/Tools/faucet_water.gd](../../Scripts/Tools/faucet_water.gd)、[Shaders/faucet_water.gdshader](../../Shaders/faucet_water.gdshader) | 读取同一开关，区分归位／手持流；归位查询首表面，手持检查工作范围、同次接触、水路与软管，复用原喷嘴及单份水柱／水纹。物理时钟随暂停冻结，归位水流在背景，手持水流参与清晰前景。 |
 | [Scripts/Interaction/faucet_switch.gd](../../Scripts/Interaction/faucet_switch.gd) | StaticBody3D包装原把手，正式订单共用OrderState.tools，独立组件可自建ToolState；重查E目标、转动拨杆并同步三角面，物理Tween服从暂停，不生成水流。 |
@@ -312,7 +329,7 @@ DishCarry.dish_states是权威状态引用入口，第25步为初始原餐具创
 
 第 15 步的 _transition_path_is_clear 使用保持当前餐具角度的包围盒与 cast_motion 检查平移路径，排除两手已持 RID；进入另保留清洗锚点周围的空间检查。退出须 _solve_pose 成功并通过路径检查才启动 Tween，受阻留在沉浸并提示，不使用旧 safe_pose。F 返回期间 _solve_pose 排除另一手自由工具，避免双方互挡到近镜头；普通搬运仍保留原有物品间避障，真实环境始终参与检查。过渡中忽略重复操作，第 18 步起菜单／失焦清除旧输入并冻结 Tween 与自由刚体，明确继续后完成原目的模式。
 
-第 16 步的 _rotate_dish 选取普通 selected_dish 或沉浸 _close_item，每个鼠标包最多处理 π 弧度并拆成最多 3° 的小步；逐步归一化基底，使用包围盒及半径对应的弧线余量检查环境，要求相机局部包围盒离 near 至少 0.015 m。普通检查另一手，沉浸排除双方以保留自由工具。受阻停在最近已通过角度，不恢复固定角度限制。_adjust_close_distance 仅沉浸执行，先停止工具使用，再按盘 0.40～0.56 m、杯 0.36～0.52 m 的范围以 0.02 m 调整，检查真实空间与平移路径；HandItem 默认 0.45 m，重新拿起建立新的 HandItem。沉浸表面射线增加 0.1 mm 足迹，仍只接受最近真实餐具命中。
+第16步的_rotate_dish选取普通selected_dish或沉浸_close_item；中键入口按当前反向映射传入，Q/E独立。每个鼠标包最多处理π弧度并拆成最多3°小步，逐步归一化基底，以包围盒和半径对应的弧线余量检查环境，要求相机局部包围盒离near至少0.015 m。普通检查另一手，沉浸排除双方以保留自由工具。受阻停在最近已通过角度，不恢复固定角度限制。_adjust_close_distance仅沉浸执行，先停止工具使用，再按盘0.40～0.56 m、杯0.36～0.52 m的范围以0.02 m调整，检查真实空间与平移路径；HandItem默认0.45 m，重新拿起建立新HandItem。沉浸表面射线增加0.1 mm足迹，仍只接受最近真实餐具命中。
 
 世界工具包装发生在环境表面生成之后，删除原海绵／喷头碰撞再包装原模型，避免幽灵原位。普通工具目标实时查询，姿态检查近裁剪、真实空间和越沿接近路径；WORLD餐具可使用水槽越沿路线。手持喷水要求相机距喷头原位1.5米内。动态软管为16段圆柱，只缩放局部Y；第23步加入2米长度限制和餐具避让，完整环境碰撞及绳索动力学仍待后续。归位及手持供水共用FaucetWater；接触或喷水不代表实际清洗。
 
@@ -370,7 +387,8 @@ ImmersionFocus 的 CanvasLayer 为 1，低于 HUD 的 10；背景 ColorRect 与�
 
 | 脚本 | 当前范围与成功标识 |
 | --- | --- |
-| [verify_order_settlement.gd](../../Tools/verify_order_settlement.gd) | 当前实际门槛与入架授权、拒绝不发奖、冻结／深复制结果、双击／重入／重复只提交一次、跨重开与逐订单首次资格、0点成功、正式结果页和真实整单洗净／冲泡沫／G／E；ORDER_SETTLEMENT_OK |
+| [verify_menu_flow.gd](../../Tools/verify_menu_flow.gd) | 菜单／两单／设置入口／退出、实际结果导航、末单禁用、锁定结果、共享点数、旧持物／F／泵压／游离刚体清理及F6隔离；MENU_FLOW_OK，独立退出为MENU_QUIT_OK |
+| [verify_order_settlement.gd](../../Tools/verify_order_settlement.gd) | 当前实际门槛与入架授权、拒绝不发奖、冻结／深复制结果、双击／重入／重复只提交一次、跨重开与逐订单首次资格、0点成功、结果锁定／导航和真实整单洗净／冲泡沫／G／E；ORDER_SETTLEMENT_OK |
 | [verify_rinsing_score.gd](../../Tools/verify_rinsing_score.gd) | 实际泡沫评分、区域加权／餐具等权、最终取整、常规／首次分支、未知／隔离、真实重复泵压及盘杯擦洗／冲净、提交使用实际比例及重复读取冻结结果、普通面板／白板无预估；RINSING_SCORE_OK |
 | [verify_order_completion.gd](../../Tools/verify_order_completion.gd) | 72项当前完成判定、实际95%边界、满泡沫、完整原盘杯擦洗与G／E循环、权威／位置／兼容拒绝、同步HUD、只读、混合数量及换单／重开；ORDER_COMPLETION_OK |
 | [verify_order_initialization.gd](../../Tools/verify_order_initialization.gd) | 真实菜单11次切换／重开、共享状态、旧清洗／工具／F／G与独立刚体清理、原标记姿态、暂停计时归零、重复请求、拒绝保留现场、出生姿态及F6隔离；ORDER_INITIALIZATION_OK |

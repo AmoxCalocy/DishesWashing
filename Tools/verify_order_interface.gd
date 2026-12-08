@@ -27,6 +27,42 @@ func close_orders() -> void:
 	tab_key()
 	check(not router.orders_open and not router.interface_open and not paused and not ui().panel.visible, "Tab must close the order panel even when a GUI button owns keyboard focus.")
 
+func follow_scene_button(scene: Node3D, button: Button) -> Node3D:
+	var next: Array[Node3D] = []
+	var old_id: int = scene.get_instance_id()
+	scene.replaced.connect(func(node: Node3D) -> void: next.append(node), CONNECT_ONE_SHOT)
+	await process_frame
+	await process_frame
+	click_control(button)
+	var deadline: int = Time.get_ticks_msec() + 5000
+	while next.is_empty() and Time.get_ticks_msec() < deadline:
+		await process_frame
+	check(not next.is_empty(), "The visible result/menu button must replace the scene.")
+	if next.is_empty():
+		return null
+	await process_frame
+	check(not is_instance_id_valid(old_id) and current_scene == next[0], "Result navigation must release the old root and update the actual current scene.")
+	return next[0]
+
+func change_settled_order(config: OrderConfig) -> void:
+	var progress: RefCounted = game.player_progress
+	var replay: bool = game.initial_order == config
+	var next: Node3D = await follow_scene_button(game, ui().result_replay if replay else ui().result_menu)
+	if next == null:
+		return
+	if not replay:
+		await process_frame
+		await process_frame
+		click_control(next.buttons[&"Orders"])
+		next = await follow_scene_button(next, next.buttons[&"FirstWash" if config == Session.FIRST_WASH else &"AfterBreakfast"])
+		if next == null:
+			return
+	bind_game(next)
+	source_order = config
+	await ticks(3)
+	check_fresh(config)
+	check(game.player_progress == progress and not router.result_open, "Result navigation shares credited rewards while the new attempt clears the result lock.")
+
 func assert_live_info() -> void:
 	var actual: Dictionary = game.get_order_info()
 	check(not game.get_node("GameHUD").has_node("OrderProgress"), "The old isolated top-right completed-count label must be removed.")
@@ -216,7 +252,9 @@ func verify_requests() -> void:
 	check(ui().request_settlement() and requests == 1 and game.get_settlement_result() == receipt, "Repeated requests must reopen the frozen receipt without another award.")
 	check([invariants(), amounts(), foam_amounts(), game.state.elapsed_seconds] == before, "Settlement changes only reward/completion records, leaving gameplay cleaning and occupancy untouched.")
 	await capture_interface("qualified-with-foam")
-	close_orders()
+	tab_key()
+	esc()
+	check(router.result_open and ui().result_panel.visible and paused, "After settlement Tab/Esc must retain the final result instead of returning to the kitchen.")
 	print("ORDER_INTERFACE_REQUESTS_OK")
 
 func verify_walking_orders() -> void:

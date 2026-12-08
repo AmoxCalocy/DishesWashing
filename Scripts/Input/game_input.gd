@@ -28,6 +28,7 @@ var target: Target = Target.NONE
 var selected_tool: ToolState.Tool = ToolState.Tool.NONE
 var interface_open: bool = false
 var orders_open: bool = false
+var result_open: bool = false
 var carrying_dish: bool = true
 var _held: Dictionary[StringName, bool] = {}
 var _primary_command: StringName = &""
@@ -45,6 +46,8 @@ func _notification(what: int) -> void:
 		set_interface_open(true)
 
 func set_interface_open(value: bool) -> void:
+	if result_open and not value:
+		return
 	interface_open = value
 	if not value:
 		orders_open = false
@@ -53,12 +56,23 @@ func set_interface_open(value: bool) -> void:
 	mode_changed.emit()
 
 func set_orders_open(value: bool) -> void:
+	if result_open and not value:
+		return
 	orders_open = value
 	set_interface_open(value)
 
+func open_result() -> void:
+	# A completed attempt can only leave through a scene replacement.
+	result_open = true
+	set_orders_open(true)
+
 func _input(event: InputEvent) -> void:
-	# Tab closes this panel before GUI focus navigation can consume the key.
-	if orders_open and event.is_action_pressed(&"game_orders") and not event.is_echo():
+	# Results have no scrolling or zoom; wheel pulses must not capture GUI input.
+	if result_open and (event.is_action(&"game_zoom_in") or event.is_action(&"game_zoom_out")):
+		get_viewport().set_input_as_handled()
+		return
+	# Tab closes ordinary orders; on results it only navigates GUI focus.
+	if orders_open and not result_open and event.is_action_pressed(&"game_orders") and not event.is_echo():
 		set_orders_open(false)
 		get_viewport().set_input_as_handled()
 
