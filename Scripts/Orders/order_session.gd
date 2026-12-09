@@ -12,6 +12,7 @@ const ORDER_LIST: Array[OrderConfig] = [FIRST_WASH, AFTER_BREAKFAST]
 const OrderInterface = preload("res://Scripts/UI/order_interface.gd")
 const Tutorial = preload("res://Scripts/Orders/order_tutorial.gd")
 const Progress = preload("res://Scripts/State/player_progress.gd")
+const Confirmation = preload("res://Scripts/UI/order_confirmation.gd")
 
 @export var initial_order: OrderConfig = AFTER_BREAKFAST
 var state: OrderState
@@ -26,6 +27,7 @@ var _dish_sizes: Dictionary[StringName, Vector3] = {}
 var _order_dishes: Dictionary[StringName, DishBody] = {}
 var order_interface: OrderInterface
 var tutorial: Tutorial
+var confirmation: Confirmation
 
 func _prepare(config: OrderConfig) -> Preparation:
 	var registry := get_node("KitchenSlots") as KitchenSlotRegistry
@@ -75,6 +77,9 @@ func _ready() -> void:
 	for dish: DishBody in get_node("PlayableDishes").get_children():
 		_dish_sizes[dish.instance_id] = HandItem.new(dish).bounds.size
 		_order_dishes[dish.instance_id] = dish
+	confirmation = Confirmation.new()
+	confirmation.name = "OrderConfirmation"
+	add_child(confirmation)
 	order_interface = OrderInterface.new()
 	order_interface.name = "OrderInterface"
 	add_child(order_interface)
@@ -226,7 +231,7 @@ func get_settlement_result() -> Dictionary:
 func settle_order() -> Dictionary:
 	if is_settled():
 		return get_settlement_result()
-	if _replacement_pending or not is_inside_tree():
+	if _replacement_pending or not is_inside_tree() or confirmation.is_open():
 		return {}
 	# Authorize from current originals, not the last displayed request or percent.
 	var info: Dictionary = get_order_info()
@@ -297,7 +302,7 @@ func _show_errors() -> void:
 		_error_label.visible = not last_errors.is_empty()
 
 func start_order(config: OrderConfig) -> bool:
-	if _replacement_pending or not is_inside_tree():
+	if _replacement_pending or not is_inside_tree() or confirmation.is_open():
 		return false
 	if not player_progress.is_order_unlocked(config):
 		last_errors = PackedStringArray(["请先完成教学，或在暂停菜单跳过教学。"])
@@ -308,6 +313,8 @@ func start_order(config: OrderConfig) -> bool:
 	_show_errors()
 	if not candidate.is_valid():
 		return false
+	if not is_settled():
+		return confirmation.request(&"start", config)
 	return _start_prepared_order(config, candidate)
 
 func _start_prepared_order(config: OrderConfig, candidate: Preparation) -> bool:
@@ -321,7 +328,7 @@ func _start_prepared_order(config: OrderConfig, candidate: Preparation) -> bool:
 
 func skip_tutorial() -> bool:
 	var router := get_node("GameInput") as GameInput
-	if _replacement_pending or not is_inside_tree() or state == null or initial_order.order_id != FIRST_WASH.order_id or is_settled() or not router.interface_open or router.orders_open:
+	if _replacement_pending or not is_inside_tree() or confirmation.is_open() or state == null or initial_order.order_id != FIRST_WASH.order_id or is_settled() or not router.interface_open or router.orders_open:
 		return false
 	# Validate the destination before changing access or abandoning this attempt.
 	var candidate: Preparation = _prepare(AFTER_BREAKFAST)
@@ -329,8 +336,28 @@ func skip_tutorial() -> bool:
 	_show_errors()
 	if not candidate.is_valid():
 		return false
-	player_progress.skip_tutorial()
-	return _start_prepared_order(AFTER_BREAKFAST, candidate)
+	return confirmation.request(&"skip", AFTER_BREAKFAST)
+
+func _confirm_order_action(action: StringName, config: OrderConfig) -> bool:
+	if not confirmation.is_open() or _replacement_pending or not is_inside_tree() or is_settled():
+		return false
+	if action == &"menu":
+		return _return_to_menu()
+	if action == &"skip":
+		if state == null or initial_order.order_id != FIRST_WASH.order_id or config != AFTER_BREAKFAST:
+			return false
+	elif action != &"start" or not player_progress.is_order_unlocked(config):
+		last_errors = PackedStringArray(["该订单尚未解锁。"])
+		return false
+	# Requery at confirmation; an earlier preflight is not execution authority.
+	var candidate: Preparation = _prepare(config)
+	last_errors = candidate.errors.duplicate()
+	_show_errors()
+	if not candidate.is_valid():
+		return false
+	if action == &"skip":
+		player_progress.skip_tutorial()
+	return _start_prepared_order(config, candidate)
 
 func restart_order() -> bool:
 	return start_order(initial_order)
@@ -347,8 +374,13 @@ func start_next_order() -> bool:
 	return is_settled() and next != null and start_order(next)
 
 func return_to_menu() -> bool:
-	if _replacement_pending or not is_inside_tree():
+	if _replacement_pending or not is_inside_tree() or confirmation.is_open():
 		return false
+	if not is_settled():
+		return confirmation.request(&"menu")
+	return _return_to_menu()
+
+func _return_to_menu() -> bool:
 	var menu := (load(MENU_SCENE) as PackedScene).instantiate() as Node3D
 	menu.player_progress = player_progress
 	menu.selected_order = initial_order

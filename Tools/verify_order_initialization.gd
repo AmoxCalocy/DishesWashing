@@ -98,6 +98,13 @@ func click_control(control: Control) -> void:
 		event.position = point
 		root.push_input(event, true)
 
+func confirm_requested_action() -> void:
+	if game.confirmation.is_open():
+		await process_frame
+		await process_frame
+		check(paused and game.confirmation.panel.visible and not game.get_node("GameHUD/Menu").visible, "Pending order changes show only the frozen confirmation interface.")
+		click_control(game.confirmation.confirm_button)
+
 func change_order(button_name: String, expected: OrderConfig) -> void:
 	var old_ids: Array[int] = [game.get_instance_id()]
 	for node: Node in game.get_node("PlayableDishes").get_children():
@@ -121,6 +128,7 @@ func change_order(button_name: String, expected: OrderConfig) -> void:
 	click_control(game.get_node("GameHUD/Menu/Center/Panel/Margin/Rows/Orders/" + button_name))
 	if button_name == "Restart":
 		click_control(game.get_node("GameHUD/Menu/Center/Panel/Margin/Rows/Orders/" + button_name))
+	await confirm_requested_action()
 	var timeout: int = Time.get_ticks_msec() + 4000
 	while replacement_game == null and Time.get_ticks_msec() < timeout:
 		await process_frame

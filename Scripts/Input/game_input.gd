@@ -10,6 +10,7 @@ signal rotation_requested(relative: Vector2)
 signal rotation_axis_changed(axis: float)
 signal tool_cursor_moved(position: Vector2)
 signal mode_changed
+signal confirmation_cancel_requested
 
 enum HandMode { EMPTY, CARRYING, CLOSE_UP, SOAP_BOTTLE, TRANSITION }
 enum Target { NONE, DISH, SLOT, FAUCET, SOAP_BOTTLE, ORDER_BOARD, WATER_STREAM, CLEANING_TOOL }
@@ -29,6 +30,7 @@ var selected_tool: ToolState.Tool = ToolState.Tool.NONE
 var interface_open: bool = false
 var orders_open: bool = false
 var result_open: bool = false
+var confirmation_open: bool = false
 var carrying_dish: bool = true
 var _held: Dictionary[StringName, bool] = {}
 var _primary_command: StringName = &""
@@ -46,6 +48,8 @@ func _notification(what: int) -> void:
 		set_interface_open(true)
 
 func set_interface_open(value: bool) -> void:
+	if confirmation_open:
+		return
 	if result_open and not value:
 		return
 	interface_open = value
@@ -56,6 +60,8 @@ func set_interface_open(value: bool) -> void:
 	mode_changed.emit()
 
 func set_orders_open(value: bool) -> void:
+	if confirmation_open:
+		return
 	if result_open and not value:
 		return
 	orders_open = value
@@ -66,7 +72,23 @@ func open_result() -> void:
 	result_open = true
 	set_orders_open(true)
 
+func set_confirmation_open(value: bool) -> bool:
+	if value and (not interface_open or orders_open or result_open):
+		return false
+	confirmation_open = value
+	# The parent interface remains open: GamePause keeps the same frozen scene.
+	mode_changed.emit()
+	return true
+
 func _input(event: InputEvent) -> void:
+	if confirmation_open:
+		if event.is_action(&"game_menu"):
+			if event.is_pressed() and not event.is_echo():
+				confirmation_cancel_requested.emit()
+			get_viewport().set_input_as_handled()
+		elif event.is_action(&"game_zoom_in") or event.is_action(&"game_zoom_out"):
+			get_viewport().set_input_as_handled()
+		return
 	# Results have no scrolling or zoom; wheel pulses must not capture GUI input.
 	if result_open and (event.is_action(&"game_zoom_in") or event.is_action(&"game_zoom_out")):
 		get_viewport().set_input_as_handled()
@@ -108,6 +130,8 @@ func get_dish_rotation_axis() -> float:
 	return float(_held.has(&"game_interact")) - float(_held.has(&"game_return"))
 
 func _unhandled_input(event: InputEvent) -> void:
+	if confirmation_open:
+		return
 	if event is InputEventKey and event.echo:
 		return
 	if event.is_action_pressed(&"game_menu"):

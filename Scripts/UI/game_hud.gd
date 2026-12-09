@@ -270,7 +270,7 @@ func _refresh() -> void:
 	if game_input.interface_open or game_input.hand_mode in [GameInput.HandMode.CLOSE_UP, GameInput.HandMode.TRANSITION]:
 		_message_time_left = 0.0
 	crosshair.visible = not game_input.interface_open and game_input.hand_mode not in [GameInput.HandMode.CLOSE_UP, GameInput.HandMode.TRANSITION]
-	menu.visible = game_input.interface_open and not game_input.orders_open
+	menu.visible = game_input.interface_open and not game_input.orders_open and not game_input.confirmation_open
 	_refresh_inventory()
 	_refresh_contact_status()
 	_refresh_tool_aim()

@@ -77,6 +77,7 @@ func replace_from_game(button: Button, config: OrderConfig) -> void:
 	var progress: RefCounted = game.player_progress
 	var old_ids: Array[int] = watch_replacement(game)
 	click_control(button)
+	await confirm_requested_action()
 	check(not game.restart_order(), "A pending result transition must reject a second replacement.")
 	await wait_replacement(old_ids, progress)
 	bind_game(arrived)
@@ -94,6 +95,7 @@ func return_through_button(button: Button) -> void:
 	var progress: RefCounted = game.player_progress
 	var old_ids: Array[int] = watch_replacement(game)
 	click_control(button)
+	await confirm_requested_action()
 	check(not game.return_to_menu(), "Repeated return cannot create duplicate menus.")
 	await wait_replacement(old_ids, progress)
 	menu = arrived

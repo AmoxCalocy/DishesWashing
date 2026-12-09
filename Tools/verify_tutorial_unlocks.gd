@@ -88,6 +88,7 @@ func verify_skip_unlock() -> void:
 	old_ids.append(lesson().panel.get_instance_id())
 	click_control(skip)
 	check(not game.skip_tutorial(), "A duplicate skip cannot queue another scene or create another award.")
+	await confirm_requested_action()
 	await wait_replacement(old_ids, progress)
 	bind_game(arrived)
 	source_order = Session.AFTER_BREAKFAST
